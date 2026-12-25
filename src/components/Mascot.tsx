@@ -1,9 +1,25 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+
 // Juan the carabao
 export type Mood = 'happy' | 'excited' | 'thinking' | 'sleepy' | 'sad';
 
-const eyes = (y: number) => [45, 75].map(x => (
-  <g key={x}><ellipse cx={x} cy={y} rx="5" ry="6" fill="#2e201b" /><circle cx={x + 2} cy={y - 2.5} r="2" fill="#fff" /></g>
-));
+const quotes = [
+  "Kaya mo 'yan! 💪",
+  'One study block at a time!',
+  'Proud of you! Keep going ✨',
+  'Drink water & stretch a bit 💧',
+  'Tara, 25-min Focus tayo?',
+  'Galingan sa next quiz!',
+  'Pahinga rin pag pagod na 💛',
+];
+
+const eyes = (y: number) => (
+  <g className="juan-eyes">
+    {[45, 75].map(x => (
+      <g key={x}><ellipse cx={x} cy={y} rx="5" ry="6" fill="#2e201b" /><circle cx={x + 2} cy={y - 2.5} r="2" fill="#fff" /></g>
+    ))}
+  </g>
+);
 const line = { fill: 'none', stroke: '#2e201b', strokeWidth: 3, strokeLinecap: 'round' as const };
 
 const faces = {
@@ -14,17 +30,86 @@ const faces = {
   sad: <>{eyes(62)}<path d="M38 50l12-5M82 50l-12-5M50 96q10-9 20 0" {...line} /><path d="M80 68q7 10 0 12t0-12Z" fill="#7cc4f5" /></>,
 };
 
-export default function Mascot({ size, mood = 'happy' }: { size: number; mood?: Mood }) {
+function JuanSvg({ size, mood }: { size: number; mood: Mood }) {
   return (
     <svg width={size} height={size} viewBox="0 0 120 120" role="img" aria-label={`Juan the carabao, ${mood}`}>
       <path d="M32 50C12 56 0 42 6 22q10 20 32 14ZM88 50c20 6 32-8 26-28q-10 20-32 14Z" fill="#6d5a50" />
-      <path d="M28 58Q8 54 8 68q14 8 24 0ZM92 58q20-4 20 10-14 8-24 0Z" fill="#a9826b" />
+      <g className="juan-ears">
+        <path d="M28 58Q8 54 8 68q14 8 24 0ZM92 58q20-4 20 10-14 8-24 0Z" fill="#a9826b" />
+      </g>
       <rect x="26" y="34" width="68" height="78" rx="34" fill="#a9826b" />
       <ellipse cx="60" cy="90" rx="29" ry="21" fill="#f3cbb8" />
       <ellipse cx="50" cy="81" rx="3" ry="4" fill="#9a6255" /><ellipse cx="70" cy="81" rx="3" ry="4" fill="#9a6255" />
       <g fill="#ef9a9a" opacity=".6"><circle cx="34" cy="73" r="6" /><circle cx="86" cy="73" r="6" /></g>
-      <path d="M60 8Q86 20 108 42Q60 30 12 42Q34 20 60 8Z" fill="#f0c56e" stroke="#9a6d28" strokeWidth="2.5" strokeLinejoin="round" />
+      <g className="juan-hat">
+        <path d="M60 8Q86 20 108 42Q60 30 12 42Q34 20 60 8Z" fill="#f0c56e" stroke="#9a6d28" strokeWidth="2.5" strokeLinejoin="round" />
+      </g>
       {faces[mood]}
     </svg>
+  );
+}
+
+export default function Mascot({ size, mood = 'happy', interactive = false }: { size: number; mood?: Mood; interactive?: boolean }) {
+  const [pets, setPets] = useState(0);
+  const [activeMood, setActiveMood] = useState<Mood | null>(null);
+  const [quote, setQuote] = useState<string | null>(null);
+  const [hopKey, setHopKey] = useState(0);
+  const timers = useRef<number[]>([]);
+
+  const clearTimers = useCallback(() => {
+    timers.current.forEach(id => clearTimeout(id));
+    timers.current = [];
+  }, []);
+
+  useEffect(() => clearTimers, [clearTimers]);
+
+  const pet = useCallback(() => {
+    clearTimers();
+    const nextPets = pets + 1;
+    setPets(nextPets);
+    setHopKey(k => k + 1);
+    setActiveMood('excited');
+
+    const msg = nextPets === 5
+      ? 'Huy nakikiliti ako! 😆'
+      : nextPets > 5 && nextPets % 3 === 0
+        ? `Pet streak ×${nextPets}! Unstoppable!`
+        : quotes[(nextPets - 1) % quotes.length];
+    setQuote(msg);
+
+    timers.current.push(
+      window.setTimeout(() => setActiveMood(null), 2200),
+      window.setTimeout(() => setQuote(null), 3200),
+    );
+  }, [clearTimers, pets]);
+
+  if (!interactive) return <JuanSvg size={size} mood={mood} />;
+
+  return (
+    <span className="juan-wrap">
+      {quote && (
+        <span key={`q-${hopKey}`} className="juan-bubble" role="status" aria-live="polite">
+          {quote}
+        </span>
+      )}
+      <button
+        type="button"
+        className="juan-btn"
+        aria-label="Pet Juan the carabao"
+        title="Click to pet Juan!"
+        onClick={pet}
+      >
+        <span key={hopKey} className={hopKey > 0 ? 'juan-hop' : undefined}>
+          <JuanSvg size={size} mood={activeMood ?? mood} />
+        </span>
+      </button>
+      {hopKey > 0 && (
+        <span key={`s-${hopKey}`} className="juan-sparks" aria-hidden="true">
+          <span>✨</span>
+          <span>💛</span>
+          <span>✦</span>
+        </span>
+      )}
+    </span>
   );
 }

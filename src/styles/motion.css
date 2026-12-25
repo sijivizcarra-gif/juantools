@@ -148,13 +148,13 @@ aside .menu a:hover{
 }
 
 /* Lively mascot motion */
+.today .who{
+  overflow:visible;
+}
 .today .who svg{
   animation:jt-float 3.6s ease-in-out infinite;
   transform-origin:center bottom;
   transition:transform 240ms var(--jt-spring);
-}
-.today .who svg:hover{
-  transform:scale(1.08) rotate(-6deg);
 }
 .brand svg{
   transition:transform 240ms var(--jt-spring);
@@ -162,6 +162,157 @@ aside .menu a:hover{
 .brand:hover svg{
   transform:rotate(-8deg) scale(1.1);
 }
+
+/* Interactive Juan the carabao */
+@keyframes jt-blink{
+  0%,92%,100%{transform:scaleY(1)}
+  95%{transform:scaleY(0.12)}
+}
+
+@keyframes jt-juan-hop{
+  0%{transform:translateY(0) scale(1,1)}
+  25%{transform:translateY(-12px) scale(0.94,1.08) rotate(-4deg)}
+  55%{transform:translateY(2px) scale(1.06,0.94) rotate(3deg)}
+  80%{transform:translateY(-3px) scale(0.99,1.02) rotate(-1deg)}
+  100%{transform:translateY(0) scale(1,1) rotate(0)}
+}
+
+@keyframes jt-hat-bob{
+  0%,100%{transform:translateY(0) rotate(0)}
+  50%{transform:translateY(-2.5px) rotate(-3deg)}
+}
+
+@keyframes jt-ears-wiggle{
+  0%,100%{transform:rotate(0)}
+  35%{transform:rotate(-3deg)}
+  70%{transform:rotate(3deg)}
+}
+
+@keyframes jt-bubble-in{
+  0%{opacity:0;transform:translateY(-50%) translateX(8px) scale(0.85)}
+  100%{opacity:1;transform:translateY(-50%) translateX(0) scale(1)}
+}
+
+@keyframes jt-spark-1{
+  0%{opacity:0;transform:translate(0,0) scale(0.5)}
+  25%{opacity:1}
+  100%{opacity:0;transform:translate(-34px,-38px) scale(1.15) rotate(-18deg)}
+}
+
+@keyframes jt-spark-2{
+  0%{opacity:0;transform:translate(0,0) scale(0.5)}
+  25%{opacity:1}
+  100%{opacity:0;transform:translate(2px,-48px) scale(1.2)}
+}
+
+@keyframes jt-spark-3{
+  0%{opacity:0;transform:translate(0,0) scale(0.5)}
+  25%{opacity:1}
+  100%{opacity:0;transform:translate(36px,-34px) scale(1.1) rotate(22deg)}
+}
+
+.juan-wrap{
+  position:relative;
+  display:inline-flex;
+  align-items:center;
+}
+html body button.juan-btn{
+  border:0;
+  background:transparent;
+  padding:0;
+  min-height:auto;
+  border-radius:50%;
+  box-shadow:none;
+  cursor:pointer;
+  display:grid;
+  place-items:center;
+}
+html body button.juan-btn:hover{
+  background:transparent;
+  border-color:transparent;
+  transform:none;
+  filter:none;
+}
+html body button.juan-btn:active{
+  transform:none;
+}
+.juan-btn>span{
+  display:grid;
+  place-items:center;
+}
+.juan-btn:hover svg{
+  transform:scale(1.08) rotate(-4deg);
+}
+.juan-btn:active svg{
+  transform:scale(0.92,1.06);
+}
+.juan-hop{
+  animation:jt-juan-hop 460ms var(--jt-spring);
+}
+.juan-eyes{
+  transform-box:fill-box;
+  transform-origin:center;
+  animation:jt-blink 4.8s ease-in-out infinite;
+}
+.juan-hat,.juan-ears{
+  transform-box:fill-box;
+  transform-origin:center;
+}
+.juan-btn:hover .juan-hat{
+  animation:jt-hat-bob 420ms var(--jt-spring);
+}
+.juan-btn:hover .juan-ears{
+  animation:jt-ears-wiggle 380ms var(--jt-spring);
+}
+.juan-bubble{
+  position:absolute;
+  right:calc(100% + 12px);
+  top:50%;
+  transform:translateY(-50%);
+  background:var(--card);
+  color:var(--ink);
+  border:1px solid var(--line);
+  border-radius:16px;
+  padding:8px 14px;
+  font-size:13px;
+  font-weight:700;
+  line-height:1.3;
+  box-shadow:0 8px 22px rgba(30,27,46,0.12);
+  max-width:min(210px,52vw);
+  width:max-content;
+  z-index:5;
+  pointer-events:none;
+  animation:jt-bubble-in 260ms var(--jt-spring) both;
+}
+.juan-bubble::after{
+  content:'';
+  position:absolute;
+  right:-6px;
+  top:50%;
+  width:10px;
+  height:10px;
+  background:var(--card);
+  border-right:1px solid var(--line);
+  border-top:1px solid var(--line);
+  transform:translateY(-50%) rotate(45deg);
+}
+.juan-sparks{
+  position:absolute;
+  left:50%;
+  top:22%;
+  pointer-events:none;
+  z-index:4;
+}
+.juan-sparks span{
+  position:absolute;
+  font-size:16px;
+  line-height:1;
+  color:#f59e0b;
+  opacity:0;
+}
+.juan-sparks span:nth-child(1){animation:jt-spark-1 650ms var(--jt-ease) forwards}
+.juan-sparks span:nth-child(2){animation:jt-spark-2 680ms var(--jt-ease) 40ms forwards}
+.juan-sparks span:nth-child(3){animation:jt-spark-3 650ms var(--jt-ease) 80ms forwards}
 
 /* Full-screen Figma pastel collage splash intro */
 @keyframes jt-block-in{

@@ -79,7 +79,7 @@ export default function Home() {
   return (
     <>
       <section className="today wide">
-        <div className="who"><h2>Today</h2><Mascot size={88} mood={mood} /></div>
+        <div className="who"><h2>Today</h2><Mascot size={88} mood={mood} interactive /></div>
         {!list.length && <p><span>No deadlines yet</span></p>}
         {sorted.slice(0, 3).map(x => {
           const d = daysLeft(x.date);
