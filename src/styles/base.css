@@ -1,0 +1,51 @@
+@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@800&family=Nunito:wght@500;700;900&display=swap');
+:root{--ink:#2b2a4c;--mute:#66637f;--brand:#5b4bd6;--soft:#efecff;--bg:#faf8ff;--card:#fff;--line:#ebe7f7;--on:#fff}
+:root[data-theme=dark]{--ink:#f1efff;--mute:#b4b0d0;--brand:#a99cff;--soft:#2e2956;--bg:#141225;--card:#1e1b33;--line:#302c4d;--on:#17132e;color-scheme:dark}
+*{box-sizing:border-box}
+#root{display:contents}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 15px/1.5 Nunito,system-ui,sans-serif;display:flex}
+h1,h2,p{margin:0}h1{font-size:28px;font-weight:900;line-height:1.2}h2{font-size:18px;font-weight:900}
+i{font-style:normal;font-size:20px}
+aside{width:260px;height:100vh;position:sticky;top:0;background:var(--card);border-right:1px solid var(--line);padding:24px 16px;display:flex;flex-direction:column;gap:24px}
+.brand{display:flex;align-items:center;gap:10px;font-size:22px;font-weight:900}
+.shell{flex:1;min-width:0}
+.top{display:flex;justify-content:flex-end;align-items:center;padding:16px 20px 0;max-width:1040px;margin:auto}
+.top .brand{display:none;margin-right:auto}
+main{max-width:1040px;margin:auto;padding:16px 20px 40px;display:grid;gap:20px;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));align-items:start}
+.wide{grid-column:1/-1}
+.heading p{color:var(--mute)}
+.menu{display:flex;flex-direction:column;gap:6px}
+.menu a{display:flex;align-items:center;gap:12px;min-height:48px;padding:0 14px;border-radius:16px;color:var(--mute);text-decoration:none;font-weight:700}
+.menu a[aria-current]{background:var(--soft);color:var(--brand)}
+.tabs{display:none}
+@media(max-width:760px){
+aside{display:none}.top .brand{display:flex}
+.tabs{display:flex;flex-direction:row;position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));background:var(--card);border:1px solid var(--line);border-radius:24px;padding:6px;box-shadow:0 8px 24px #2b2a4c26}
+.tabs{overflow-x:auto;scrollbar-width:none}
+.tabs a{flex:1 0 68px;flex-direction:column;justify-content:center;gap:0;padding:4px 0;font-size:11px;min-height:54px}
+main{padding:16px 16px 100px;gap:16px}
+}
+
+/* cute clean layer: hindi kasama ang PDF page */
+html:not([data-page=pdf]) body{font-size:14px}
+html body .heading h1{font-size:22px;font-weight:700}html:not([data-page=pdf]) body h2{font-size:15px;font-weight:700}
+html body .brand{font-size:18px}html body .brand svg{width:32px;height:32px}
+html:not([data-page=pdf]) body .card{border-radius:12px;box-shadow:none;border:1px solid var(--line);padding:16px}
+html:not([data-page=pdf]) body button,html:not([data-page=pdf]) body .cta,html:not([data-page=pdf]) body .chips a,html body .menu a{border-radius:8px;font-weight:600}
+html:not([data-page=pdf]) body .chips a{min-height:44px;padding:0 14px}
+html:not([data-page=pdf]) body input,html:not([data-page=pdf]) body textarea{border-width:1px;border-radius:8px}
+html:not([data-page=pdf]) body .task,html:not([data-page=pdf]) body .item{border-radius:8px}
+html:not([data-page=pdf]) body .hero{background:var(--soft);color:var(--ink);border-radius:12px;padding:18px}
+html:not([data-page=pdf]) body .hero h2{font-size:18px}
+html:not([data-page=pdf]) body .big{font-size:40px;font-weight:700}
+html:not([data-page=pdf]) body .ring>div{width:204px;height:204px;border-radius:50%;background:var(--card);display:grid;place-items:center}
+html:not([data-page=pdf]) body .ring>div b{width:auto;height:auto;background:none;font-size:44px;font-weight:700}
+html:not([data-page=pdf]) body .ring{width:220px;height:220px}
+html:not([data-page=pdf]) body .recall .flash{background:var(--soft);color:var(--ink);border-radius:12px}
+html:not([data-page=pdf]) body .recall .flash.back{background:var(--card);border:1px solid var(--brand)}
+html:not([data-page=pdf]) body .flash b{font-size:18px}
+html:not([data-page=pdf]) body .recall .deck,html:not([data-page=pdf]) body .switch,html:not([data-page=pdf]) body .upload{border-radius:8px}
+html:not([data-page=pdf]) body .upload{min-height:0;gap:2px;padding:14px;border-width:1px}
+html:not([data-page=pdf]) body .pdf .tool{border-width:1px;border-radius:10px;padding:14px}
+@media(max-width:760px){html body .tabs{border-radius:14px;box-shadow:none}html body .tabs a{flex:1 1 0;min-width:0}}
+html:not([data-page=pdf]) body .ring{box-shadow:none}

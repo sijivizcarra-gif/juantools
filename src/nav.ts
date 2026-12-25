@@ -1,0 +1,15 @@
+import Home from './pages/Home';
+import Focus from './pages/Focus';
+import Recall from './pages/Recall';
+import PdfTools from './pages/PdfTools';
+import Grades from './pages/Grades';
+import Baon from './pages/Baon';
+
+export const pages = [
+  { key: 'home', label: 'Home', short: 'Home', icon: 'M3 11l9-7 9 7v9H3z', sub: 'Ready to study today?', Page: Home },
+  { key: 'focus', label: 'Focus Timer & Tasks', short: 'Focus', icon: 'M12 7v5l3 2M12 3a9 9 0 100 18 9 9 0 000-18z', sub: 'One study block at a time.', Page: Focus },
+  { key: 'recall', label: 'Active Recall Studio', short: 'Recall', icon: 'M4 6h13v12H4zM20 8v12H8', sub: 'Flashcards at live quiz.', Page: Recall },
+  { key: 'pdf', label: 'PDF Tools', short: 'PDF', icon: 'M6 3h8l4 4v14H6zM14 3v4h4', sub: 'Your files stay on your device.', Page: PdfTools },
+  { key: 'grades', label: 'GWA Calculator', short: 'GWA', icon: 'M5 20V10M12 20V4M19 20v-7', sub: 'Check your GWA and target.', Page: Grades },
+  { key: 'baon', label: 'Allowance & Expenses', short: 'Allowance', icon: 'M3 7h18v12H3zM16 13h2', sub: 'Where did your allowance go?', Page: Baon },
+];

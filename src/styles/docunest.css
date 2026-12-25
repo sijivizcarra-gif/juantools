@@ -1,0 +1,815 @@
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css";
+@source "../docunest";
+
+@theme inline {
+  --color-cream: var(--bg);
+  --color-white: var(--card);
+  --color-charcoal: var(--ink);
+  --color-muted: var(--mute);
+  --color-line: var(--line);
+  --color-sky: var(--soft);
+  --color-sky-strong: var(--brand);
+  --color-info: var(--brand);
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-pill: 9999px;
+}
+@theme {
+  /* status colors: base = solid / text on soft, strong = hover / dark text */
+  --color-success: #15803D;
+  --color-success-strong: #166534;
+  --color-success-soft: #F0FDF4;
+  --color-success-line: #BBF7D0;
+  --color-warning: #B45309;
+  --color-warning-strong: #854D0E;
+  --color-warning-soft: #FEFCE8;
+  --color-warning-line: #FDE68A;
+  --color-danger: #B91C1C;
+  --color-danger-strong: #991B1B;
+  --color-danger-soft: #FEF2F2;
+  --color-danger-line: #FECACA;
+
+}
+.text-cream { color: var(--on); }
+
+/* Shared look for text inputs, selects and textareas. */
+@layer components {
+  .field {
+    @apply rounded-md border-2 border-line bg-white px-4 py-3 text-sm text-charcoal transition placeholder:text-charcoal/40 focus:border-charcoal disabled:cursor-not-allowed disabled:opacity-40;
+  }
+}
+
+:root { --cream: var(--bg); --sky: var(--soft); --charcoal: var(--ink); --white: var(--card); }
+
+.card-shadow {
+  box-shadow: var(--shadow-md);
+}
+
+.glass {
+  background: var(--card);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--line);
+}
+
+/* ---------- legacy mascot animations (kept in case other components use them) ---------- */
+.mascot-float { animation: mascot-float 3.2s ease-in-out infinite; }
+.mascot-bounce { animation: mascot-bounce 0.9s ease-in-out infinite; }
+.mascot-shake { animation: mascot-shake 0.5s ease-in-out 2; }
+.mascot-wave { transform-box: fill-box; transform-origin: 50% 90%; animation: mascot-wave 1.4s ease-in-out infinite; }
+.mascot-blink { transform-box: fill-box; transform-origin: center; animation: mascot-blink 4s infinite; }
+.mascot-spark { transform-box: fill-box; transform-origin: center; animation: mascot-spark 1s ease-in-out infinite alternate; }
+.mascot-drop { animation: mascot-drop 1.6s ease-in infinite; }
+.mascot-dot { animation: mascot-dot 1.2s ease-in-out infinite; }
+.mascot-dot.d2 { animation-delay: 0.2s; }
+.mascot-dot.d3 { animation-delay: 0.4s; }
+
+@keyframes mascot-float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@keyframes mascot-bounce { 0%,100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-12px) scale(1.04); } }
+@keyframes mascot-shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-5px) rotate(-2deg); } 75% { transform: translateX(5px) rotate(2deg); } }
+@keyframes mascot-wave { 0%,100% { transform: rotate(0); } 50% { transform: rotate(-18deg); } }
+@keyframes mascot-blink { 0%,94%,100% { transform: scaleY(1); } 97% { transform: scaleY(0.1); } }
+@keyframes mascot-spark { from { transform: scale(0.8) rotate(-8deg); opacity: 0.8; } to { transform: scale(1.15) rotate(8deg); opacity: 1; } }
+@keyframes mascot-drop { 0% { transform: translateY(-2px); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(10px); opacity: 0; } }
+@keyframes mascot-dot { 0%,100% { opacity: 0.25; } 50% { opacity: 1; } }
+
+/* ---------- speech bubble ---------- */
+.bubble-pop { animation: bubble-pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); transform-origin: left center; }
+@keyframes bubble-pop { from { opacity: 0; transform: scale(0.92) translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* ---------- progress bar ---------- */
+.progress-stripes {
+  background-image: linear-gradient(45deg, rgba(255,255,255,.35) 25%, transparent 25%, transparent 50%, rgba(255,255,255,.35) 50%, rgba(255,255,255,.35) 75%, transparent 75%);
+  background-size: 24px 24px;
+  animation: stripes 0.8s linear infinite;
+}
+@keyframes stripes { to { background-position: 24px 0; } }
+
+/* ---------- Dockie (wrapper animations) ---------- */
+@keyframes dockiePop {
+  0% { opacity: 0; transform: scale(0.6); }
+  60% { opacity: 1; transform: scale(1.06); }
+  100% { opacity: 1; transform: scale(1); }
+}
+.dockie-pop { animation: dockiePop 0.45s ease-out both; }
+
+@keyframes dockieIdle {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+.dockie-idle { animation: dockieIdle 2.4s ease-in-out infinite; }
+
+@keyframes dockieHop {
+  0% { transform: translateY(0) scale(1, 1); }
+  15% { transform: translateY(0) scale(1.08, 0.92); }
+  45% { transform: translateY(-16px) scale(0.96, 1.05); }
+  75% { transform: translateY(0) scale(1.06, 0.94); }
+  100% { transform: translateY(0) scale(1, 1); }
+}
+.dockie-hop { animation: dockieHop 0.6s ease-out; }
+
+@keyframes dockieWaveBody {
+  0%, 100% { transform: rotate(-3deg); }
+  50% { transform: rotate(3deg); }
+}
+.dockie-wave-body {
+  animation: dockieWaveBody 0.8s ease-in-out infinite;
+  transform-origin: 50% 90%;
+}
+
+/* ---------- Dockie (inside the SVG) ---------- */
+/* Every loop below stops under prefers-reduced-motion (see the end of this file) and when
+   the Mascot gets animate={false} (class .mascot-still). Static poses stay readable. */
+
+.mascot-svg { overflow: visible; }
+
+/* idle bob: a tiny "breathing" lift. Length and height come from CSS variables. */
+@keyframes mascotBob {
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  50% { transform: translateY(calc(var(--m-amp, 2.2) * -1px)) scale(1.01, 0.992); }
+}
+.mascot-bob {
+  transform-origin: 100px 192px;
+  animation: mascotBob var(--m-bob, 3.4s) ease-in-out infinite;
+  animation-delay: var(--m-bob-delay, 0s);
+}
+@keyframes mascotShadow {
+  0%, 100% { transform: scale(1, 1); }
+  50% { transform: scale(0.93, 0.9); }
+}
+.mascot-shadow {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: mascotShadow var(--m-bob, 3.4s) ease-in-out infinite;
+  animation-delay: var(--m-bob-delay, 0s);
+}
+
+/* natural blink: long gaps, one quick close; each mascot has its own gap */
+@keyframes mascotBlink {
+  0%, 90%, 100% { transform: scaleY(1); }
+  93% { transform: scaleY(0.08); }
+  96.5% { transform: scaleY(1); }
+}
+.mascot-eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: mascotBlink var(--m-blink, 5s) ease-in-out infinite;
+  animation-delay: var(--m-blink-delay, 0s);
+}
+
+/* eye movement: curious glances around, focused scans left and right */
+@keyframes mascotGlance {
+  0%, 18% { transform: translate(0, 0); }
+  30%, 52% { transform: translate(-2.6px, 0.6px); }
+  66%, 86% { transform: translate(2.4px, -1px); }
+  100% { transform: translate(0, 0); }
+}
+.mascot-glance { animation: mascotGlance 5.5s ease-in-out infinite; }
+@keyframes mascotScan {
+  0%, 100% { transform: translateX(-2.4px); }
+  50% { transform: translateX(2.4px); }
+}
+.mascot-scan { animation: mascotScan 1.5s ease-in-out infinite; }
+
+/* antenna: slow sway, soft glow */
+@keyframes mascotAntenna {
+  0%, 100% { transform: rotate(-4deg); }
+  50% { transform: rotate(5deg); }
+}
+.mascot-antenna { transform-origin: 0 0; animation: mascotAntenna 2.8s ease-in-out infinite; }
+@keyframes mascotGlow {
+  0%, 100% { transform: scale(0.85); }
+  50% { transform: scale(1.15); }
+}
+.mascot-bulb { transform-box: fill-box; transform-origin: center; animation: mascotGlow 2.4s ease-in-out infinite; }
+
+/* arms */
+@keyframes mascotArmWave {
+  0%, 100% { transform: rotate(0deg); }
+  20% { transform: rotate(18deg); }
+  40% { transform: rotate(-14deg); }
+  60% { transform: rotate(18deg); }
+  80% { transform: rotate(-10deg); }
+}
+.mascot-arm-wave { transform-origin: 0 0; animation: mascotArmWave 1.6s ease-in-out infinite; }
+@keyframes mascotArmCheer {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(7deg); }
+}
+.mascot-arm-cheer { transform-origin: 0 0; animation: mascotArmCheer 0.7s ease-in-out infinite; }
+.mascot-arm-cheer-b { animation-delay: -0.35s; }
+@keyframes mascotArmNod {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-6deg); }
+}
+.mascot-arm-nod { transform-origin: 0 0; animation: mascotArmNod 1.4s ease-in-out infinite; }
+@keyframes mascotArmPoint {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(3px); }
+}
+.mascot-arm-point { animation: mascotArmPoint 1.1s ease-in-out infinite; }
+@keyframes mascotArmShrug {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+.mascot-arm-shrug { animation: mascotArmShrug 1.8s ease-in-out infinite; }
+@keyframes mascotArmClap {
+  0%, 100% { transform: translateX(6px); }
+  45%, 55% { transform: translateX(0); }
+}
+.mascot-arm-clap { animation: mascotArmClap 0.55s ease-in-out infinite; }
+
+/* mouth + eyes of particular moods */
+@keyframes mascotBreath {
+  0%, 100% { transform: scale(1, 1); }
+  50% { transform: scale(1.25, 1.35); }
+}
+.mascot-breath { transform-box: fill-box; transform-origin: center; animation: mascotBreath 4s ease-in-out infinite; }
+@keyframes mascotBeat {
+  0%, 40%, 100% { transform: scale(1); }
+  15% { transform: scale(1.14); }
+  28% { transform: scale(1.04); }
+}
+.mascot-beat { transform-box: fill-box; transform-origin: center; animation: mascotBeat 1.3s ease-in-out infinite; }
+@keyframes mascotLaugh {
+  0%, 100% { transform: rotate(-1.2deg); }
+  50% { transform: rotate(1.2deg); }
+}
+.mascot-laugh { transform-origin: 100px 190px; animation: mascotLaugh 0.3s ease-in-out infinite; }
+
+/* extras around the body */
+@keyframes mascotTwinkle {
+  0%, 100% { transform: scale(0.6); opacity: 0.5; }
+  50% { transform: scale(1.15); opacity: 1; }
+}
+.mascot-sparkle { transform-box: fill-box; transform-origin: center; animation: mascotTwinkle 1.4s ease-in-out infinite; }
+
+@keyframes mascotSweat {
+  0% { transform: translateY(-2px); opacity: 0; }
+  20%, 75% { opacity: 1; }
+  100% { transform: translateY(9px); opacity: 0; }
+}
+.mascot-sweat { animation: mascotSweat 2s ease-in infinite both; }
+.mascot-sweat-fast { animation-duration: 1.2s; }
+.mascot-tear { animation: mascotSweat 2.2s ease-in infinite both; }
+
+@keyframes mascotTearOutL {
+  0% { transform: translate(0, 0); opacity: 0; }
+  25%, 70% { opacity: 1; }
+  100% { transform: translate(-9px, 7px); opacity: 0; }
+}
+@keyframes mascotTearOutR {
+  0% { transform: translate(0, 0); opacity: 0; }
+  25%, 70% { opacity: 1; }
+  100% { transform: translate(9px, 7px); opacity: 0; }
+}
+.mascot-tear-out-l { animation: mascotTearOutL 1.1s ease-out infinite both; }
+.mascot-tear-out-r { animation: mascotTearOutR 1.1s ease-out infinite both; }
+
+@keyframes mascotFloatUp {
+  0% { transform: translate(0, 6px) scale(0.6); opacity: 0; }
+  25% { opacity: 1; }
+  100% { transform: translate(5px, -16px) scale(1.1); opacity: 0; }
+}
+.mascot-float-up { animation: mascotFloatUp 2.8s ease-out infinite both; }
+
+@keyframes mascotQ {
+  0%, 100% { transform: translateY(0) rotate(-5deg); }
+  50% { transform: translateY(-3px) rotate(6deg); }
+}
+.mascot-qmark { transform-box: fill-box; transform-origin: center; animation: mascotQ 1.6s ease-in-out infinite; }
+
+@keyframes mascotBurst {
+  0%, 100% { transform: scale(0.94); opacity: 0.65; }
+  40% { transform: scale(1.06); opacity: 1; }
+}
+.mascot-burst { transform-box: fill-box; transform-origin: center; animation: mascotBurst 1.1s ease-out infinite; }
+
+@keyframes mascotPop {
+  0% { transform: scale(0); }
+  70% { transform: scale(1.18); }
+  100% { transform: scale(1); }
+}
+.mascot-pop { transform-box: fill-box; transform-origin: center; animation: mascotPop 0.45s ease-out both; }
+
+@keyframes mascotDotSeq {
+  0%, 100% { transform: scale(0.75); opacity: 0.45; }
+  50% { transform: scale(1.1); opacity: 1; }
+}
+.mascot-dot-seq { transform-box: fill-box; transform-origin: center; animation: mascotDotSeq 1.2s ease-in-out infinite; }
+
+@keyframes mascotPuff {
+  0% { transform: translateX(0); opacity: 0; }
+  30% { opacity: 0.55; }
+  100% { transform: translateX(8px); opacity: 0; }
+}
+.mascot-puff { animation: mascotPuff 2.2s ease-out infinite both; }
+
+/* sparkles + hearts + z + sweat share the "idle" face: show them even when motion is off */
+
+/* Dockie body wrapper: slow breathing while asleep */
+@keyframes dockieSleep {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+.dockie-sleep { animation: dockieSleep 4.5s ease-in-out infinite; }
+
+/* ---------- Dockie Pop (done / safe / danger pop-up) ---------- */
+@keyframes dockiePopIn {
+  0% { opacity: 0; transform: translateY(-24px) scale(0.92); }
+  60% { opacity: 1; transform: translateY(4px) scale(1.02); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes dockiePopOut {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to { opacity: 0; transform: translateY(-16px) scale(0.96); }
+}
+.dockie-pop-in { animation: dockiePopIn 0.4s ease-out both; }
+.dockie-pop-out { animation: dockiePopOut 0.25s ease-in both; }
+
+@keyframes dockieShake {
+  0%, 100% { transform: translateX(0) rotate(0); }
+  20% { transform: translateX(-4px) rotate(-4deg); }
+  40% { transform: translateX(4px) rotate(4deg); }
+  60% { transform: translateX(-3px) rotate(-3deg); }
+  80% { transform: translateX(3px) rotate(3deg); }
+}
+.dockie-shake { animation: dockieShake 0.6s ease-in-out 2; }
+
+/* ---------- tour: shared tokens ---------- */
+.tour-root,
+.tour-welcome,
+.tour-tip-card {
+  --tour-navy: #343C4A;
+  --tour-navy-hover: #2A313D;
+  --tour-sky: #B9DDF2;
+  --tour-line: #D5E3EE;
+  --tour-text: #3E4756;
+  --tour-muted: #5A6472;
+  --tour-focus: #2F6E9C;
+  font-family: 'Nunito', system-ui, -apple-system, sans-serif;
+  color: var(--tour-navy);
+}
+
+.tour-root, .tour-root *, .tour-root *::before, .tour-root *::after,
+.tour-welcome, .tour-welcome *, .tour-welcome *::before, .tour-welcome *::after,
+.tour-tip-card, .tour-tip-card * {
+  box-sizing: border-box;
+}
+
+/* visually hidden, still read by screen readers */
+.tour-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------- tour: spotlight ---------- */
+.tour-root {
+  position: fixed;
+  inset: 0;
+  z-index: 9991;
+}
+.tour-probe {
+  position: absolute;
+  visibility: hidden;
+  pointer-events: none;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+    env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+}
+.tour-dim {
+  position: absolute;
+  inset: 0;
+  z-index: 9992;
+  background: rgba(20, 28, 44, 0.5);
+}
+/* The "hole": its huge box-shadow is the dimmed page, its own box is the lit-up target. */
+.tour-hole {
+  position: absolute;
+  z-index: 9992;
+  pointer-events: none;
+  box-shadow: 0 0 0 9999px rgba(20, 28, 44, 0.5);
+  transition: top 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), left 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
+    width 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), height 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-radius 0.35s ease;
+}
+/* soft solid edge, same radius as the hole */
+.tour-hole::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 2px rgba(185, 221, 242, 0.95), 0 0 0 2px rgba(255, 255, 255, 0.55);
+}
+/* gentle pulse (opacity + scale only, so it stays cheap to paint) */
+.tour-ring::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: inherit;
+  border: 2px solid rgba(185, 221, 242, 0.9);
+  animation: tourPulse 2.2s ease-out infinite;
+}
+@keyframes tourPulse {
+  0%   { opacity: 0.85; transform: scale(1); }
+  70%  { opacity: 0;    transform: scale(1.045); }
+  100% { opacity: 0;    transform: scale(1.045); }
+}
+
+/* ---------- tour: card ---------- */
+.tour-stage {
+  position: absolute;
+  z-index: 9993;
+  left: max(12px, env(safe-area-inset-left, 0px));
+  right: max(12px, env(safe-area-inset-right, 0px));
+  margin-inline: auto;
+  max-width: 460px;
+}
+.tour-card-wrap {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  animation: tourCardIn 0.28s ease-out both;
+}
+@keyframes tourCardIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+/* Dockie stands next to the card and "talks" to the person */
+.tour-mascot {
+  flex-shrink: 0;
+  margin-bottom: -2px;
+  pointer-events: none;
+  transform-origin: 50% 85%;
+  animation: tourMascotIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+@keyframes tourMascotIn {
+  from { opacity: 0; transform: translateY(18px) scale(0.7); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+/* calmer idle bob than the default Dockie one */
+.tour-mascot .dockie-idle { animation: tourBob 3.4s ease-in-out infinite; }
+@keyframes tourBob {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-3px); }
+}
+.tour-shell {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+}
+.tour-card {
+  position: relative;
+  background: #fff;
+  border: 1px solid var(--tour-line);
+  border-radius: 20px;
+  box-shadow: var(--shadow-md);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.tour-card__body {
+  padding: 16px 18px 18px;
+}
+/* speech-bubble tail: a small rotated square that points at Dockie */
+.tour-tail {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  background: #fff;
+  transform: rotate(45deg);
+}
+.tour-tail--left {
+  left: -8px;
+  bottom: 40px;
+  border-left: 1px solid var(--tour-line);
+  border-bottom: 1px solid var(--tour-line);
+  border-bottom-left-radius: 3px;
+}
+.tour-tail--down {
+  left: 50%;
+  bottom: -8px;
+  margin-left: -8px;
+  border-right: 1px solid var(--tour-line);
+  border-bottom: 1px solid var(--tour-line);
+  border-bottom-right-radius: 3px;
+}
+
+.tour-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-block: -6px 6px;
+}
+.tour-meta__left {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  min-width: 0;
+}
+.tour-chip {
+  display: inline-block;
+  background: #DCEEF9;
+  color: var(--tour-navy);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  padding: 6px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.tour-count {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--tour-muted);
+  white-space: nowrap;
+}
+.tour-skip {
+  flex-shrink: 0;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 10px;
+  margin-right: -10px;
+  background: none;
+  border: 0;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--tour-muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.tour-skip:hover { color: var(--tour-navy); }
+
+.tour-title {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: var(--tour-navy);
+}
+.tour-text {
+  margin: 6px 0 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--tour-text);
+}
+.tour-tip {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  background: #E8F4FB;
+  border-radius: 14px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: #2F3846;
+}
+.tour-tip__icon {
+  flex-shrink: 0;
+  margin-top: 1px;
+  color: #2F6E9C;
+}
+
+/* progress: slim pills, grouped by section */
+.tour-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+}
+.tour-progress__group {
+  display: flex;
+  flex: var(--n) 1 0;
+  gap: 3px;
+  min-width: 0;
+}
+.tour-progress__pill {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 6px;
+  border-radius: 999px;
+  background: #E3EBF2;
+  transition: background-color 0.35s ease, transform 0.35s ease;
+}
+.tour-progress__pill[data-state="done"] { background: #7FB9DE; }
+.tour-progress__pill[data-state="current"] { background: var(--tour-navy); transform: scaleY(1.35); }
+
+/* buttons: Back (left) and Next (right), same size, even width */
+.tour-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+}
+.tour-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 52px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 0 10px;
+  white-space: nowrap;
+  border-radius: 18px;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease, opacity 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.tour-btn:active:not(:disabled) { transform: translateY(1px); }
+.tour-btn--primary {
+  background: var(--tour-navy);
+  color: #fff;
+  border: 1px solid var(--tour-navy);
+}
+.tour-btn--primary:hover { background: var(--tour-navy-hover); }
+.tour-btn--secondary {
+  background: #fff;
+  color: var(--tour-navy);
+  border: 1px solid var(--tour-line);
+}
+.tour-btn--secondary:hover:not(:disabled) { background: #F4F9FD; border-color: #BFD3E3; }
+.tour-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.tour-btn:focus-visible,
+.tour-skip:focus-visible {
+  outline: 3px solid var(--tour-focus);
+  outline-offset: 2px;
+}
+
+/* narrow phones: Dockie is smaller, so the card gets a little tighter too */
+@media (max-width: 360px) {
+  .tour-card__body { padding: 14px 14px 14px; }
+  .tour-title { font-size: 17px; }
+  .tour-text { font-size: 14px; }
+  .tour-tip { font-size: 13px; padding: 8px 10px; }
+  .tour-btn { font-size: 15px; padding: 0 6px; }
+}
+
+/* short screens (phones on their side): tighter card */
+@media (max-height: 520px) {
+  .tour-card__body { padding: 12px 16px 14px; }
+  .tour-title { font-size: 17px; }
+  .tour-text { font-size: 14px; margin-top: 4px; }
+  .tour-tip { margin-top: 8px; padding: 8px 10px; font-size: 13px; }
+  .tour-progress { margin-top: 10px; }
+  .tour-actions { margin-top: 10px; }
+}
+
+/* ---------- tour: welcome ---------- */
+.tour-welcome {
+  position: fixed;
+  inset: 0;
+  z-index: 9990;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px))
+    max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+  background: rgba(20, 28, 44, 0.45);
+  overflow-y: auto;
+  animation: fadeIn 0.25s ease-out;
+}
+.tour-welcome__box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  max-width: 400px;
+  margin: auto;
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+.tour-welcome__box[data-leaving="true"] { opacity: 0; transform: translateY(8px) scale(0.96); }
+.tour-welcome__card {
+  position: relative;
+  width: 100%;
+  background: #fff;
+  border: 1px solid var(--tour-line);
+  border-radius: 20px;
+  box-shadow: var(--shadow-md);
+  padding: 20px 20px 18px;
+  text-align: center;
+  animation: tourCardIn 0.3s ease-out both;
+}
+.tour-welcome__card .tour-title { font-size: 21px; }
+.tour-welcome__card .tour-text { min-height: 4.5em; }
+.tour-welcome__dockie {
+  margin-top: 6px;
+  pointer-events: none;
+  transform-origin: 50% 85%;
+  animation: tourMascotIn 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.tour-welcome__box .tour-actions { width: 100%; margin-top: 8px; }
+.tour-caret { animation: tourCaret 1s steps(2, start) infinite; }
+@keyframes tourCaret { to { visibility: hidden; } }
+@media (max-height: 460px) {
+  .tour-welcome__dockie { display: none; }
+}
+
+/* ---------- tour: contextual tip ---------- */
+.tour-tip-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 380px;
+  padding: 12px 16px 12px 12px;
+  background: #fff;
+  border: 1px solid var(--tour-line);
+  border-radius: 20px;
+  box-shadow: var(--shadow-md);
+  color: var(--tour-navy);
+  font-family: 'Nunito', system-ui, -apple-system, sans-serif;
+  animation: tourCardIn 0.28s ease-out both;
+}
+.tour-tip-card__mascot { flex-shrink: 0; width: 56px; height: 56px; }
+.tour-tip-card__title { margin: 0; font-size: 15px; font-weight: 800; line-height: 1.3; }
+.tour-tip-card__hint { margin: 2px 0 0; font-size: 13px; line-height: 1.4; color: #5A6472; }
+
+/* tour: reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .tour-root *, .tour-root *::before, .tour-root *::after,
+  .tour-welcome, .tour-welcome *, .tour-tip-card, .tour-tip-card * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* ---------- generic UI animations ---------- */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-fade-in { animation: fadeIn 0.25s ease-out; }
+
+@keyframes wiggle {
+  0%, 88%, 100% { transform: rotate(0deg); }
+  90% { transform: rotate(-4deg); }
+  92% { transform: rotate(4deg); }
+  94% { transform: rotate(-3deg); }
+  96% { transform: rotate(3deg); }
+}
+.wiggle-slow { animation: wiggle 8s ease-in-out infinite; }
+
+/* ---------- mobile bottom bar / safe area ---------- */
+.dvh-full {
+  height: 100vh; /* fallback */
+  padding-bottom: env(safe-area-inset-bottom);
+}
+@supports (height: 100dvh) {
+  .dvh-full { height: 100dvh; }
+}
+
+/* ---------- reduced motion: disable everything ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .mascot-float, .mascot-bounce, .mascot-shake, .mascot-wave, .mascot-blink,
+  .mascot-spark, .mascot-drop, .mascot-dot, .progress-stripes, .bubble-pop,
+  .dockie-pop, .dockie-idle, .dockie-hop, .dockie-wave-body, .dockie-sleep,
+  .dockie-pop-in, .dockie-pop-out, .dockie-shake,
+  .tour-ring, .animate-fade-in, .wiggle-slow {
+    animation: none !important;
+  }
+  /* everything inside the Dockie SVG, including future additions */
+  .mascot-svg, .mascot-svg * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* animate={false} on <Mascot>: same result, without needing the OS setting */
+.mascot-still, .mascot-still * {
+  animation: none !important;
+  transition: none !important;
+}
+
+/* One stroke weight for all Lucide icons */
+.lucide { stroke-width: 1.75; flex-shrink: 0; }
+
+/* Reduced motion: also covers spinners, transitions and smooth scrolling. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* dark mode ng status colors */
+:root[data-theme=dark] { --color-success-soft:#12301f; --color-warning-soft:#33290f; --color-danger-soft:#38181b; --color-success-strong:#86efac; --color-warning-strong:#fde68a; --color-danger-strong:#fecaca; }

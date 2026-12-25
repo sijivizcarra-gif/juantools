@@ -1,0 +1,48 @@
+export type Status = 'new' | 'learning' | 'known' | 'review';
+export type Card = { id: string; q: string; a: string; status: Status; due: number; streak: number; reviews: { at: number; rating: Rating }[]; wrong?: string[]; explanation?: string; page?: number };
+export type Rating = 'Again' | 'Hard' | 'Good' | 'Easy';
+export type Attempt = { at: number; score: number; total: number; seconds: number; missed?: string[] };
+export type Deck = { cards: Card[]; attempts: Attempt[] };
+export type Question = { id: string; q: string; a: string; choices: string[]; explanation?: string; page?: number };
+
+// Palitan dito ang mga pagitan (araw). Sunod-sunod na tamang sagot = mas mahaba.
+export const INTERVALS = { Again: [0], Hard: [1], Good: [3, 7, 14], Easy: [7, 14] };
+
+export type QuizType = 'Multiple' | 'True/False' | 'Mixed';
+export const newCard = (q: string, a: string): Card =>
+  ({ id: Date.now().toString(36) + Math.random().toString(36).slice(2), q, a, status: 'new', due: 0, streak: 0, reviews: [] });
+
+export function rate(c: Card, rating: Rating, now = Date.now()): Card {
+  const streak = rating === 'Good' || rating === 'Easy' ? c.streak + 1 : 0;
+  const steps = INTERVALS[rating];
+  const days = steps[Math.min(Math.max(streak - 1, 0), steps.length - 1)];
+  const status: Status = rating === 'Again' ? 'review' : rating === 'Hard' ? 'learning' : 'known';
+  return { ...c, streak, status, due: now + days * 86_400_000, reviews: [...c.reviews, { at: now, rating }] };
+}
+
+export function shuffle<T>(list: T[]): T[] {
+  const out = [...list];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+/** Multiple choice mula sa sariling cards; ang maling choices ay sagot ng ibang cards. */
+export function buildQuiz(cards: Card[], items: number, choices: number, type: QuizType = 'Multiple'): Question[] {
+  const answers = [...new Set(cards.map(c => c.a))];
+  return shuffle(cards.filter(c => c.wrong?.length || answers.length > 1)).slice(0, items).map((c, i) => {
+    const others = shuffle(c.wrong?.length ? c.wrong : answers.filter(a => a !== c.a));
+    const base = { id: c.id, page: c.page };
+    if (type === 'True/False' || (type === 'Mixed' && i % 2)) {
+      const truth = Math.random() < 0.5;
+      // wrapper words follow the lesson's language
+      const fil = (`${c.q} ${c.a}`.match(/\b(ang|ng|mga|sa|ay)\b/gi)?.length ?? 0) >= 2;
+      const [yes, no] = fil ? ['Tama', 'Mali'] : ['True', 'False'];
+      return { ...base, q: `${c.q} ${fil ? 'Sagot' : 'Answer'}: “${truth ? c.a : others[0]}”. ${fil ? 'Tama ba ito?' : 'Is this correct?'}`, a: truth ? yes : no,
+        choices: [yes, no], explanation: `${fil ? 'Ang tamang sagot ay' : 'The correct answer is'} “${c.a}”. ${c.explanation ?? ''}` };
+    }
+    return { ...base, q: c.q, a: c.a, explanation: c.explanation, choices: shuffle([c.a, ...others.slice(0, choices - 1)]) };
+  });
+}

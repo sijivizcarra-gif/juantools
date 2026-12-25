@@ -1,0 +1,3 @@
+PAGES.recall = { label: 'Active Recall Studio', short: 'Recall', icon: 'M8 3h12v14H8zM4 7v14h12', render: () =>
+  card('Flashcards', '<p class="chip">Biology, card 4 of 20</p><h2 style="text-align:center;padding:40px 0">What does the mitochondrion do?</h2>' + btn('Flip card', true) + row(btn('Again') + btn('Hard') + btn('Good') + btn('Easy'), 'center')) +
+  card('Live Quiz', '<textarea rows="4" aria-label="Notes" placeholder="Paste notes"></textarea><input type="password" aria-label="Gemini API key" placeholder="Free Gemini API key"><p>Items</p>' + row(btn('5') + btn('10') + btn('20')) + '<p>Choices</p>' + row(btn('3') + btn('4')) + btn('Start quiz', true)) };

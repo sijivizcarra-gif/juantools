@@ -1,0 +1,91 @@
+import { useState } from 'react';
+import Card from '../components/Card';
+import Mascot from '../components/Mascot';
+import { baon, peso } from '../data/baon';
+import '../styles/home.css';
+
+type Deadline = { id: number; name: string; date: string };
+const KEY = 'juantools-deadlines';
+const load = (): Deadline[] => {
+  try { return JSON.parse(localStorage.getItem(KEY) ?? '[]'); } catch { return []; }
+};
+const daysLeft = (date: string) => {
+  const [y, m, d] = date.split('-').map(Number);
+  return Math.round((new Date(y, m - 1, d).getTime() - new Date().setHours(0, 0, 0, 0)) / 86400000);
+};
+
+function Deadlines({ list, setList }: { list: Deadline[]; setList: (l: Deadline[]) => void }) {
+  const [name, setName] = useState('');
+  const [date, setDate] = useState('');
+  const [editing, setEditing] = useState(0);
+  const [open, setOpen] = useState(false);
+  const save = (next: Deadline[]) => {
+    setList(next);
+    try { localStorage.setItem(KEY, JSON.stringify(next)); } catch { /* hindi ma-save */ }
+  };
+  const reset = () => { setName(''); setDate(''); setEditing(0); setOpen(false); };
+  const submit = () => {
+    if (!name.trim() || !date) return;
+    const item = { id: editing || Date.now(), name: name.trim(), date };
+    save([...list.filter(x => x.id !== item.id), item].sort((a, b) => a.date.localeCompare(b.date)));
+    reset();
+  };
+  return (
+    <Card>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <h2>Deadlines</h2>
+        <button aria-label={open ? 'Close' : 'Add deadline'} aria-expanded={open} style={{ width: 44, height: 44, fontSize: 22 }} onClick={() => (open ? reset() : setOpen(true))}>{open ? '✕' : '+'}</button>
+      </div>
+      {list.length === 0 && <p className="muted">No deadlines yet.</p>}
+      {list.map(x => {
+        const n = daysLeft(x.date);
+        return (
+          <div className="item" key={x.id}>
+            <b className="days">{Math.abs(n)}<small>{n < 0 ? 'overdue' : 'days'}</small></b>
+            <span style={{ flex: 1 }}>{x.name}</span>
+            <button onClick={() => { setEditing(x.id); setName(x.name); setDate(x.date); setOpen(true); }}>Edit</button>
+            <button aria-label={'Delete ' + x.name} onClick={() => { save(list.filter(y => y.id !== x.id)); if (editing === x.id) reset(); }}>✕</button>
+          </div>
+        );
+      })}
+      {open && (
+        <>
+          <input autoFocus aria-label="Deadline name" placeholder="What is the deadline?" value={name} onChange={e => setName(e.target.value)} />
+          <input type="date" aria-label="Petsa" value={date} onChange={e => setDate(e.target.value)} />
+          <button className="main" onClick={submit} disabled={!name.trim() || !date}>{editing ? 'Save' : 'Add deadline'}</button>
+        </>
+      )}
+    </Card>
+  );
+}
+const tools = [
+  ['recall', 'Recall Studio', 'Turn your lessons into flashcards and quizzes.'],
+  ['focus', 'Focus', 'Start a timer'],
+  ['pdf', 'PDF Tools', 'Scan and merge'],
+  ['baon', 'Allowance', 'Add an expense'],
+  ['grades', 'GWA', 'Check your grades'],
+];
+
+export default function Home() {
+  const [list, setList] = useState(load);
+  const { left } = baon.totals();
+  const next = list.find(x => daysLeft(x.date) >= 0) ?? list[list.length - 1];
+  const n = next ? daysLeft(next.date) : 0;
+  const due = n < 0 ? 'overdue' : n === 0 ? 'due today' : n === 1 ? 'due tomorrow' : `due in ${n} days`;
+  const hour = new Date().getHours();
+  const mood = next && n < 0 ? 'sad' : next && n <= 1 ? 'thinking' : hour >= 22 || hour < 5 ? 'sleepy' : 'happy';
+  return (
+    <>
+      <section className="today wide">
+        <div className="who"><h2>Today</h2><Mascot size={88} mood={mood} /></div>
+        <p><span>{next ? next.name : 'No deadlines yet'}</span>{next && <b>{due}</b>}</p>
+        <p><span>Allowance left</span><b>{peso(left)}</b></p>
+        <a className="go" href="#recall">Study flashcards</a>
+      </section>
+      <nav className="tools wide" aria-label="Tools">
+        {tools.map(([key, name, text]) => <a key={key} className={'t-' + key} href={'#' + key}><h2>{name}</h2><span>{text}</span></a>)}
+      </nav>
+      <Deadlines list={list} setList={setList} />
+    </>
+  );
+}
