@@ -1,5 +1,5 @@
 export type Status = 'new' | 'learning' | 'known' | 'review';
-export type Card = { id: string; q: string; a: string; status: Status; due: number; streak: number; reviews: { at: number; rating: Rating }[]; wrong?: string[]; explanation?: string; page?: number };
+export type Card = { id: string; q: string; a: string; status: Status; due: number; streak: number; reviews: { at: number; rating: Rating }[]; wrong?: string[]; explanation?: string; page?: number; statement?: string; falseStatement?: string };
 export type Rating = 'Again' | 'Hard' | 'Good' | 'Easy';
 export type Attempt = { at: number; score: number; total: number; seconds: number; missed?: string[] };
 export type Deck = { cards: Card[]; attempts: Attempt[]; hash?: string; terms?: Card[] };
@@ -41,16 +41,17 @@ export function buildQuiz(cards: Card[], items: number, choices: number, type: Q
     return out;
   }
   const answers = [...new Set(cards.map(c => c.a))];
-  return shuffle(cards.filter(c => c.wrong?.length || answers.length > 1)).slice(0, items).map((c, i) => {
+  const usable = type === 'True/False' ? cards.filter(c => c.statement && c.falseStatement) : cards.filter(c => c.wrong?.length || answers.length > 1);
+  return shuffle(usable).slice(0, items).map((c, i) => {
     const others = shuffle(c.wrong?.length ? c.wrong : answers.filter(a => a !== c.a));
     const base = { id: c.id, page: c.page };
-    if (type === 'True/False' || (type === 'Mixed' && i % 2)) {
+    if ((type === 'True/False' || (type === 'Mixed' && i % 2)) && c.statement && c.falseStatement) {
       const truth = Math.random() < 0.5;
-      // wrapper words follow the lesson's language
-      const fil = (`${c.q} ${c.a}`.match(/\b(ang|ng|mga|sa|ay)\b/gi)?.length ?? 0) >= 2;
+      // True/False words follow the lesson's language
+      const fil = (c.statement.match(/\b(ang|ng|mga|sa|ay)\b/gi)?.length ?? 0) >= 2;
       const [yes, no] = fil ? ['Tama', 'Mali'] : ['True', 'False'];
-      return { ...base, q: `${c.q} ${fil ? 'Sagot' : 'Answer'}: “${truth ? c.a : others[0]}”. ${fil ? 'Tama ba ito?' : 'Is this correct?'}`, a: truth ? yes : no,
-        choices: [yes, no], explanation: `${fil ? 'Ang tamang sagot ay' : 'The correct answer is'} “${c.a}”. ${c.explanation ?? ''}` };
+      return { ...base, q: truth ? c.statement : c.falseStatement, a: truth ? yes : no, choices: [yes, no],
+        explanation: truth ? c.explanation : `${c.statement} ${c.explanation ?? ''}` };
     }
     return { ...base, q: c.q, a: c.a, explanation: c.explanation, choices: shuffle([c.a, ...others.slice(0, choices - 1)]) };
   });
