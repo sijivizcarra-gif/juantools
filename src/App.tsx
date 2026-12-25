@@ -1,9 +1,12 @@
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useState } from 'react';
 import Customize from './components/Customize';
+import IntroSplash from './components/IntroSplash';
 import Mascot from './components/Mascot';
 import { pages } from './nav';
 
 const THEME_KEY = 'juantools-theme';
+const INTRO_KEY = 'juantools-intro-seen';
+
 const loadTheme = (): boolean => {
   try {
     const saved = localStorage.getItem(THEME_KEY);
@@ -13,9 +16,24 @@ const loadTheme = (): boolean => {
   return typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches;
 };
 
+const shouldShowIntro = (): boolean => {
+  if (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+  try {
+    if (sessionStorage.getItem(INTRO_KEY) === '1') return false;
+  } catch { /* walang storage */ }
+  return true;
+};
+
 export default function App() {
   const [hash, setHash] = useState(location.hash);
   const [dark, setDark] = useState(loadTheme);
+  const [showIntro, setShowIntro] = useState(shouldShowIntro);
+
+  const finishIntro = useCallback(() => {
+    setShowIntro(false);
+    try { sessionStorage.setItem(INTRO_KEY, '1'); } catch { /* walang storage */ }
+  }, []);
+
   useEffect(() => {
     const onChange = () => setHash(location.hash);
     addEventListener('hashchange', onChange);
@@ -33,10 +51,21 @@ export default function App() {
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true"><path d={p.icon} /></svg><span>{small ? p.short : p.label}</span>
     </a>
   ));
-  const brand = <div className="brand"><Mascot size={40} />JuanTools</div>;
+  const brand = (
+    <button
+      type="button"
+      className="brand"
+      title="Replay intro"
+      aria-label="JuanTools — Replay intro"
+      onClick={() => setShowIntro(true)}
+    >
+      <Mascot size={40} /><span>JuanTools</span>
+    </button>
+  );
 
   return (
     <>
+      {showIntro && <IntroSplash onDone={finishIntro} />}
       <aside>{brand}<nav className="menu">{links(false)}</nav></aside>
       <div className="shell">
         <header className="top">{brand}<div className="actions"><Customize /><button type="button" aria-pressed={dark} onClick={() => setDark(!dark)}>{dark ? 'Light mode' : 'Dark mode'}</button></div></header>

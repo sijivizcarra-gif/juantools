@@ -54,6 +54,8 @@ h2{font-family:'Bricolage Grotesque',Nunito,system-ui,sans-serif;font-size:18px;
 i{font-style:normal;font-size:20px}
 aside{width:260px;height:100vh;position:sticky;top:0;background:var(--card);border-right:1px solid var(--line);padding:24px 16px;display:flex;flex-direction:column;gap:24px}
 .brand{display:flex;align-items:center;gap:10px;font-family:'Bricolage Grotesque',Nunito,system-ui,sans-serif;font-size:20px;font-weight:800;letter-spacing:-0.02em}
+html body button.brand{border:0;background:transparent;padding:4px 6px;margin:-4px -6px;min-height:auto;color:var(--ink);border-radius:12px;font-family:'Bricolage Grotesque',Nunito,system-ui,sans-serif;font-size:18px;font-weight:800;letter-spacing:-0.02em}
+html body button.brand:hover{background:var(--soft);filter:none}
 .shell{flex:1;min-width:0}
 .top{display:flex;justify-content:flex-end;align-items:center;padding:16px 24px 0;max-width:1040px;margin:auto}
 .top .brand{display:none;margin-right:auto}
