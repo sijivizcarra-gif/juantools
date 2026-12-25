@@ -56,7 +56,7 @@
 
 /* Route entrance + spring stagger */
 .page-stage>*{
-  animation:jt-page-in 380ms var(--jt-spring) both;
+  animation:jt-page-in 380ms var(--jt-spring) backwards;
 }
 .page-stage>:nth-child(2){animation-delay:45ms}
 .page-stage>:nth-child(3){animation-delay:90ms}

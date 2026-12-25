@@ -2,13 +2,13 @@ export type Status = 'new' | 'learning' | 'known' | 'review';
 export type Card = { id: string; q: string; a: string; status: Status; due: number; streak: number; reviews: { at: number; rating: Rating }[]; wrong?: string[]; explanation?: string; page?: number };
 export type Rating = 'Again' | 'Hard' | 'Good' | 'Easy';
 export type Attempt = { at: number; score: number; total: number; seconds: number; missed?: string[] };
-export type Deck = { cards: Card[]; attempts: Attempt[]; hash?: string };
+export type Deck = { cards: Card[]; attempts: Attempt[]; hash?: string; terms?: Card[] };
 export type Question = { id: string; q: string; a: string; choices: string[]; explanation?: string; page?: number };
 
 // Palitan dito ang mga pagitan (araw). Sunod-sunod na tamang sagot = mas mahaba.
 export const INTERVALS = { Again: [0], Hard: [1], Good: [3, 7, 14], Easy: [7, 14] };
 
-export type QuizType = 'Multiple' | 'True/False' | 'Mixed';
+export type QuizType = 'Multiple' | 'True/False' | 'Mixed' | 'Identification';
 export const newCard = (q: string, a: string): Card =>
   ({ id: Date.now().toString(36) + Math.random().toString(36).slice(2), q, a, status: 'new', due: 0, streak: 0, reviews: [] });
 
@@ -31,6 +31,15 @@ export function shuffle<T>(list: T[]): T[] {
 
 /** Multiple choice mula sa sariling cards; ang maling choices ay sagot ng ibang cards. */
 export function buildQuiz(cards: Card[], items: number, choices: number, type: QuizType = 'Multiple'): Question[] {
+  if (type === 'Identification') {
+    const left = shuffle(cards).slice(0, items), out: Question[] = [];
+    while (left.length) { // iwas magkasunod na parehong sagot
+      const i = left.findIndex(c => c.a !== out.at(-1)?.a);
+      const [c] = left.splice(Math.max(i, 0), 1);
+      out.push({ id: c.id, q: c.q, a: c.a, choices: [], page: c.page });
+    }
+    return out;
+  }
   const answers = [...new Set(cards.map(c => c.a))];
   return shuffle(cards.filter(c => c.wrong?.length || answers.length > 1)).slice(0, items).map((c, i) => {
     const others = shuffle(c.wrong?.length ? c.wrong : answers.filter(a => a !== c.a));
@@ -45,4 +54,14 @@ export function buildQuiz(cards: Card[], items: number, choices: number, type: Q
     }
     return { ...base, q: c.q, a: c.a, explanation: c.explanation, choices: shuffle([c.a, ...others.slice(0, choices - 1)]) };
   });
+}
+
+const plain = (s: string) => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')
+  .replace(/[^\p{L}\p{N}+#]+/gu, ' ').trim().replace(/^(the|a|an|ang) /, '').replace(/ /g, '');
+
+/** Tama ang buong term, ang acronym, o ang plural. Walang typo tolerance: magkaiba ang absorption at adsorption. */
+export function matches(typed: string, answer: string) {
+  const t = plain(typed);
+  return !!t && [answer, ...answer.split(/[()]/)].map(plain).filter(Boolean)
+    .some(a => t === a || t === a + 's' || t + 's' === a);
 }

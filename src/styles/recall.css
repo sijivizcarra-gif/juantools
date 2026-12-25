@@ -50,3 +50,4 @@ legend{font-weight:700;margin-bottom:8px;padding:0}
 .lesson-head summary::-webkit-details-marker{display:none}
 .lesson-head details button{position:absolute;right:0;top:100%;z-index:5;box-shadow:0 4px 14px #0004}
 .recall.lessons .lesson .pills{display:grid;grid-template-columns:1fr 1fr;margin:0}
+.recall .ident { width: 100%; box-sizing: border-box; padding: 12px; font-size: 1rem; margin-bottom: 8px; }
