@@ -1,18 +1,30 @@
-/* JuanTools motion layer — smooth tactile feedback honoring reduced-motion */
+/* JuanTools motion layer — punchy spring feedback honoring reduced-motion */
 :root{
   --jt-ease:cubic-bezier(0.22,1,0.36,1);
-  --jt-fast:150ms;
-  --jt-mid:240ms;
+  --jt-spring:cubic-bezier(0.34,1.56,0.64,1);
+  --jt-fast:160ms;
+  --jt-mid:320ms;
 }
 
 @keyframes jt-page-in{
-  from{opacity:0;transform:translateY(8px)}
-  to{opacity:1;transform:translateY(0)}
+  from{opacity:0;transform:translateY(16px) scale(0.97)}
+  to{opacity:1;transform:translateY(0) scale(1)}
+}
+
+@keyframes jt-tile-in{
+  from{opacity:0;transform:translateY(14px) scale(0.94)}
+  to{opacity:1;transform:translateY(0) scale(1)}
 }
 
 @keyframes jt-item-in{
-  from{opacity:0;transform:translateY(6px)}
-  to{opacity:1;transform:translateY(0)}
+  from{opacity:0;transform:translateY(8px) scale(0.98)}
+  to{opacity:1;transform:translateY(0) scale(1)}
+}
+
+@keyframes jt-nav-pop{
+  0%{transform:scale(0.94)}
+  60%{transform:scale(1.03)}
+  100%{transform:scale(1)}
 }
 
 @keyframes jt-modal-fade{
@@ -21,83 +33,110 @@
 }
 
 @keyframes jt-modal-pop{
-  from{opacity:0;transform:scale(0.96) translateY(6px)}
+  from{opacity:0;transform:scale(0.93) translateY(10px)}
   to{opacity:1;transform:scale(1) translateY(0)}
 }
 
 @keyframes jt-float{
   0%,100%{transform:translateY(0)}
-  50%{transform:translateY(-4px)}
+  50%{transform:translateY(-5px)}
 }
 
 @keyframes jt-ring-pulse{
-  0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--brand) 22%,transparent)}
-  50%{box-shadow:0 0 0 12px color-mix(in srgb,var(--brand) 0%,transparent)}
+  0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--brand) 28%,transparent)}
+  50%{box-shadow:0 0 0 14px color-mix(in srgb,var(--brand) 0%,transparent)}
 }
 
 @keyframes jt-ring-done{
   0%{transform:scale(1)}
-  40%{transform:scale(1.045)}
-  75%{transform:scale(0.985)}
+  40%{transform:scale(1.06)}
+  75%{transform:scale(0.97)}
   100%{transform:scale(1)}
 }
 
-/* Route entrance + light child stagger */
+/* Route entrance + spring stagger */
 .page-stage>*{
-  animation:jt-page-in var(--jt-mid) var(--jt-ease) both;
+  animation:jt-page-in 380ms var(--jt-spring) both;
 }
-.page-stage>:nth-child(2){animation-delay:40ms}
-.page-stage>:nth-child(3){animation-delay:80ms}
-.page-stage>:nth-child(4){animation-delay:120ms}
+.page-stage>:nth-child(2){animation-delay:45ms}
+.page-stage>:nth-child(3){animation-delay:90ms}
+.page-stage>:nth-child(4){animation-delay:135ms}
+.page-stage>:nth-child(5){animation-delay:180ms}
 
-/* Tactile buttons & pill CTAs */
+/* Punchy tactile buttons & pill CTAs */
 button,.cta,.today .go{
-  transition:transform var(--jt-fast) var(--jt-ease),background-color 180ms ease,color 180ms ease,border-color 180ms ease,filter 150ms ease;
+  transition:transform 220ms var(--jt-spring),background-color 180ms ease,color 180ms ease,border-color 180ms ease,box-shadow 200ms var(--jt-ease),filter 150ms ease;
+}
+button:not(:disabled):not(.brand):hover,.cta:hover,.today .go:hover{
+  transform:translateY(-2px);
 }
 button:not(:disabled):active,.cta:active,.today .go:active{
-  transform:scale(0.97);
+  transform:scale(0.94);
 }
 
-/* Home pastel color-block tiles */
+/* Home pastel color-block tiles — staggered pop-in + playful micro-tilt */
 .tools a{
-  transition:transform 200ms var(--jt-ease),box-shadow 200ms var(--jt-ease);
+  animation:jt-tile-in 420ms var(--jt-spring) both;
+  transition:transform 240ms var(--jt-spring),box-shadow 220ms var(--jt-ease);
 }
-.tools a:hover{
-  transform:translateY(-3px);
-  box-shadow:0 8px 20px rgba(0,0,0,0.06);
+.tools a:nth-child(1){animation-delay:60ms}
+.tools a:nth-child(2){animation-delay:110ms}
+.tools a:nth-child(3){animation-delay:160ms}
+.tools a:nth-child(4){animation-delay:210ms}
+.tools a:nth-child(5){animation-delay:260ms}
+.tools a:nth-child(odd):hover{
+  transform:translateY(-5px) scale(1.018) rotate(-0.6deg);
+  box-shadow:0 14px 28px rgba(30,27,46,0.10);
+}
+.tools a:nth-child(even):hover{
+  transform:translateY(-5px) scale(1.018) rotate(0.6deg);
+  box-shadow:0 14px 28px rgba(30,27,46,0.10);
 }
 .tools a:active{
-  transform:scale(0.985);
+  transform:scale(0.96);
 }
 
-/* Nav link polish */
+/* Playful nav link motion */
 .menu a{
-  transition:background-color 180ms ease,color 180ms ease,transform var(--jt-fast) var(--jt-ease);
+  transition:background-color 180ms ease,color 180ms ease,box-shadow 180ms ease,transform 220ms var(--jt-spring);
+}
+aside .menu a:hover{
+  transform:translateX(4px);
+}
+.tabs a:hover{
+  transform:translateY(-2px);
 }
 .menu a svg{
-  transition:transform 180ms var(--jt-ease);
+  transition:transform 240ms var(--jt-spring);
 }
 .menu a:hover svg{
-  transform:scale(1.08);
+  transform:scale(1.14) rotate(-6deg);
+}
+.menu a[aria-current]{
+  animation:jt-nav-pop 280ms var(--jt-spring);
 }
 
 /* Focus timer ring states */
 .ring{
-  transition:background 260ms linear,transform var(--jt-mid) var(--jt-ease);
+  transition:background 260ms linear,transform var(--jt-mid) var(--jt-spring);
 }
 .ring[data-running=true]{
-  animation:jt-ring-pulse 2.4s ease-in-out infinite;
+  animation:jt-ring-pulse 2.2s ease-in-out infinite;
 }
 .ring[data-done=true]{
-  animation:jt-ring-done 520ms var(--jt-ease);
+  animation:jt-ring-done 520ms var(--jt-spring);
 }
 
-/* Task rows */
+/* Tactile task & list rows */
 .task-row{
-  animation:jt-item-in 200ms var(--jt-ease) both;
+  animation:jt-item-in 240ms var(--jt-spring) both;
 }
-.task{
-  transition:opacity 180ms ease,color 180ms ease,background-color 180ms ease;
+.item,.task{
+  transition:transform 200ms var(--jt-spring),border-color 180ms ease,opacity 180ms ease,color 180ms ease,background-color 180ms ease;
+}
+.item:hover,.task:hover{
+  transform:translateX(2px);
+  border-color:color-mix(in srgb,var(--brand) 28%,var(--line));
 }
 
 /* Modals (Customize + Recall) */
@@ -105,13 +144,23 @@ button:not(:disabled):active,.cta:active,.today .go:active{
   animation:jt-modal-fade 180ms ease both;
 }
 .custom>section.card,.recall .modal>section{
-  animation:jt-modal-pop 220ms var(--jt-ease) both;
+  animation:jt-modal-pop 280ms var(--jt-spring) both;
 }
 
-/* Subtle mascot breathing float on Home Today card */
+/* Lively mascot motion */
 .today .who svg{
-  animation:jt-float 4s ease-in-out infinite;
+  animation:jt-float 3.6s ease-in-out infinite;
   transform-origin:center bottom;
+  transition:transform 240ms var(--jt-spring);
+}
+.today .who svg:hover{
+  transform:scale(1.08) rotate(-6deg);
+}
+.brand svg{
+  transition:transform 240ms var(--jt-spring);
+}
+.brand:hover svg{
+  transform:rotate(-8deg) scale(1.1);
 }
 
 /* Full-screen Figma pastel collage splash intro */

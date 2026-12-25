@@ -2,9 +2,9 @@
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .center{justify-content:center}
 button,.cta{min-height:44px;padding:0 20px;border-radius:50px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:700 14px Nunito,system-ui,sans-serif;cursor:pointer}
-button:hover,.cta:hover{background:var(--soft)}
-button.main,.cta{background:var(--brand);color:var(--on);border-color:var(--brand)}
-button.main:hover,.cta:hover{filter:brightness(1.08);background:var(--brand)}
+button:hover,.cta:hover{background:var(--soft);border-color:color-mix(in srgb,var(--brand) 28%,var(--line))}
+button.main,.cta{background:var(--brand);color:var(--on);border-color:transparent;box-shadow:0 4px 14px color-mix(in srgb,var(--brand) 26%,transparent)}
+button.main:hover,.cta:hover{filter:brightness(1.06);background:var(--brand);border-color:transparent}
 button:disabled{opacity:.45;cursor:not-allowed}
 button.icon-btn{width:40px;height:40px;min-width:40px;min-height:40px;padding:0;border-radius:9999px;display:grid;place-items:center;background:var(--soft);border:1px solid var(--line-soft);color:var(--ink);flex:none}
 button.icon-btn:hover{background:var(--line)}
@@ -22,6 +22,6 @@ input,textarea{width:100%;min-height:48px;padding:12px 14px;border:1px solid var
 .task:has(:checked){text-decoration:line-through;color:var(--mute)}
 .ring{width:200px;height:200px;margin:6px auto;border-radius:50%;background:conic-gradient(var(--brand) 70%,var(--soft) 0);display:grid;place-items:center}
 .ring b{width:172px;height:172px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-size:46px;font-weight:800;font-variant-numeric:tabular-nums}
-.big{font-size:56px;font-weight:800;color:var(--ink);text-align:center;letter-spacing:-0.03em}
+.big{font-size:56px;font-weight:800;color:var(--brand);text-align:center;letter-spacing:-0.03em}
 .drop{min-height:150px;border:1px dashed var(--line);border-radius:16px}
 :focus-visible{outline:2px solid var(--brand);outline-offset:2px}
