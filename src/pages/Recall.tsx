@@ -258,7 +258,6 @@ export default function Recall() {
             ) : (
               <div role="status">
                 <p>{correct(q, answered) ? '✅ Correct!' : '❌ Not quite.'} Answer: <b>{q.a}</b></p>
-                {!correct(q, answered) && answered && <button type="button" onClick={() => setS({ ...active, picked: { ...active.picked, [q.id]: q.a } })}>My answer was right</button>}
               </div>
             ))}
             {answered !== undefined && <button type="button" className="main" onClick={next}>Next</button>}

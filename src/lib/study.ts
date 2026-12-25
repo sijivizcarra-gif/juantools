@@ -56,12 +56,13 @@ export function buildQuiz(cards: Card[], items: number, choices: number, type: Q
   });
 }
 
-const plain = (s: string) => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')
-  .replace(/[^\p{L}\p{N}+#]+/gu, ' ').trim().replace(/^(the|a|an|ang) /, '').replace(/ /g, '');
+const plain = (s: string) => s.normalize('NFC').toLowerCase().replace(/\u2019/g, "'").replace(/\s+/g, ' ').trim().replace(/\.$/, '').trim();
 
-/** Tama ang buong term, ang acronym, o ang plural. Walang typo tolerance: magkaiba ang absorption at adsorption. */
+/** Mahigpit: eksaktong spelling ng term o ng acronym nito. Malaki o maliit na letra lang ang pinapalampas. */
 export function matches(typed: string, answer: string) {
   const t = plain(typed);
-  return !!t && [answer, ...answer.split(/[()]/)].map(plain).filter(Boolean)
-    .some(a => t === a || t === a + 's' || t + 's' === a);
+  const names = [answer];
+  const m = answer.match(/^(.*?)\s*\(([^()]+)\)\s*$/);
+  if (m) names.push(m[1], m[2]);
+  return !!t && names.map(plain).includes(t);
 }
