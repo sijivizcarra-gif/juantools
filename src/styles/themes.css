@@ -14,3 +14,7 @@
 /* tablet at phone */
 @media(min-width:761px) and (max-width:1024px){aside{width:200px}}
 @media(max-width:420px){.top{padding:12px 12px 0}.top .brand span{display:none}.actions button{padding:0 10px;font-size:13px}}
+
+.timer-modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+html body .timer-modes button{padding:0 4px;font-size:13px}
+@media(max-width:760px){html body main{padding-bottom:calc(100px + env(safe-area-inset-bottom))}}

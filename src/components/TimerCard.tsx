@@ -3,10 +3,23 @@ import Card from './Card';
 
 const modes = [['Pomodoro', 25], ['Short', 5], ['Long', 15]] as const;
 
+const KEY = 'juantools-timer';
+// end = oras ng pagtapos habang tumatakbo, 0 kapag nakahinto
+const load = () => {
+  try {
+    const t = JSON.parse(localStorage.getItem(KEY) ?? '') as { mode: number; left: number; end: number };
+    if (modes[t.mode] && Number.isFinite(t.left) && Number.isFinite(t.end))
+      return t.end ? { ...t, left: Math.max(0, Math.round((t.end - Date.now()) / 1000)), end: t.end > Date.now() ? t.end : 0 } : t;
+  } catch { /* walang naka-save */ }
+  return { mode: 0, left: 25 * 60, end: 0 };
+};
+
 export default function TimerCard() {
-  const [mode, setMode] = useState(0);
-  const [left, setLeft] = useState(25 * 60);
-  const [end, setEnd] = useState(0);
+  const [saved] = useState(load);
+  const [mode, setMode] = useState(saved.mode);
+  const [left, setLeft] = useState(saved.left);
+  const [end, setEnd] = useState(saved.end);
+  useEffect(() => { try { localStorage.setItem(KEY, JSON.stringify({ mode, left, end })); } catch { /* walang storage */ } }, [mode, left, end]);
   const total = modes[mode][1] * 60;
   useEffect(() => {
     if (!end) return;
@@ -21,12 +34,12 @@ export default function TimerCard() {
   const clock = `${String(Math.floor(left / 60)).padStart(2, '0')}:${String(left % 60).padStart(2, '0')}`;
   return (
     <Card title="Pomodoro Timer">
-      <div className="row center">{modes.map(([n, m], i) => <button key={n} className={i === mode ? 'main' : ''} onClick={() => pick(i)}>{n} {m}m</button>)}</div>
-      <div className="ring" style={{ background: `conic-gradient(#ff8fab ${(left / total) * 100}%, var(--soft) 0)` }}><div><b>{clock}</b></div></div>
-      <p className="muted" role="status">{!left ? 'Done! Take a break.' : end ? 'Stay focused.' : 'Ready?'}</p>
+      <div className="timer-modes">{modes.map(([n, m], i) => <button type="button" aria-pressed={i === mode} key={n} className={i === mode ? 'main' : ''} onClick={() => pick(i)}>{n} {m}m</button>)}</div>
+      <div className="ring" style={{ background: `conic-gradient(var(--brand) ${(left / total) * 100}%, var(--soft) 0)` }}><div><b>{clock}</b></div></div>
+      <p className="muted" role="status">{!left ? 'Done! Take a break.' : end ? 'Stay focused.' : left < total ? 'Paused' : 'Ready?'}</p>
       <div className="row center">
-        <button className="main" onClick={() => setEnd(end ? 0 : Date.now() + (left || total) * 1000)}>{end ? 'Pause' : 'Start'}</button>
-        <button onClick={() => pick(mode)}>Reset</button>
+        <button type="button" className="main" onClick={() => setEnd(end ? 0 : Date.now() + (left || total) * 1000)}>{end ? 'Pause' : 'Start'}</button>
+        <button type="button" onClick={() => pick(mode)}>Reset</button>
       </div>
     </Card>
   );

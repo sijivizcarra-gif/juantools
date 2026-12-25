@@ -22,9 +22,9 @@ export default function Customize() {
 
   return (
     <>
-      <button onClick={() => setDraft(saved)}>🎨 Customize</button>
+      <button type="button" aria-expanded={!!draft} aria-controls="customize-panel" onClick={() => setDraft(saved)}>🎨 Customize</button>
       {draft && (
-        <div className="custom" role="dialog" aria-modal="true" aria-label="Customize design">
+        <div id="customize-panel" className="custom" role="dialog" aria-modal="true" aria-label="Customize design">
           <section className="card">
             <h2>Color</h2>
             <div className="row">{colors.map(([c, name]) => <button key={name} aria-pressed={draft.color === c} onClick={() => setDraft({ ...draft, color: c })}>{c && <span className="dot" style={{ background: c }} />}{name}</button>)}</div>
