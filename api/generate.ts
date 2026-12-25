@@ -20,7 +20,7 @@ export function validate(raw: unknown, pages: Set<number>, count: number): Item[
 export async function POST(req: Request) {
   const { AI_URL, AI_KEY, AI_MODEL, APP_CODE } = process.env;
   if (!AI_URL || !AI_KEY || !AI_MODEL || !APP_CODE) return reply(503, { error: 'AI is not set up on the server yet.' });
-  if (req.headers.get('x-app-code') !== APP_CODE) return reply(401, { error: 'Wrong access code.' });
+  if (req.headers.get('x-app-code')?.trim() !== APP_CODE.trim()) return reply(401, { error: 'Wrong access code.' });
   const body = await req.json().catch(() => null);
   const count = body?.count, source = body?.pages;
   if (!Number.isInteger(count) || count < 1 || count > 30 || !Array.isArray(source) || !source.length

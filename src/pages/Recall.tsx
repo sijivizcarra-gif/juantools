@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import '../styles/recall.css';
+import { Eye, EyeOff } from 'lucide-react';
 import Mascot from '../components/Mascot';
 import { forgetDocument, listDocuments, processDocument, type Doc } from '../lib/documents';
 import { generate } from '../lib/generate';
@@ -22,6 +23,7 @@ export default function Recall() {
   const [items, setItems] = useState(10);
   const [minutes, setMinutes] = useState(0);
   const [code, setCode] = useState('');
+  const [showCode, setShowCode] = useState(false);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const [now, setNow] = useState(Date.now);
@@ -96,7 +98,7 @@ export default function Recall() {
     setError(''); setBusy('Creating questions');
     try {
       const saved = ready(ask.doc); // may sapat nang naka-save = walang bagong AI request
-      start(saved.length >= items ? saved : toCards(await generate(ask.doc, items, 'English', code, setBusy)));
+      start(saved.length >= items ? saved : toCards(await generate(ask.doc, items, 'English', code.trim(), setBusy)));
     } catch (e) { setError(e instanceof Error ? e.message : 'Something went wrong. Try again.'); }
     setBusy('');
   };
@@ -108,6 +110,8 @@ export default function Recall() {
     catch { setCopied(text); }
   };
   const usePasted = () => {
+    if (pasted.trimStart().startsWith('Using ONLY the lesson') || pasted.trimStart().startsWith('[page '))
+      return setError('That is the prompt, not the AI reply. Send the prompt to your AI chat app first, then paste its answer here.');
     let made: Item[] = [];
     try { made = validate(JSON.parse(pasted.slice(pasted.indexOf('{'), pasted.lastIndexOf('}') + 1)).items, new Set(ask!.doc.pages.map(p => p.n)), items); } catch { /* sira ang JSON */ }
     if (!made.length) return setError('Could not read the answer. Copy the whole AI reply and paste it again.');
@@ -183,7 +187,13 @@ export default function Recall() {
                 {ask.mode === 'quiz'
                   ? <><h2>How long?</h2>{pick(minutes, setMinutes, [0, 5, 10, 15, 30], m => m ? `${m} min` : 'No timer')}</>
                   : <><h2>How many flashcards?</h2>{pick(items, setItems, [5, 10, 20])}</>}
-                {(code || error.includes('access code')) && <input type="password" placeholder="Access code" value={code} onChange={e => setCode(e.target.value)} />}
+                {(code || error.includes('access code')) && <div className="pass">
+                  <input type={showCode ? 'text' : 'password'} placeholder="Access code" aria-label="Access code" autoComplete="off" autoCapitalize="none" spellCheck={false}
+                    value={code} onChange={e => setCode(e.target.value)} />
+                  <button type="button" aria-label={showCode ? 'Hide access code' : 'Show access code'} aria-pressed={showCode} onClick={() => setShowCode(!showCode)}>
+                    {showCode ? <EyeOff size={20} /> : <Eye size={20} />}
+                  </button>
+                </div>}
                 <p><small>The lesson text will be sent to an external AI.</small></p>
                 <button className="main" disabled={!!busy} onClick={go}>{busy || 'Start'}</button>
                 <button disabled={!!busy} onClick={() => { setManual(!manual); setError(''); }}>Not working? Copy-paste mode</button>
