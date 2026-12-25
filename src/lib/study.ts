@@ -2,7 +2,7 @@ export type Status = 'new' | 'learning' | 'known' | 'review';
 export type Card = { id: string; q: string; a: string; status: Status; due: number; streak: number; reviews: { at: number; rating: Rating }[]; wrong?: string[]; explanation?: string; page?: number };
 export type Rating = 'Again' | 'Hard' | 'Good' | 'Easy';
 export type Attempt = { at: number; score: number; total: number; seconds: number; missed?: string[] };
-export type Deck = { cards: Card[]; attempts: Attempt[] };
+export type Deck = { cards: Card[]; attempts: Attempt[]; hash?: string };
 export type Question = { id: string; q: string; a: string; choices: string[]; explanation?: string; page?: number };
 
 // Palitan dito ang mga pagitan (araw). Sunod-sunod na tamang sagot = mas mahaba.

@@ -62,14 +62,16 @@ export default function Recall() {
   }, [answered, active?.index]);
   useEffect(() => { if (active?.end && Date.now() >= active.end) finish(); }, [now]);
 
-  const ready = (doc: Doc) => decks[title(doc)]?.cards.filter(c => c.wrong?.length) ?? [];
+  // Huwag gamitin ang tanong ng ibang file na kapareho ang pangalan.
+  const ready = (doc: Doc) => { const d = decks[title(doc)]; return d && (!d.hash || d.hash === doc.hash) ? d.cards.filter(c => c.wrong?.length) : []; };
   const openCards = (lesson: string, cards: Card[]) => setFlash({ lesson, queue: cards.map(c => c.id), back: false });
   const upload = async (file?: File) => {
     if (!file) return;
     setError(''); setBusy('Reading the lesson');
     try {
       const doc = await processDocument(file, setBusy);
-      setDocs(d => [doc, ...d.filter(x => x.hash !== doc.hash)]);
+      docs.filter(x => x.hash !== doc.hash && title(x) === title(doc)).forEach(x => forgetDocument(x.hash)); // pinapalitan ang lumang version
+      setDocs(d => [doc, ...d.filter(x => x.hash !== doc.hash && title(x) !== title(doc))]);
       setS(null); setAsk({ doc, mode: 'quiz', step: 'type' });
     } catch (e) { setError(e instanceof Error ? e.message : 'Could not read the file.'); }
     setBusy('');
@@ -77,7 +79,7 @@ export default function Recall() {
   const toCards = (made: Item[]) => {
     const name = title(ask!.doc);
     const cards = made.map(x => ({ ...newCard(x.q, x.a), wrong: x.wrong, explanation: x.explanation, page: x.page }));
-    setDecks(d => ({ ...d, [name]: { cards, attempts: d[name]?.attempts ?? [] } }));
+    setDecks(d => ({ ...d, [name]: { cards, hash: ask!.doc.hash, attempts: d[name]?.hash === ask!.doc.hash ? d[name].attempts : [] } }));
     return cards;
   };
   const start = (cards: Card[]) => {

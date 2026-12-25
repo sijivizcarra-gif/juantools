@@ -45,5 +45,6 @@ export async function generate(doc: Doc, count: number, language: string, code: 
     if (!found.size) { const bad = results.find(r => r.status === 'rejected'); if (bad?.status === 'rejected') throw bad.reason; }
   }
   if (!found.size) throw new Error('The lesson does not have enough content to make questions.');
+  done.clear(); // pang-retry lang ito; ang bagong generate ay bagong tanong
   return [...found.values()];
 }
