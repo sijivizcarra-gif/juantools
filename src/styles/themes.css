@@ -1,25 +1,29 @@
 /* Customize templates */
 .actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
-.custom{position:fixed;inset:0;z-index:1100;display:flex;align-items:center;justify-content:center;padding:12px;background:#0008}
+.custom{position:fixed;inset:0;z-index:1100;display:flex;align-items:center;justify-content:center;padding:12px;background:rgba(0,0,0,0.58);backdrop-filter:blur(4px)}
 .custom>section.card{width:100%;max-width:520px;max-height:100%;overflow:auto;color:var(--ink)}
-.custom button[aria-pressed=true]{outline:3px solid var(--brand)}
-.custom .dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px}
-.preview{padding:12px;background:var(--bg);border-radius:12px}
-.preview .opt{display:flex;gap:12px;align-items:center;width:100%;margin:4px 0;text-align:left}
+.custom button[aria-pressed=true]{background:var(--brand);color:var(--on);border-color:var(--brand)}
+.custom .dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.preview{padding:14px;background:var(--bg);border:1px solid var(--line);border-radius:16px}
+.preview .opt{display:flex;gap:12px;align-items:center;width:100%;margin:6px 0;text-align:left;border-radius:12px}
 .qbar{display:none;height:8px;background:var(--line);border-radius:9px;overflow:hidden}
 .qbar i{display:block;height:100%;background:var(--brand)}
-:root[data-accent]{--brand:var(--accent);--soft:color-mix(in srgb,var(--accent) 12%,var(--card))}
-:root[data-accent][data-theme=dark]{--brand:color-mix(in srgb,var(--accent) 45%,white)}
+:root[data-accent]{--brand:var(--accent);--on:#ffffff;--soft:color-mix(in srgb,var(--accent) 12%,var(--card))}
+:root[data-accent][data-theme=dark]{--brand:color-mix(in srgb,var(--accent) 55%,white);--on:#0f0f12}
 
 /* tablet at phone */
 @media(min-width:761px) and (max-width:1024px){aside{width:200px}}
-@media(max-width:420px){.top{padding:12px 12px 0}.top .brand span{display:none}.actions button{padding:0 10px;font-size:13px}}
+@media(max-width:420px){.top{padding:12px 12px 0}.top .brand span{display:none}.actions button{padding:0 12px;font-size:13px}}
 
-.timer-modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-html body .timer-modes button{padding:0 4px;font-size:13px}
-@media(max-width:760px){html body main{padding-bottom:calc(100px + env(safe-area-inset-bottom))}}
-
-.timer-modes{padding:4px;gap:4px;background:var(--soft);border-radius:12px}
-html body .timer-modes button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;min-height:52px;padding:6px 2px;border-radius:8px;line-height:1.2;white-space:nowrap;background:transparent;color:var(--brand)}
+/* Timer segmented pill tabs (Figma pricing-tab pattern) */
+.timer-modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:4px;gap:4px;background:var(--soft);border:1px solid var(--line-soft);border-radius:50px}
+html body .timer-modes button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:0;min-height:48px;padding:6px 4px;border:0;border-radius:50px;font-size:13px;line-height:1.2;white-space:nowrap;background:transparent;color:var(--ink)}
+html body .timer-modes button:hover{background:var(--line-soft)}
 html body .timer-modes button[aria-pressed=true]{background:var(--brand);color:var(--on)}
-.timer-modes small{font-size:11px;font-weight:600;opacity:.85}
+html body .timer-modes button[aria-pressed=true]:hover{background:var(--brand)}
+.timer-modes small{font-size:11px;font-weight:600;opacity:.8}
+
+/* Circular icon buttons */
+.icon-btn{width:40px;height:40px;min-width:40px;min-height:40px;padding:0;border-radius:9999px;display:inline-grid;place-items:center}
+
+@media(max-width:760px){html body main{padding-bottom:calc(100px + env(safe-area-inset-bottom))}}

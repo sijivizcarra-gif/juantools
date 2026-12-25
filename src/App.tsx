@@ -1,17 +1,30 @@
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import Customize from './components/Customize';
 import Mascot from './components/Mascot';
 import { pages } from './nav';
 
+const THEME_KEY = 'juantools-theme';
+const loadTheme = (): boolean => {
+  try {
+    const saved = localStorage.getItem(THEME_KEY);
+    if (saved === 'dark') return true;
+    if (saved === 'light') return false;
+  } catch { /* walang storage */ }
+  return typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches;
+};
+
 export default function App() {
   const [hash, setHash] = useState(location.hash);
-  const [dark, setDark] = useState(false);
+  const [dark, setDark] = useState(loadTheme);
   useEffect(() => {
     const onChange = () => setHash(location.hash);
     addEventListener('hashchange', onChange);
     return () => removeEventListener('hashchange', onChange);
   }, []);
-  useEffect(() => { document.documentElement.dataset.theme = dark ? 'dark' : ''; }, [dark]);
+  useEffect(() => {
+    document.documentElement.dataset.theme = dark ? 'dark' : '';
+    try { localStorage.setItem(THEME_KEY, dark ? 'dark' : 'light'); } catch { /* walang storage */ }
+  }, [dark]);
 
   const current = pages.find(p => '#' + p.key === hash) ?? pages[0];
   useEffect(() => { document.documentElement.dataset.page = current.key; }, [current.key]);
@@ -26,14 +39,17 @@ export default function App() {
     <>
       <aside>{brand}<nav className="menu">{links(false)}</nav></aside>
       <div className="shell">
-        <header className="top">{brand}<div className="actions"><Customize /><button type="button" onClick={() => setDark(!dark)}>{dark ? 'Light mode' : 'Dark mode'}</button></div></header>
-        <main>
+        <header className="top">{brand}<div className="actions"><Customize /><button type="button" aria-pressed={dark} onClick={() => setDark(!dark)}>{dark ? 'Light mode' : 'Dark mode'}</button></div></header>
+        <main key={current.key} className="page-stage">
           <div className="heading wide">
-            
-            <div><h1>{current.key === 'home' ? 'Mabuhay, Juan!' : current.label}</h1>
-            <p>{current.sub}</p></div>
+            <div>
+              <h1>{current.key === 'home' ? 'Mabuhay, Juan!' : current.label}</h1>
+              <p>{current.sub}</p>
+            </div>
           </div>
-          <current.Page />
+          <Suspense fallback={<div className="card wide muted" role="status">Loading…</div>}>
+            <current.Page />
+          </Suspense>
         </main>
       </div>
       <nav className="menu tabs">{links(true)}</nav>

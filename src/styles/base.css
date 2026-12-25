@@ -1,51 +1,106 @@
-@import '@fontsource/nunito/500.css';@import '@fontsource/nunito/700.css';@import '@fontsource/nunito/900.css';@import '@fontsource/bricolage-grotesque/800.css';
-:root{--ink:#2b2a4c;--mute:#66637f;--brand:#5b4bd6;--soft:#efecff;--bg:#faf8ff;--card:#fff;--line:#ebe7f7;--on:#fff}
-:root[data-theme=dark]{--ink:#f1efff;--mute:#b4b0d0;--brand:#a99cff;--soft:#2e2956;--bg:#141225;--card:#1e1b33;--line:#302c4d;--on:#17132e;color-scheme:dark}
-*{box-sizing:border-box}
-#root{display:contents}
-body{margin:0;background:var(--bg);color:var(--ink);font:500 15px/1.5 Nunito,system-ui,sans-serif;display:flex}
-h1,h2,p{margin:0}h1{font-size:28px;font-weight:900;line-height:1.2}h2{font-size:18px;font-weight:900}
-i{font-style:normal;font-size:20px}
-aside{width:260px;height:100vh;position:sticky;top:0;background:var(--card);border-right:1px solid var(--line);padding:24px 16px;display:flex;flex-direction:column;gap:24px}
-.brand{display:flex;align-items:center;gap:10px;font-size:22px;font-weight:900}
-.shell{flex:1;min-width:0}
-.top{display:flex;justify-content:flex-end;align-items:center;padding:16px 20px 0;max-width:1040px;margin:auto}
-.top .brand{display:none;margin-right:auto}
-main{max-width:1040px;margin:auto;padding:16px 20px 40px;display:grid;gap:20px;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));align-items:start}
-.wide{grid-column:1/-1}
-.heading p{color:var(--mute)}
-.menu{display:flex;flex-direction:column;gap:6px}
-.menu a{display:flex;align-items:center;gap:12px;min-height:48px;padding:0 14px;border-radius:16px;color:var(--mute);text-decoration:none;font-weight:700}
-.menu a[aria-current]{background:var(--soft);color:var(--brand)}
-.tabs{display:none}
-@media(max-width:760px){
-aside{display:none}.top .brand{display:flex}
-.tabs{display:flex;flex-direction:row;position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));background:var(--card);border:1px solid var(--line);border-radius:24px;padding:6px;box-shadow:0 8px 24px #2b2a4c26}
-.tabs{overflow-x:auto;scrollbar-width:none}
-.tabs a{flex:1 0 68px;flex-direction:column;justify-content:center;gap:0;padding:4px 0;font-size:11px;min-height:54px}
-main{padding:16px 16px 100px;gap:16px}
+@import '@fontsource/nunito/500.css';
+@import '@fontsource/nunito/700.css';
+@import '@fontsource/nunito/900.css';
+@import '@fontsource/bricolage-grotesque/800.css';
+
+/* Figma DESIGN.md tokens: monochrome editorial chrome + pastel color blocks */
+:root{
+  --ink:#000000;
+  --mute:#525252;
+  --brand:#000000;
+  --on:#ffffff;
+  --soft:#f7f7f5;
+  --bg:#ffffff;
+  --card:#ffffff;
+  --line:#e6e6e6;
+  --line-soft:#f1f1f1;
+  --block-lime:#dceeb1;
+  --block-lilac:#c5b0f4;
+  --block-cream:#f4ecd6;
+  --block-pink:#efd4d4;
+  --block-mint:#c8e6cd;
+  --block-coral:#f3c9b6;
+  --block-navy:#1f1d3d;
+  --accent-magenta:#ff3d8b;
+  --semantic-success:#1ea64a;
 }
 
-/* cute clean layer: hindi kasama ang PDF page */
-html:not([data-page=pdf]) body{font-size:14px}
-html body .heading h1{font-size:22px;font-weight:700}html:not([data-page=pdf]) body h2{font-size:15px;font-weight:700}
-html body .brand{font-size:18px}html body .brand svg{width:32px;height:32px}
-html:not([data-page=pdf]) body .card{border-radius:12px;box-shadow:none;border:1px solid var(--line);padding:16px}
-html:not([data-page=pdf]) body button,html:not([data-page=pdf]) body .cta,html:not([data-page=pdf]) body .chips a,html body .menu a{border-radius:8px;font-weight:600}
-html:not([data-page=pdf]) body .chips a{min-height:44px;padding:0 14px}
-html:not([data-page=pdf]) body input,html:not([data-page=pdf]) body textarea{border-width:1px;border-radius:8px}
-html:not([data-page=pdf]) body .task,html:not([data-page=pdf]) body .item{border-radius:8px}
-html:not([data-page=pdf]) body .hero{background:var(--soft);color:var(--ink);border-radius:12px;padding:18px}
-html:not([data-page=pdf]) body .hero h2{font-size:18px}
-html:not([data-page=pdf]) body .big{font-size:40px;font-weight:700}
+:root[data-theme=dark]{
+  --ink:#ffffff;
+  --mute:#a3a3b2;
+  --brand:#ffffff;
+  --on:#0f0f12;
+  --soft:#22222c;
+  --bg:#0f0f12;
+  --card:#181820;
+  --line:#2b2b36;
+  --line-soft:#22222c;
+  --block-lime:#283619;
+  --block-lilac:#2d2547;
+  --block-cream:#363022;
+  --block-pink:#3a2429;
+  --block-mint:#1d3424;
+  --block-coral:#3b271f;
+  --block-navy:#1f1d3d;
+  color-scheme:dark;
+}
+
+*{box-sizing:border-box}
+#root{display:contents}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 15px/1.45 Nunito,system-ui,sans-serif;display:flex;-webkit-font-smoothing:antialiased}
+h1,h2,p{margin:0}
+h1{font-family:'Bricolage Grotesque',Nunito,system-ui,sans-serif;font-size:28px;font-weight:800;line-height:1.15;letter-spacing:-0.025em}
+h2{font-family:'Bricolage Grotesque',Nunito,system-ui,sans-serif;font-size:18px;font-weight:800;line-height:1.25;letter-spacing:-0.015em}
+i{font-style:normal;font-size:20px}
+aside{width:260px;height:100vh;position:sticky;top:0;background:var(--card);border-right:1px solid var(--line);padding:24px 16px;display:flex;flex-direction:column;gap:24px}
+.brand{display:flex;align-items:center;gap:10px;font-family:'Bricolage Grotesque',Nunito,system-ui,sans-serif;font-size:20px;font-weight:800;letter-spacing:-0.02em}
+.shell{flex:1;min-width:0}
+.top{display:flex;justify-content:flex-end;align-items:center;padding:16px 24px 0;max-width:1040px;margin:auto}
+.top .brand{display:none;margin-right:auto}
+main{max-width:1040px;margin:auto;padding:20px 24px 48px;display:grid;gap:20px;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));align-items:start}
+.wide{grid-column:1/-1}
+.heading p{color:var(--mute);margin-top:4px}
+.menu{display:flex;flex-direction:column;gap:4px}
+.menu a{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 14px;border-radius:50px;color:var(--mute);text-decoration:none;font-weight:700}
+.menu a:hover{color:var(--ink);background:var(--soft)}
+.menu a[aria-current]{background:var(--brand);color:var(--on)}
+.tabs{display:none}
+@media(max-width:760px){
+  aside{display:none}
+  .top .brand{display:flex}
+  .tabs{display:flex;flex-direction:row;position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));background:var(--card);border:1px solid var(--line);border-radius:24px;padding:6px;box-shadow:0 4px 16px rgba(0,0,0,0.08);z-index:100;overflow-x:auto;scrollbar-width:none}
+  .tabs a{flex:1 1 0;min-width:0;flex-direction:column;justify-content:center;gap:1px;padding:4px 0;font-size:11px;min-height:52px;border-radius:18px}
+  main{padding:16px 16px calc(100px + env(safe-area-inset-bottom));gap:16px}
+}
+
+/* Figma editorial layer: hindi kasama ang PDF page */
+html:not([data-page=pdf]) body{font-size:14.5px}
+html body .heading h1{font-size:26px;font-weight:800;letter-spacing:-0.025em}
+html:not([data-page=pdf]) body h2{font-size:17px;font-weight:800;letter-spacing:-0.015em}
+html body .brand{font-size:18px}
+html body .brand svg{width:32px;height:32px}
+html:not([data-page=pdf]) body .card{border-radius:24px;box-shadow:none;border:1px solid var(--line);padding:20px}
+html:not([data-page=pdf]) body button,
+html:not([data-page=pdf]) body .cta,
+html:not([data-page=pdf]) body .chips a{border-radius:50px;font-weight:700}
+html:not([data-page=pdf]) body .chips a{min-height:44px;padding:0 16px}
+html:not([data-page=pdf]) body input,
+html:not([data-page=pdf]) body textarea{border:1px solid var(--line);border-radius:8px;background:var(--card)}
+html:not([data-page=pdf]) body .task,
+html:not([data-page=pdf]) body .item{border-radius:8px;border:1px solid var(--line-soft);background:var(--soft)}
+html:not([data-page=pdf]) body .hero{background:var(--block-lilac);color:var(--ink);border-radius:24px;padding:24px}
+html:not([data-page=pdf]) body .hero h2{font-size:20px}
+html:not([data-page=pdf]) body .big{font-family:'Bricolage Grotesque',Nunito,system-ui,sans-serif;font-size:44px;font-weight:800;letter-spacing:-0.03em}
 html:not([data-page=pdf]) body .ring>div{width:204px;height:204px;border-radius:50%;background:var(--card);display:grid;place-items:center}
-html:not([data-page=pdf]) body .ring>div b{width:auto;height:auto;background:none;font-size:44px;font-weight:700}
-html:not([data-page=pdf]) body .ring{width:220px;height:220px}
-html:not([data-page=pdf]) body .recall .flash{background:var(--soft);color:var(--ink);border-radius:12px}
-html:not([data-page=pdf]) body .recall .flash.back{background:var(--card);border:1px solid var(--brand)}
-html:not([data-page=pdf]) body .flash b{font-size:18px}
-html:not([data-page=pdf]) body .recall .deck,html:not([data-page=pdf]) body .switch,html:not([data-page=pdf]) body .upload{border-radius:8px}
-html:not([data-page=pdf]) body .upload{min-height:0;gap:2px;padding:14px;border-width:1px}
-html:not([data-page=pdf]) body .pdf .tool{border-width:1px;border-radius:10px;padding:14px}
-@media(max-width:760px){html body .tabs{border-radius:14px;box-shadow:none}html body .tabs a{flex:1 1 0;min-width:0}}
-html:not([data-page=pdf]) body .ring{box-shadow:none}
+html:not([data-page=pdf]) body .ring>div b{width:auto;height:auto;background:none;font-family:'Bricolage Grotesque',Nunito,system-ui,sans-serif;font-size:46px;font-weight:800;letter-spacing:-0.03em;font-variant-numeric:tabular-nums}
+html:not([data-page=pdf]) body .ring{width:220px;height:220px;box-shadow:none}
+html:not([data-page=pdf]) body .recall .flash{background:var(--block-lilac);color:var(--ink);border-radius:24px}
+html:not([data-page=pdf]) body .recall .flash.back{background:var(--block-mint);border:1px solid var(--line)}
+html:not([data-page=pdf]) body .flash b{font-size:20px}
+html:not([data-page=pdf]) body .recall .deck,
+html:not([data-page=pdf]) body .switch,
+html:not([data-page=pdf]) body .upload{border-radius:50px}
+html:not([data-page=pdf]) body .upload{border-radius:16px;min-height:0;gap:4px;padding:18px;border:1px dashed var(--line)}
+html:not([data-page=pdf]) body .pdf .tool{border-width:1px;border-radius:12px;padding:14px}
+
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px}

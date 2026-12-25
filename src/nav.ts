@@ -1,9 +1,11 @@
+import { lazy } from 'react';
 import Home from './pages/Home';
 import Focus from './pages/Focus';
-import Recall from './pages/Recall';
-import PdfTools from './pages/PdfTools';
 import Grades from './pages/Grades';
 import Baon from './pages/Baon';
+
+const Recall = lazy(() => import('./pages/Recall'));
+const PdfTools = lazy(() => import('./pages/PdfTools'));
 
 export const pages = [
   { key: 'home', label: 'Home', short: 'Home', icon: 'M3 11l9-7 9 7v9H3z', sub: 'Ready to study today?', Page: Home },

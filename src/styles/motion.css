@@ -1,0 +1,125 @@
+/* JuanTools motion layer — smooth tactile feedback honoring reduced-motion */
+:root{
+  --jt-ease:cubic-bezier(0.22,1,0.36,1);
+  --jt-fast:150ms;
+  --jt-mid:240ms;
+}
+
+@keyframes jt-page-in{
+  from{opacity:0;transform:translateY(8px)}
+  to{opacity:1;transform:translateY(0)}
+}
+
+@keyframes jt-item-in{
+  from{opacity:0;transform:translateY(6px)}
+  to{opacity:1;transform:translateY(0)}
+}
+
+@keyframes jt-modal-fade{
+  from{opacity:0}
+  to{opacity:1}
+}
+
+@keyframes jt-modal-pop{
+  from{opacity:0;transform:scale(0.96) translateY(6px)}
+  to{opacity:1;transform:scale(1) translateY(0)}
+}
+
+@keyframes jt-float{
+  0%,100%{transform:translateY(0)}
+  50%{transform:translateY(-4px)}
+}
+
+@keyframes jt-ring-pulse{
+  0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--brand) 22%,transparent)}
+  50%{box-shadow:0 0 0 12px color-mix(in srgb,var(--brand) 0%,transparent)}
+}
+
+@keyframes jt-ring-done{
+  0%{transform:scale(1)}
+  40%{transform:scale(1.045)}
+  75%{transform:scale(0.985)}
+  100%{transform:scale(1)}
+}
+
+/* Route entrance + light child stagger */
+.page-stage>*{
+  animation:jt-page-in var(--jt-mid) var(--jt-ease) both;
+}
+.page-stage>:nth-child(2){animation-delay:40ms}
+.page-stage>:nth-child(3){animation-delay:80ms}
+.page-stage>:nth-child(4){animation-delay:120ms}
+
+/* Tactile buttons & pill CTAs */
+button,.cta,.today .go{
+  transition:transform var(--jt-fast) var(--jt-ease),background-color 180ms ease,color 180ms ease,border-color 180ms ease,filter 150ms ease;
+}
+button:not(:disabled):active,.cta:active,.today .go:active{
+  transform:scale(0.97);
+}
+
+/* Home pastel color-block tiles */
+.tools a{
+  transition:transform 200ms var(--jt-ease),box-shadow 200ms var(--jt-ease);
+}
+.tools a:hover{
+  transform:translateY(-3px);
+  box-shadow:0 8px 20px rgba(0,0,0,0.06);
+}
+.tools a:active{
+  transform:scale(0.985);
+}
+
+/* Nav link polish */
+.menu a{
+  transition:background-color 180ms ease,color 180ms ease,transform var(--jt-fast) var(--jt-ease);
+}
+.menu a svg{
+  transition:transform 180ms var(--jt-ease);
+}
+.menu a:hover svg{
+  transform:scale(1.08);
+}
+
+/* Focus timer ring states */
+.ring{
+  transition:background 260ms linear,transform var(--jt-mid) var(--jt-ease);
+}
+.ring[data-running=true]{
+  animation:jt-ring-pulse 2.4s ease-in-out infinite;
+}
+.ring[data-done=true]{
+  animation:jt-ring-done 520ms var(--jt-ease);
+}
+
+/* Task rows */
+.task-row{
+  animation:jt-item-in 200ms var(--jt-ease) both;
+}
+.task{
+  transition:opacity 180ms ease,color 180ms ease,background-color 180ms ease;
+}
+
+/* Modals (Customize + Recall) */
+.custom,.recall .modal{
+  animation:jt-modal-fade 180ms ease both;
+}
+.custom>section.card,.recall .modal>section{
+  animation:jt-modal-pop 220ms var(--jt-ease) both;
+}
+
+/* Subtle mascot breathing float on Home Today card */
+.today .who svg{
+  animation:jt-float 4s ease-in-out infinite;
+  transform-origin:center bottom;
+}
+
+/* Respect reduced motion preferences */
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{
+    animation-duration:0.01ms !important;
+    animation-iteration-count:1 !important;
+    transition-duration:0.01ms !important;
+    scroll-behavior:auto !important;
+  }
+}

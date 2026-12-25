@@ -4,6 +4,14 @@ export type Item = { q: string; a: string; wrong: string[]; explanation: string;
 
 const text = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 const reply = (status: number, body: object) => Response.json(body, { status });
+const enc = new TextEncoder();
+const safeEqual = (a: string, b: string) => {
+  const ba = enc.encode(a), bb = enc.encode(b);
+  let diff = ba.length ^ bb.length;
+  const max = Math.max(ba.length, bb.length);
+  for (let i = 0; i < max; i++) diff |= (ba[i] ?? 0) ^ (bb[i] ?? 0);
+  return diff === 0;
+};
 
 export function validate(raw: unknown, pages: Set<number>, count: number): Item[] {
   const seen = new Set<string>();
@@ -20,7 +28,7 @@ export function validate(raw: unknown, pages: Set<number>, count: number): Item[
 export async function POST(req: Request) {
   const { AI_URL, AI_KEY, AI_MODEL, APP_CODE } = process.env;
   if (!AI_URL || !AI_KEY || !AI_MODEL || !APP_CODE) return reply(503, { error: 'AI is not set up on the server yet.' });
-  if (req.headers.get('x-app-code')?.trim() !== APP_CODE.trim()) return reply(401, { error: 'Wrong access code.' });
+  if (!safeEqual(req.headers.get('x-app-code')?.trim() ?? '', APP_CODE.trim())) return reply(401, { error: 'Wrong access code.' });
   const body = await req.json().catch(() => null);
   const count = body?.count, source = body?.pages;
   if (!Number.isInteger(count) || count < 1 || count > 30 || !Array.isArray(source) || !source.length

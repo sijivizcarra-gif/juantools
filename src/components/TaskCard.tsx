@@ -32,12 +32,12 @@ export default function TaskCard() {
   return (
     <Card title="Today’s Tasks">
       {tasks.map(t => (
-        <div key={t.id} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <div key={t.id} className="task-row" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <label className="task" style={{ flex: 1 }}>
             <input type="checkbox" checked={t.done} onChange={() => setTasks(tasks.map(x => x.id === t.id ? { ...x, done: !x.done } : x))} />
             <span style={{ textDecoration: t.done ? 'line-through' : 'none' }}>{t.text}</span>
           </label>
-          <button type="button" aria-label={`Delete ${t.text}`} onClick={() => setTasks(tasks.filter(x => x.id !== t.id))}>✕</button>
+          <button type="button" className="icon-btn" aria-label={`Delete ${t.text}`} onClick={() => setTasks(tasks.filter(x => x.id !== t.id))}>✕</button>
         </div>
       ))}
       <form onSubmit={add} style={{ display: 'flex', gap: 8 }}>

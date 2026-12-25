@@ -4,5 +4,6 @@ import './styles/base.css';
 import './styles/components.css';
 import './styles/docunest.css';
 import './styles/themes.css';
+import './styles/motion.css';
 
 createRoot(document.getElementById('root')!).render(<App />);

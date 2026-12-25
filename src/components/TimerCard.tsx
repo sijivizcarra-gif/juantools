@@ -35,7 +35,7 @@ export default function TimerCard() {
   return (
     <Card title="Pomodoro Timer">
       <div className="timer-modes">{modes.map(([n, m], i) => <button type="button" aria-pressed={i === mode} key={n} className={i === mode ? 'main' : ''} onClick={() => pick(i)}><span>{n}</span><small>{m} min</small></button>)}</div>
-      <div className="ring" style={{ background: `conic-gradient(var(--brand) ${(left / total) * 100}%, var(--soft) 0)` }}><div><b>{clock}</b></div></div>
+      <div className="ring" data-running={end > 0 || undefined} data-done={left === 0 || undefined} style={{ background: `conic-gradient(var(--brand) ${(left / total) * 100}%, var(--soft) 0)` }}><div><b>{clock}</b></div></div>
       <p className="muted" role="status">{!left ? 'Done! Take a break.' : end ? 'Stay focused.' : left < total ? 'Paused' : 'Ready?'}</p>
       <div className="row center">
         <button type="button" className="main" onClick={() => setEnd(end ? 0 : Date.now() + (left || total) * 1000)}>{end ? 'Pause' : 'Start'}</button>
