@@ -26,7 +26,7 @@ export default function App() {
     <>
       <aside>{brand}<nav className="menu">{links(false)}</nav></aside>
       <div className="shell">
-        <header className="top">{brand}<div className="actions"><Customize /><button onClick={() => setDark(!dark)}>{dark ? 'Light mode' : 'Dark mode'}</button></div></header>
+        <header className="top">{brand}<div className="actions"><Customize /><button type="button" onClick={() => setDark(!dark)}>{dark ? 'Light mode' : 'Dark mode'}</button></div></header>
         <main>
           <div className="heading wide">
             

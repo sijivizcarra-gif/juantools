@@ -270,7 +270,7 @@ export default function ToolOptionsModal({
               </label>
               <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
                 {[2, 3, 4, 6, 8, 9].map((n) => (
-                  <button
+                  <button type="button"
                     key={n}
                     onClick={() => setNupPerSheet(n)}
                     disabled={busy}

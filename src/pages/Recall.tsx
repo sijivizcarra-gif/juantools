@@ -126,7 +126,7 @@ export default function Recall() {
     setS(null);
   };
   const pick = <T extends string | number>(value: T, set: (v: T) => void, list: T[], show: (v: T) => string = String) =>
-    <div className="pills">{list.map(o => <button key={o} aria-pressed={value === o} onClick={() => set(o)}>{show(o)}</button>)}</div>;
+    <div className="pills">{list.map(o => <button type="button" key={o} aria-pressed={value === o} onClick={() => set(o)}>{show(o)}</button>)}</div>;
 
   const q = active?.questions[active.index];
   const card = flash && decks[flash.lesson]?.cards.find(c => c.id === flash.queue[0]);
@@ -157,7 +157,7 @@ export default function Recall() {
             <p key={x.id}><b>{i + 1}. {x.q}</b><br />{s.picked[x.id] === x.a ? '✅' : '❌'} {s.picked[x.id] ?? 'No answer'}
               {s.picked[x.id] !== x.a && <><br />Correct answer: {x.a}</>}<br /><small>{x.explanation} (page {x.page})</small></p>
           ))}
-          <button onClick={() => setS(null)}>Close</button>
+          <button type="button" onClick={() => setS(null)}>Close</button>
         </section>
       )}
 
@@ -169,14 +169,14 @@ export default function Recall() {
               <h2>{title(doc)}</h2>
               <details>
                 <summary aria-label={`More options for ${title(doc)}`}>⋮</summary>
-                <button onClick={() => remove(doc)}>Delete</button>
+                <button type="button" onClick={() => remove(doc)}>Delete</button>
               </details>
             </div>
             <small>{doc.pages.length} pages{last ? ` · Score ${last.score}/${last.total}` : ' · No score yet'}</small>
             <progress aria-label="Last score" value={last?.score ?? 0} max={last?.total || 1} />
             <div className="pills">
-              <button className="main" onClick={() => { setError(''); setAsk({ doc, mode: 'quiz', step: 'type' }); }}>Quiz</button>
-              <button onClick={() => { setError(''); const c = ready(doc); if (c.length) openCards(title(doc), shuffle(c)); else setAsk({ doc, mode: 'cards', step: 'time' }); }}>Flashcards</button>
+              <button type="button" className="main" onClick={() => { setError(''); setAsk({ doc, mode: 'quiz', step: 'type' }); }}>Quiz</button>
+              <button type="button" onClick={() => { setError(''); const c = ready(doc); if (c.length) openCards(title(doc), shuffle(c)); else setAsk({ doc, mode: 'cards', step: 'time' }); }}>Flashcards</button>
             </div>
           </section>
         );
@@ -191,7 +191,7 @@ export default function Recall() {
                 {pick(type, setType, ['Multiple', 'True/False', 'Mixed'] as QuizType[])}
                 <p>How many questions?</p>
                 {pick(items, setItems, [5, 10, 20])}
-                <button className="main" onClick={() => setAsk({ ...ask, step: 'time' })}>Next</button>
+                <button type="button" className="main" onClick={() => setAsk({ ...ask, step: 'time' })}>Next</button>
               </>
             ) : (
               <>
@@ -206,20 +206,20 @@ export default function Recall() {
                   </button>
                 </div>}
                 <p><small>The lesson text will be sent to an external AI.</small></p>
-                <button className="main" disabled={!!busy} onClick={go}>{busy || 'Start'}</button>
-                <button disabled={!!busy} onClick={() => { setManual(!manual); setError(''); }}>Not working? Copy-paste mode</button>
+                <button type="button" className="main" disabled={!!busy} onClick={go}>{busy || 'Start'}</button>
+                <button type="button" disabled={!!busy} onClick={() => { setManual(!manual); setError(''); }}>Not working? Copy-paste mode</button>
                 {manual && <>
                   <p>1. Copy the prompt and paste it into your AI chat app.</p>
-                  <button onClick={copy}>Copy prompt</button>
+                  <button type="button" onClick={copy}>Copy prompt</button>
                   {copied.length > 20 ? <textarea readOnly rows={4} value={copied} onFocus={e => e.target.select()} /> : <small> {copied}</small>}
                   <p>2. Paste the whole reply here.</p>
                   <textarea rows={5} aria-label="AI reply" value={pasted} onChange={e => setPasted(e.target.value)} />
-                  <button className="main" disabled={!pasted} onClick={usePasted}>Use this reply</button>
+                  <button type="button" className="main" disabled={!pasted} onClick={usePasted}>Use this reply</button>
                 </>}
               </>
             )}
             {error && <p role="alert">{error}</p>}
-            <button disabled={!!busy} onClick={() => { setAsk(undefined); setManual(false); setPasted(''); setCopied(''); }}>Close</button>
+            <button type="button" disabled={!!busy} onClick={() => { setAsk(undefined); setManual(false); setPasted(''); setCopied(''); }}>Close</button>
           </section>
         </div>
       )}
@@ -231,13 +231,13 @@ export default function Recall() {
             <div className="qbar"><i style={{ width: `${(active.index + 1) / active.questions.length * 100}%` }} /></div>
             <p className="question">{q.q}</p>
             {q.choices.map((c, i) => (
-              <button key={c} disabled={!!answered} className={'opt' + (!answered ? '' : c === q.a ? ' right' : c === answered ? ' wrong' : ' dim')}
+              <button type="button" key={c} disabled={!!answered} className={'opt' + (!answered ? '' : c === q.a ? ' right' : c === answered ? ' wrong' : ' dim')}
                 onClick={() => setS({ ...active, picked: { ...active.picked, [q.id]: c } })}>
                 <i>{'ABCD'[i]}</i><span>{c}{answered && c === q.a && <small>{q.explanation}</small>}</span>
               </button>
             ))}
-            {answered && <button className="main" onClick={next}>Next</button>}
-            <button onClick={finish}>Finish</button>
+            {answered && <button type="button" className="main" onClick={next}>Next</button>}
+            <button type="button" onClick={finish}>Finish</button>
           </section>
         </div>
       )}
@@ -248,13 +248,13 @@ export default function Recall() {
             {card ? (
               <>
                 <small>{flash.queue.length} left</small>
-                <button className={flash.back ? 'flash back' : 'flash'} onClick={() => setFlash({ ...flash, back: !flash.back })}>
+                <button type="button" className={flash.back ? 'flash back' : 'flash'} onClick={() => setFlash({ ...flash, back: !flash.back })}>
                   <b>{flash.back ? card.a : card.q}</b><small>{flash.back ? card.explanation : 'Tap to see the answer'}</small>
                 </button>
-                {flash.back && <div className="pills"><button onClick={() => rateCard('Again')}>I don't know it yet</button><button className="main" onClick={() => rateCard('Good')}>I know it</button></div>}
+                {flash.back && <div className="pills"><button type="button" onClick={() => rateCard('Again')}>I don't know it yet</button><button type="button" className="main" onClick={() => rateCard('Good')}>I know it</button></div>}
               </>
             ) : <h2>No more cards!</h2>}
-            <button onClick={() => setFlash(undefined)}>Close</button>
+            <button type="button" onClick={() => setFlash(undefined)}>Close</button>
           </section>
         </div>
       )}

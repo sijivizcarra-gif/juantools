@@ -84,7 +84,7 @@ export default function Guide({
           {text}
         </SpeechBubble>
       </div>
-      <button
+      <button type="button"
         onClick={onHide}
         className="absolute -top-2 right-0 text-xs font-bold text-muted hover:text-charcoal px-3 min-h-11 rounded-pill hover:bg-white/70 transition"
         aria-label="Hide the guide"
@@ -98,7 +98,7 @@ export default function Guide({
 /** Small floating Dockie that brings the guide back after it was hidden. */
 export function GuideToggle({ onShow }: { onShow: () => void }) {
   return (
-    <button
+    <button type="button"
       onClick={onShow}
       className="fixed bottom-[calc(1.25rem+env(safe-area-inset-bottom,0px))] right-[calc(1.25rem+env(safe-area-inset-right,0px))] z-20 flex items-center gap-2 rounded-pill bg-white pl-2 pr-4 py-2 shadow-sm border-2 border-line hover:scale-105 transition font-extrabold text-sm"
       aria-label="Show the guide"

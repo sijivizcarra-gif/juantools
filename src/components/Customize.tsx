@@ -27,18 +27,18 @@ export default function Customize() {
         <div id="customize-panel" className="custom" role="dialog" aria-modal="true" aria-label="Customize design">
           <section className="card">
             <h2>Color</h2>
-            <div className="row">{colors.map(([c, name]) => <button key={name} aria-pressed={draft.color === c} onClick={() => setDraft({ ...draft, color: c })}>{c && <span className="dot" style={{ background: c }} />}{name}</button>)}</div>
+            <div className="row">{colors.map(([c, name]) => <button type="button" key={name} aria-pressed={draft.color === c} onClick={() => setDraft({ ...draft, color: c })}>{c && <span className="dot" style={{ background: c }} />}{name}</button>)}</div>
             <h2>Preview</h2>
             <div className="preview" inert>
               <div className="card"><b>Sample question?</b>
-                <div className="recall"><button className="opt"><i>A</i><span>First choice</span></button><button className="opt"><i>B</i><span>Second choice</span></button></div>
-                <button className="main">Next</button>
+                <div className="recall"><button type="button" className="opt"><i>A</i><span>First choice</span></button><button type="button" className="opt"><i>B</i><span>Second choice</span></button></div>
+                <button type="button" className="main">Next</button>
               </div>
             </div>
             <div className="row">
-              <button className="main" onClick={apply}>Apply</button>
-              <button onClick={() => setDraft(undefined)}>Cancel</button>
-              <button onClick={() => setDraft(base)}>Reset</button>
+              <button type="button" className="main" onClick={apply}>Apply</button>
+              <button type="button" onClick={() => setDraft(undefined)}>Cancel</button>
+              <button type="button" onClick={() => setDraft(base)}>Reset</button>
             </div>
           </section>
         </div>

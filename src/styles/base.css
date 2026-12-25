@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@800&family=Nunito:wght@500;700;900&display=swap');
+@import '@fontsource/nunito/500.css';@import '@fontsource/nunito/700.css';@import '@fontsource/nunito/900.css';@import '@fontsource/bricolage-grotesque/800.css';
 :root{--ink:#2b2a4c;--mute:#66637f;--brand:#5b4bd6;--soft:#efecff;--bg:#faf8ff;--card:#fff;--line:#ebe7f7;--on:#fff}
 :root[data-theme=dark]{--ink:#f1efff;--mute:#b4b0d0;--brand:#a99cff;--soft:#2e2956;--bg:#141225;--card:#1e1b33;--line:#302c4d;--on:#17132e;color-scheme:dark}
 *{box-sizing:border-box}

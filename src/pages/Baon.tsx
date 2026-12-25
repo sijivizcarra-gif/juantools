@@ -35,18 +35,18 @@ export default function Baon() {
       </Card>
       <Card title="Add an expense">
         <div className="chips">
-          {categories.map((label, i) => <button key={label} aria-pressed={i === cat} onClick={() => setCat(i)}>{label}</button>)}
+          {categories.map((label, i) => <button type="button" key={label} aria-pressed={i === cat} onClick={() => setCat(i)}>{label}</button>)}
         </div>
         <input type="number" inputMode="decimal" aria-label="Amount" placeholder="Amount (₱)" value={amount} onChange={e => setAmount(e.target.value)} />
         <input aria-label="What for" placeholder="What for? (optional)" value={name} onChange={e => setName(e.target.value)} />
-        <button className="main" onClick={add}>Add</button>
+        <button type="button" className="main" onClick={add}>Add</button>
       </Card>
       <Card title="Expenses">
         {list.length === 0 && <p className="muted">No expenses yet.</p>}
         {list.map(e => (
           <div className="item" key={e.id}>
             <span>{e.name}</span><b>{peso(e.amount)}</b>
-            <button aria-label={'Delete ' + e.name} onClick={() => setList(list.filter(x => x.id !== e.id))}>✕</button>
+            <button type="button" aria-label={'Delete ' + e.name} onClick={() => setList(list.filter(x => x.id !== e.id))}>✕</button>
           </div>
         ))}
       </Card>

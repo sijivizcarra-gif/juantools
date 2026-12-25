@@ -34,7 +34,7 @@ function Deadlines({ list, setList }: { list: Deadline[]; setList: (l: Deadline[
     <Card>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <h2>Deadlines</h2>
-        <button aria-label={open ? 'Close' : 'Add deadline'} aria-expanded={open} style={{ width: 44, height: 44, fontSize: 22 }} onClick={() => (open ? reset() : setOpen(true))}>{open ? '✕' : '+'}</button>
+        <button type="button" aria-label={open ? 'Close' : 'Add deadline'} aria-expanded={open} style={{ width: 44, height: 44, fontSize: 22 }} onClick={() => (open ? reset() : setOpen(true))}>{open ? '✕' : '+'}</button>
       </div>
       {list.length === 0 && <p className="muted">No deadlines yet.</p>}
       {list.map(x => {
@@ -43,8 +43,8 @@ function Deadlines({ list, setList }: { list: Deadline[]; setList: (l: Deadline[
           <div className="item" key={x.id}>
             <b className="days">{Math.abs(n)}<small>{n < 0 ? 'overdue' : 'days'}</small></b>
             <span style={{ flex: 1 }}>{x.name}</span>
-            <button onClick={() => { setEditing(x.id); setName(x.name); setDate(x.date); setOpen(true); }}>Edit</button>
-            <button aria-label={'Delete ' + x.name} onClick={() => { save(list.filter(y => y.id !== x.id)); if (editing === x.id) reset(); }}>✕</button>
+            <button type="button" onClick={() => { setEditing(x.id); setName(x.name); setDate(x.date); setOpen(true); }}>Edit</button>
+            <button type="button" aria-label={'Delete ' + x.name} onClick={() => { save(list.filter(y => y.id !== x.id)); if (editing === x.id) reset(); }}>✕</button>
           </div>
         );
       })}
@@ -52,7 +52,7 @@ function Deadlines({ list, setList }: { list: Deadline[]; setList: (l: Deadline[
         <>
           <input autoFocus aria-label="Deadline name" placeholder="What is the deadline?" value={name} onChange={e => setName(e.target.value)} />
           <input type="date" aria-label="Petsa" value={date} onChange={e => setDate(e.target.value)} />
-          <button className="main" onClick={submit} disabled={!name.trim() || !date}>{editing ? 'Save' : 'Add deadline'}</button>
+          <button type="button" className="main" onClick={submit} disabled={!name.trim() || !date}>{editing ? 'Save' : 'Add deadline'}</button>
         </>
       )}
     </Card>
