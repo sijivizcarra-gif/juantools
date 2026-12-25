@@ -2,44 +2,47 @@ import type { Item } from '../../api/generate';
 import type { Doc } from './documents';
 
 const SIZE = 12_000;
-/** Hinahati ang lesson para walang sobrang laking request; buo ang page numbers. */
-function chunk(doc: Doc) {
-  const chunks: { n: number; text: string }[][] = [];
-  let used = SIZE;
-  for (const p of doc.pages) for (let i = 0; i < p.text.length; i += SIZE) {
-    const text = p.text.slice(i, i + SIZE);
-    if (used + text.length > SIZE) { chunks.push([]); used = 0; }
-    chunks[chunks.length - 1].push({ n: p.n, text }); used += text.length;
+/** Hinahati ang BUONG lesson sa magkakasunod na bahagi, para may tanong mula simula hanggang dulo. */
+export function split(doc: Doc, count: number) {
+  const pages = doc.pages.filter(p => p.text);
+  const total = pages.reduce((n, p) => n + p.text.length, 0);
+  const k = Math.max(1, Math.min(count, 5, pages.length, Math.ceil(total / SIZE)));
+  const parts: { n: number; text: string }[][] = Array.from({ length: k }, () => []);
+  let used = 0;
+  for (const p of pages) {
+    parts[Math.min(k - 1, Math.floor((used + p.text.length / 2) / total * k))].push({ n: p.n, text: p.text });
+    used += p.text.length;
   }
-  return chunks;
+  // Kapag sobrang haba, pantay na binabawasan ang bawat page; walang page na nilalaktawan.
+  return parts.filter(x => x.length).map(part => {
+    const ratio = Math.min(1, SIZE / part.reduce((n, p) => n + p.text.length, 0));
+    return part.map(p => ({ n: p.n, text: p.text.slice(0, Math.floor(p.text.length * ratio)) }));
+  });
 }
 
 const done = new Map<string, Item[]>(); // tapos na parts, para hindi ulit bayaran sa retry
 
 export async function generate(doc: Doc, count: number, language: string, code: string, progress: (m: string) => void) {
-  const all = chunk(doc), parts = Math.min(all.length, count);
+  const all = split(doc, count), parts = all.length;
   const found = new Map<string, Item>();
   // Dagdag na rounds kapag kulang: may mga item na hindi pumapasa sa check.
   for (let round = 0; round < 3 && found.size < count; round++) {
     const need = count - found.size, calls = Math.min(parts, need);
-    for (let i = 0; i < calls; i++) {
-      progress(round ? `Adding ${need} more questions` : `Creating questions, part ${i + 1} of ${calls}`);
+    progress(round ? `Adding ${need} more questions` : 'Reading the whole lesson and creating questions');
+    const results = await Promise.allSettled(Array.from({ length: calls }, async (_, i) => {
       const pages = all[(Math.floor(i * all.length / calls) + round) % all.length];
       const share = Math.floor(need / calls) + (i < need % calls ? 1 : 0);
       const key = [doc.hash, count, language, round, i].join();
-      let items = done.get(key);
-      if (!items) {
-        const res = await fetch('/api/generate', { method: 'POST', headers: { 'content-type': 'application/json', 'x-app-code': code }, body: JSON.stringify({ pages, count: share, language, difficulty: 'Normal', avoid: [...found.keys()] }) });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok || !data.items) {
-          if (round) return [...found.values()]; // may nakuha na, gamitin iyon
-          throw new Error(data.error ?? 'Could not reach the AI server.');
-        }
-        items = data.items as Item[];
-        done.set(key, items);
-      }
-      for (const x of items) if (found.size < count) found.set(x.q.toLowerCase(), x);
-    }
+      const saved = done.get(key);
+      if (saved) return saved;
+      const res = await fetch('/api/generate', { method: 'POST', headers: { 'content-type': 'application/json', 'x-app-code': code }, body: JSON.stringify({ pages, count: share, language, difficulty: 'Normal', avoid: [...found.keys()] }) });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.items) throw new Error(data.error ?? 'Could not reach the AI server.');
+      done.set(key, data.items);
+      return data.items as Item[];
+    }));
+    for (const r of results) if (r.status === 'fulfilled') for (const x of r.value) if (found.size < count) found.set(x.q.toLowerCase(), x);
+    if (!found.size) { const bad = results.find(r => r.status === 'rejected'); if (bad?.status === 'rejected') throw bad.reason; }
   }
   if (!found.size) throw new Error('The lesson does not have enough content to make questions.');
   return [...found.values()];
