@@ -11,6 +11,7 @@ const quotes = [
   'Tara, 25-min Focus tayo?',
   'Galingan sa next quiz!',
   'Pahinga rin pag pagod na 💛',
+  'Wanna study Engineering? Try Fel Reviewers! ⚙️',
 ];
 
 const eyes = (y: number) => (

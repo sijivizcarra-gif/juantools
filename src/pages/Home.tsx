@@ -92,6 +92,14 @@ export default function Home() {
       <nav className="tools wide" aria-label="Tools">
         {tools.map(([key, name, text]) => <a key={key} className={'t-' + key} href={'#' + key}><h2>{name}</h2><span>{text}</span></a>)}
       </nav>
+      <section className="fel-promo wide" aria-label="Fel Reviewers">
+        <Mascot size={58} mood="thinking" />
+        <div className="fel-copy">
+          <h2>Wanna study Engineering?</h2>
+          <p>Try out Fel Reviewers for quick engineering notes, formulas, and practice.</p>
+        </div>
+        <a className="cta fel-btn" href="https://fel-reviewers.web.app/" target="_blank" rel="noopener noreferrer">Try Fel Reviewers ↗</a>
+      </section>
       <div id="deadlines" className="wide"><Deadlines list={list} setList={setList} /></div>
     </>
   );

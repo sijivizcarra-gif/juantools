@@ -479,6 +479,21 @@ html body button.juan-btn:active{
   animation:jt-item-in 280ms var(--jt-ease) calc(640ms + var(--i) * 55ms) forwards;
 }
 
+/* Fel Reviewers engineering promo card motion */
+.fel-promo{
+  transition:transform 240ms var(--jt-spring),box-shadow 220ms var(--jt-ease);
+}
+.fel-promo:hover{
+  transform:translateY(-2px);
+  box-shadow:0 12px 24px rgba(30,27,46,0.08);
+}
+.fel-promo>svg{
+  transition:transform 240ms var(--jt-spring);
+}
+.fel-promo:hover>svg{
+  transform:rotate(-6deg) scale(1.08);
+}
+
 /* Respect reduced motion preferences */
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{

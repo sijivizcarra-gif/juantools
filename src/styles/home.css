@@ -38,4 +38,10 @@ html[data-page=home] body .tools .t-grades{background:var(--block-pink)}
 .today p b.late{color:#b3261e}
 :root[data-theme=dark] .today p b.late{color:#ff9d94}
 html body .today .more{display:block;width:100%;margin-bottom:8px;background:transparent;border:0;color:inherit;text-align:left;padding:0;min-height:36px}
+.fel-promo{display:flex;align-items:center;gap:16px;padding:20px 22px;border-radius:24px;background:linear-gradient(135deg,var(--block-lilac),var(--block-cream));color:var(--ink);border:0;box-shadow:inset 0 0 0 1px rgba(30,27,46,0.06)}
+.fel-promo>svg{flex:none}
+.fel-promo .fel-copy{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.fel-promo p{color:color-mix(in srgb,var(--ink) 78%,transparent);font-size:14px;line-height:1.4}
+.fel-promo .fel-btn{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;white-space:nowrap;min-height:44px;padding:0 20px;border-radius:50px;background:var(--brand);color:var(--on);font-weight:800;box-shadow:0 6px 16px color-mix(in srgb,var(--brand) 28%,transparent)}
+@media(max-width:600px){.fel-promo{flex-wrap:wrap}.fel-promo .fel-btn{width:100%}}
 #deadlines>.card{height:100%}
