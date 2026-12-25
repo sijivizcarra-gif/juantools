@@ -34,7 +34,7 @@ function Deadlines({ list, setList }: { list: Deadline[]; setList: (l: Deadline[
     <Card>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <h2>Deadlines</h2>
-        <button type="button" aria-label={open ? 'Close' : 'Add deadline'} aria-expanded={open} style={{ width: 44, height: 44, fontSize: 22 }} onClick={() => (open ? reset() : setOpen(true))}>{open ? '✕' : '+'}</button>
+        <button type="button" aria-label={open ? 'Close' : 'Add deadline'} aria-expanded={open} style={{ width: 44, height: 44, padding: 0, fontSize: 28, background: 'transparent', border: 0, boxShadow: 'none' }} onClick={() => (open ? reset() : setOpen(true))}>{open ? '✕' : '+'}</button>
       </div>
       {list.length === 0 && <p className="muted">No deadlines yet.</p>}
       {list.map(x => {
@@ -85,7 +85,7 @@ export default function Home() {
           const d = daysLeft(x.date);
           return <p key={x.id}><span>{x.name}</span><b className={d < 0 ? 'late' : ''}>{dueText(d)}</b></p>;
         })}
-        {list.length > 3 && <button type="button" className="more" onClick={() => document.getElementById('deadlines')?.scrollIntoView({ behavior: 'smooth' })}>+{list.length - 3} more deadline{list.length > 4 ? 's' : ''} →</button>}
+        {list.length > 3 && <button type="button" className="more" onClick={() => document.getElementById('deadlines')?.scrollIntoView({ behavior: 'smooth' })}>+{list.length - 3} more deadline{list.length > 4 ? 's' : ''}</button>}
         <p><span>Allowance left</span><b>{peso(left)}</b></p>
         <a className="go" href="#recall">Study flashcards</a>
       </section>
