@@ -4,9 +4,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && tsc --noEmit -p api.tsconfig.json && vite build",
     "predev": "node scripts/copy-ocr-assets.mjs",
-    "prebuild": "node scripts/copy-ocr-assets.mjs"
+    "prebuild": "node scripts/copy-ocr-assets.mjs",
+    "typecheck:api": "tsc --noEmit -p api.tsconfig.json"
   },
   "dependencies": {
     "@fontsource/bricolage-grotesque": "^5.3.2",
