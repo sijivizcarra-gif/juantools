@@ -24,6 +24,7 @@ export default function Recall() {
   const [minutes, setMinutes] = useState(0);
   const [code, setCode] = useState('');
   const [showCode, setShowCode] = useState(false);
+  const [find, setFind] = useState('');
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const [now, setNow] = useState(Date.now);
@@ -136,12 +137,16 @@ export default function Recall() {
   };
 
   return (
-    <div className="recall study">
-      <label className="upload">
-        <b>{busy && !ask ? busy : '+ Upload a lesson'}</b>
-        <small>PDF or PPTX</small>
-        <input type="file" accept=".pdf,.pptx" disabled={!!busy} onChange={e => { upload(e.target.files?.[0]); e.target.value = ''; }} />
+    <div className="recall lessons">
+      <div className="bar">
+        <h2>My lessons ({docs.length})</h2>
+      <label className="upload add">
+        <b>{busy && !ask ? busy : '+ Upload'}</b>
+                <input type="file" accept=".pdf,.pptx" disabled={!!busy} onChange={e => { upload(e.target.files?.[0]); e.target.value = ''; }} />
       </label>
+      </div>
+      {docs.length > 1 && <input type="search" aria-label="Search lesson" placeholder="🔍 Search lesson" value={find} onChange={e => setFind(e.target.value)} />}
+      {!docs.length && <p className="muted">Upload a PDF or PPTX to start.</p>}
       {error && !ask && <p role="alert">{error}</p>}
 
       {s?.done && (
@@ -156,16 +161,22 @@ export default function Recall() {
         </section>
       )}
 
-      {docs.map(doc => {
+      {docs.filter(d => title(d).toLowerCase().includes(find.trim().toLowerCase())).map(doc => {
         const last = decks[title(doc)]?.attempts.at(-1);
         return (
-          <section className="card" key={doc.hash}>
-            <h2>{title(doc)}</h2>
-            <small>{doc.pages.length} pages{last ? ` · last score ${last.score}/${last.total}` : ''}</small>
+          <section className="card lesson" key={doc.hash}>
+            <div className="lesson-head">
+              <h2>{title(doc)}</h2>
+              <details>
+                <summary aria-label={`More options for ${title(doc)}`}>⋮</summary>
+                <button onClick={() => remove(doc)}>Delete</button>
+              </details>
+            </div>
+            <small>{doc.pages.length} pages{last ? ` · Score ${last.score}/${last.total}` : ' · No score yet'}</small>
+            <progress aria-label="Last score" value={last?.score ?? 0} max={last?.total || 1} />
             <div className="pills">
               <button className="main" onClick={() => { setError(''); setAsk({ doc, mode: 'quiz', step: 'type' }); }}>Quiz</button>
               <button onClick={() => { setError(''); const c = ready(doc); if (c.length) openCards(title(doc), shuffle(c)); else setAsk({ doc, mode: 'cards', step: 'time' }); }}>Flashcards</button>
-              <button onClick={() => remove(doc)}>Delete</button>
             </div>
           </section>
         );

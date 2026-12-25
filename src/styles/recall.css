@@ -37,3 +37,16 @@ legend{font-weight:700;margin-bottom:8px;padding:0}
 .recall .pass { position: relative; }
 .recall .pass input { width: 100%; box-sizing: border-box; padding-right: 56px; }
 .recall .pass button, .recall .pass button[aria-pressed=true] { position: absolute; top: 50%; right: 6px; transform: translateY(-50%); width: 44px; min-width: 0; height: 40px; min-height: 0; margin: 0; padding: 0; display: grid; place-items: center; background: transparent; color: inherit; border: 0; box-shadow: none; }
+
+.recall.lessons{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:12px;width:100%;max-width:1040px;margin:0 auto;grid-column:1/-1;align-content:start;padding-bottom:20px}
+.recall.lessons>:not(.lesson){grid-column:1/-1}
+.recall.lessons .bar{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.recall.lessons .upload.add{min-height:44px;padding:0 16px;border:0;border-radius:8px;background:var(--brand);color:var(--on)}
+.recall.lessons .lesson{gap:8px;min-width:0}
+.lesson-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.lesson-head h2{min-width:0;overflow-wrap:anywhere}
+.lesson-head details{position:relative}
+.lesson-head summary{list-style:none;cursor:pointer;width:44px;height:36px;display:grid;place-items:center;font-size:22px}
+.lesson-head summary::-webkit-details-marker{display:none}
+.lesson-head details button{position:absolute;right:0;top:100%;z-index:5;box-shadow:0 4px 14px #0004}
+.recall.lessons .lesson .pills{display:grid;grid-template-columns:1fr 1fr;margin:0}
