@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import Customize from './components/Customize';
 import Mascot from './components/Mascot';
 import { pages } from './nav';
 
@@ -25,7 +26,7 @@ export default function App() {
     <>
       <aside>{brand}<nav className="menu">{links(false)}</nav></aside>
       <div className="shell">
-        <header className="top">{brand}<button onClick={() => setDark(!dark)}>{dark ? 'Light mode' : 'Dark mode'}</button></header>
+        <header className="top">{brand}<div className="actions"><Customize /><button onClick={() => setDark(!dark)}>{dark ? 'Light mode' : 'Dark mode'}</button></div></header>
         <main>
           <div className="heading wide">
             

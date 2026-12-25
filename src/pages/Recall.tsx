@@ -145,7 +145,7 @@ export default function Recall() {
       {error && !ask && <p role="alert">{error}</p>}
 
       {s?.done && (
-        <section className="card">
+        <section className="card score">
           <div style={{ textAlign: 'center' }}><Mascot size={120} mood={score(s) / s.questions.length >= 0.8 ? 'excited' : score(s) / s.questions.length >= 0.5 ? 'happy' : 'sad'} /></div>
           <h2>{score(s)}/{s.questions.length} ({Math.round(score(s) / s.questions.length * 100)}%)</h2>
           {s.questions.map((x, i) => (
@@ -217,6 +217,7 @@ export default function Recall() {
         <div className="modal" role="dialog" aria-modal="true">
           <section className="card">
             <small>{active.index + 1} of {active.questions.length}{active.end > 0 && ` · ${Math.max(0, Math.ceil((active.end - now) / 1000))}s`}</small>
+            <div className="qbar"><i style={{ width: `${(active.index + 1) / active.questions.length * 100}%` }} /></div>
             <p className="question">{q.q}</p>
             {q.choices.map((c, i) => (
               <button key={c} disabled={!!answered} className={'opt' + (!answered ? '' : c === q.a ? ' right' : c === answered ? ' wrong' : ' dim')}
