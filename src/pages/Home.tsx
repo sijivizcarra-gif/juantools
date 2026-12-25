@@ -58,6 +58,8 @@ function Deadlines({ list, setList }: { list: Deadline[]; setList: (l: Deadline[
     </Card>
   );
 }
+const dueText = (n: number) => (n < 0 ? 'overdue' : n === 0 ? 'due today' : n === 1 ? 'due tomorrow' : `due in ${n} days`);
+
 const tools = [
   ['recall', 'Recall Studio', 'Turn your lessons into flashcards and quizzes.'],
   ['focus', 'Focus', 'Start a timer'],
@@ -71,21 +73,26 @@ export default function Home() {
   const { left } = baon.totals();
   const next = list.find(x => daysLeft(x.date) >= 0) ?? list[list.length - 1];
   const n = next ? daysLeft(next.date) : 0;
-  const due = n < 0 ? 'overdue' : n === 0 ? 'due today' : n === 1 ? 'due tomorrow' : `due in ${n} days`;
+  const sorted = [...list].sort((a, b) => a.date.localeCompare(b.date)); // overdue muna
   const hour = new Date().getHours();
   const mood = next && n < 0 ? 'sad' : next && n <= 1 ? 'thinking' : hour >= 22 || hour < 5 ? 'sleepy' : 'happy';
   return (
     <>
       <section className="today wide">
         <div className="who"><h2>Today</h2><Mascot size={88} mood={mood} /></div>
-        <p><span>{next ? next.name : 'No deadlines yet'}</span>{next && <b>{due}</b>}</p>
+        {!list.length && <p><span>No deadlines yet</span></p>}
+        {sorted.slice(0, 3).map(x => {
+          const d = daysLeft(x.date);
+          return <p key={x.id}><span>{x.name}</span><b className={d < 0 ? 'late' : ''}>{dueText(d)}</b></p>;
+        })}
+        {list.length > 3 && <button type="button" className="more" onClick={() => document.getElementById('deadlines')?.scrollIntoView({ behavior: 'smooth' })}>+{list.length - 3} more deadline{list.length > 4 ? 's' : ''} →</button>}
         <p><span>Allowance left</span><b>{peso(left)}</b></p>
         <a className="go" href="#recall">Study flashcards</a>
       </section>
       <nav className="tools wide" aria-label="Tools">
         {tools.map(([key, name, text]) => <a key={key} className={'t-' + key} href={'#' + key}><h2>{name}</h2><span>{text}</span></a>)}
       </nav>
-      <Deadlines list={list} setList={setList} />
+      <div id="deadlines" className="wide"><Deadlines list={list} setList={setList} /></div>
     </>
   );
 }

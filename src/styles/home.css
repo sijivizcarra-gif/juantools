@@ -31,3 +31,8 @@ html[data-page=home] body .tools .t-focus{background:var(--r)}
 html[data-page=home] body .tools .t-pdf{background:var(--v)}
 html[data-page=home] body .tools .t-baon{background:var(--g)}
 html[data-page=home] body .tools .t-grades{background:var(--o)}
+
+.today p b.late{color:#b3261e}
+:root[data-theme=dark] .today p b.late{color:#ff9d94}
+html body .today .more{display:block;width:100%;margin-bottom:8px;background:transparent;color:inherit;text-align:left;padding:0}
+#deadlines>.card{height:100%}
