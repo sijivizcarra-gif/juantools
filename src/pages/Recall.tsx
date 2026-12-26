@@ -170,6 +170,7 @@ export default function Recall() {
       </div>
       {docs.length > 1 && <input type="search" aria-label="Search lesson" placeholder="🔍 Search lesson" value={find} onChange={e => setFind(e.target.value)} />}
       {!docs.length && <p className="muted">Upload a PDF or PPTX to start.</p>}
+      {busy && !ask && <div className="spinner" role="status" aria-label="Loading" />}
       {error && !ask && <p role="alert">{error}</p>}
 
       {s?.done && (
@@ -228,6 +229,7 @@ export default function Recall() {
                   : <><h2>How many flashcards?</h2>{pick(items, setItems, [5, 10, 20])}</>}
                 <p><small>The lesson text will be sent to an external AI.</small></p>
                 <button type="button" className="main" disabled={!!busy} onClick={go}>{busy || 'Start'}</button>
+                {busy && <div className="spinner" role="status" aria-label="Loading" />}
                 <button type="button" disabled={!!busy} onClick={() => { setManual(!manual); setError(''); }}>Not working? Copy-paste mode</button>
                 {manual && <>
                   <p>1. Copy the prompt and paste it into your AI chat app.</p>

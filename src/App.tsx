@@ -76,7 +76,7 @@ export default function App() {
               <p>{current.sub}</p>
             </div>
           </div>
-          <Suspense fallback={<div className="card wide muted" role="status">Loading…</div>}>
+          <Suspense fallback={<div className="spinner page" role="status" aria-label="Loading" />}>
             <current.Page />
           </Suspense>
         </main>
