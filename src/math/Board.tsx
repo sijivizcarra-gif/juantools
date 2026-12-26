@@ -2,11 +2,12 @@ import { useEffect, useRef, useState, type PointerEvent as RPointer } from 'reac
 import { drawItem, drawPage } from './draw';
 import { image } from './files';
 import Icon from './icons';
-import { bounds, hits, inside, lassoed, move, type Item, type Page, type ShapeKind } from './model';
+import { recognize, type Snap } from './shape';
+import { bounds, extent, hits, inside, lassoed, move, type Item, type Page, type ShapeKind } from './model';
 
 export type Tool = 'pen' | 'hi' | 'eraser' | 'lasso' | 'text' | 'shape' | 'hand';
-type Props = { page: Page; tool: Tool; color: string; size: number; shape: ShapeKind; finger: boolean; onPen: () => void; onChange: (items: Item[]) => void };
-type Gesture = { id: number; kind: 'draw' | 'erase' | 'lasso' | 'move' | 'pan' | 'text'; x: number; y: number; sx: number; sy: number; item?: Item; poly?: number[]; items?: Item[]; dx: number; dy: number };
+type Props = { page: Page; tool: Tool; color: string; size: number; shape: ShapeKind; finger: boolean; onPen: () => void; onChange: (items: Item[], via?: Item[]) => void };
+type Gesture = { id: number; kind: 'draw' | 'erase' | 'lasso' | 'move' | 'pan' | 'text'; x: number; y: number; sx: number; sy: number; item?: Item; poly?: number[]; items?: Item[]; dx: number; dy: number; snap?: Snap };
 
 export default function Board(props: Props) {
   const { page } = props;
@@ -14,6 +15,7 @@ export default function Board(props: Props) {
   const view = useRef({ s: 1, x: 0, y: 0 }), gesture = useRef<Gesture | null>(null), frame = useRef(0);
   const touches = useRef(new Map<number, [number, number]>()), penAt = useRef(0), penDown = useRef(false);
   const bg = useRef<HTMLImageElement | undefined>(undefined);
+  const hold = useRef(0), label = useRef<HTMLButtonElement>(null);
   const [selected, setSelected] = useState<number[]>([]);
   const [typing, setTyping] = useState<{ x: number; y: number; value: string; index: number } | null>(null);
   const latest = useRef({ props, selected });
@@ -31,10 +33,13 @@ export default function Board(props: Props) {
     }
     const under = base.current!.getContext('2d')!, over = top.current!.getContext('2d')!;
     const moving = g?.kind === 'move';
-    const items = g?.kind === 'erase' ? g.items! : page.items.map((i, k) => (moving && selected.includes(k) ? move(i, g.dx, g.dy) : i));
+    const items = g?.kind === 'erase' ? g.items! : g?.snap ? page.items.slice(0, page.items.length - g.snap.used)
+      : page.items.map((i, k) => (moving && selected.includes(k) ? move(i, g.dx, g.dy) : i));
+    if (label.current) label.current.textContent = `${Math.round(s * 100)}%`;
     const w = base.current!.width / dpr, h = base.current!.height / dpr;
     drawPage(under, { ...page, items }, bg.current, [-x / s, -y / s, (w - x) / s, (h - y) / s]);
-    if (g?.item) drawItem(over, g.item);
+    if (g?.snap) g.snap.items.forEach(i => drawItem(over, i));
+    else if (g?.item) drawItem(over, g.item);
     over.strokeStyle = '#6353e5'; over.lineWidth = 1.5 / s; over.setLineDash([6 / s, 4 / s]);
     if (g?.poly) { over.beginPath(); for (let k = 0; k < g.poly.length; k += 2) over.lineTo(g.poly[k]!, g.poly[k + 1]!); over.stroke(); }
     for (const k of selected) if (items[k]) {
@@ -43,12 +48,23 @@ export default function Board(props: Props) {
     }
   };
   const redraw = () => { frame.current ||= requestAnimationFrame(paint); };
-  const fit = () => {
-    const el = box.current!, s = Math.min(el.clientWidth / (page.w + 24), 1.5);
-    view.current = { s, x: (el.clientWidth - page.w * s) / 2, y: 12 };
+  // Opening a page fits its width; the Fit button also fits its height.
+  const fit = (whole: boolean) => {
+    const el = box.current!, [x1, y1, x2, y2] = extent(latest.current.props.page);
+    const s = Math.min(el.clientWidth / (x2 - x1 + 24), whole ? el.clientHeight / (y2 - y1 + 24) : 1.5, 1.5);
+    view.current = { s, x: (el.clientWidth - (x2 - x1) * s) / 2 - x1 * s, y: 12 - y1 * s };
     redraw();
   };
-
+  // Holding the pen still at the end of a stroke turns it into a clean shape or symbol.
+  const wait = () => {
+    clearTimeout(hold.current);
+    hold.current = window.setTimeout(() => {
+      const g = gesture.current;
+      if (g?.kind !== 'draw' || g.item?.t !== 'stroke' || g.item.hi) return;
+      g.snap = recognize(g.item, latest.current.props.page.items, view.current.s) ?? undefined;
+      if (g.snap) { navigator.vibrate?.(15); redraw(); }
+    }, 600);
+  };
   useEffect(() => {
     const el = box.current!;
     const resize = new ResizeObserver(() => {
@@ -57,11 +73,11 @@ export default function Board(props: Props) {
       redraw();
     });
     resize.observe(el);
-    return () => { resize.disconnect(); cancelAnimationFrame(frame.current); frame.current = 0; };
+    return () => { clearTimeout(hold.current); resize.disconnect(); cancelAnimationFrame(frame.current); frame.current = 0; };
   }, []);
   useEffect(() => {
     let live = true;
-    gesture.current = null; setSelected([]); setTyping(null); bg.current = undefined; fit();
+    gesture.current = null; setSelected([]); setTyping(null); bg.current = undefined; fit(false);
     if (page.bg) void image(page.bg).then(img => { if (live) { bg.current = img; redraw(); } });
     return () => { live = false; };
   }, [page.id]);
@@ -74,7 +90,7 @@ export default function Board(props: Props) {
   };
   const world = (sx: number, sy: number): [number, number] => [(sx - view.current.x) / view.current.s, (sy - view.current.y) / view.current.s];
   const zoom = (factor: number, cx: number, cy: number) => {
-    const v = view.current, s = Math.max(0.35, Math.min(6, v.s * factor));
+    const v = view.current, s = Math.max(0.05, Math.min(6, v.s * factor));
     view.current = { s, x: cx - (cx - v.x) * s / v.s, y: cy - (cy - v.y) * s / v.s };
     redraw();
   };
@@ -112,6 +128,7 @@ export default function Board(props: Props) {
       }
     }
     gesture.current = g;
+    if (tool === 'pen' && g.kind === 'draw') { g.sx = sx; g.sy = sy; wait(); }
     redraw();
   };
   const drag = (e: RPointer) => {
@@ -141,6 +158,8 @@ export default function Board(props: Props) {
       // All in-between pen samples, so fast writing stays smooth.
       const all = e.nativeEvent.getCoalescedEvents?.() ?? [];
       for (const ev of all.length ? all : [e.nativeEvent]) g.item.pts.push(...world(...local(ev)), ev.pressure || 0.5);
+      // Real movement (not hand shake) restarts the hold and drops the preview.
+      if (!g.item.hi && Math.hypot(sx - g.sx, sy - g.sy) > 6) { g.sx = sx; g.sy = sy; g.snap = undefined; wait(); }
     }
     redraw();
   };
@@ -150,9 +169,11 @@ export default function Board(props: Props) {
     const g = gesture.current;
     if (!g || g.id !== e.pointerId) return;
     gesture.current = null;
+    clearTimeout(hold.current);
     const cancelled = e.type === 'pointercancel';
     if (!cancelled) {
-      if (g.kind === 'draw' && !(g.item!.t === 'shape' && Math.hypot(g.item!.pts[2]! - g.x, g.item!.pts[3]! - g.y) < 4)) props.onChange([...page.items, g.item!]);
+      if (g.snap) props.onChange([...page.items.slice(0, page.items.length - g.snap.used), ...g.snap.items], [...page.items, g.item!]);
+      else if (g.kind === 'draw' && !(g.item!.t === 'shape' && Math.hypot(g.item!.pts[2]! - g.x, g.item!.pts[3]! - g.y) < 4)) props.onChange([...page.items, g.item!]);
       if (g.kind === 'erase' && g.items!.length !== page.items.length) props.onChange(g.items!);
       if (g.kind === 'lasso') setSelected(lassoed(page.items, g.poly!));
       if (g.kind === 'move' && (g.dx || g.dy)) props.onChange(page.items.map((i, k) => (selected.includes(k) ? move(i, g.dx, g.dy) : i)));
@@ -189,7 +210,8 @@ export default function Board(props: Props) {
           <button type="button" onClick={() => { props.onChange([...page.items, ...selected.map(k => move(page.items[k]!, 24, 24))]); setSelected([]); }}>Duplicate</button>
           <button type="button" onClick={() => { props.onChange(page.items.filter((_, k) => !selected.includes(k))); setSelected([]); }}>Delete</button>
         </>}
-        <button type="button" aria-label="Fit page" onClick={fit}><Icon name="fit" /></button>
+        <button type="button" ref={label} title="Reset zoom to 100%" onClick={() => zoom(1 / view.current.s, box.current!.clientWidth / 2, box.current!.clientHeight / 2)} />
+        <button type="button" aria-label="Fit page" onClick={() => fit(true)}><Icon name="fit" /></button>
       </div>
     </div>
   );

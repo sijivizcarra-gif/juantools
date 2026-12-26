@@ -2,7 +2,7 @@ export type Paper = 'blank' | 'grid' | 'lined';
 export type ShapeKind = 'line' | 'rect' | 'ellipse' | 'triangle';
 export type Item =
   | { t: 'stroke'; hi: boolean; color: string; size: number; pts: number[] } // x, y, pressure
-  | { t: 'shape'; kind: ShapeKind; color: string; size: number; pts: number[] } // x1, y1, x2, y2
+  | { t: 'shape'; kind: ShapeKind | 'poly'; color: string; size: number; pts: number[] } // x1, y1, x2, y2 ('poly': x, y per point)
   | { t: 'text'; color: string; size: number; pts: number[]; text: string }; // x, y
 export type Page = { id: string; w: number; h: number; paper: Paper; items: Item[]; bg?: string };
 export type Note = { id: string; name: string; pages: Page[]; updated: number };
@@ -11,11 +11,18 @@ export const uid = () => Date.now().toString(36) + Math.random().toString(36).sl
 export const newPage = (paper: Paper = 'grid', w = 800, h = 1130): Page => ({ id: uid(), w, h, paper, items: [] });
 export const newNote = (name: string): Note => ({ id: uid(), name, pages: [newPage()], updated: Date.now() });
 
+let ruler: CanvasRenderingContext2D | null | undefined;
+function textWidth(line: string, size: number): number {
+  if (ruler === undefined) ruler = typeof document === 'undefined' ? null : document.createElement('canvas').getContext('2d');
+  if (!ruler) return line.length * size * 0.56;
+  ruler.font = `${size}px Nunito, system-ui, sans-serif`;
+  return ruler.measureText(line).width;
+}
 const step = (i: Item) => (i.t === 'stroke' ? 3 : 2);
 export function bounds(i: Item): [number, number, number, number] {
   if (i.t === 'text') {
     const lines = i.text.split('\n');
-    return [i.pts[0]!, i.pts[1]!, i.pts[0]! + Math.max(...lines.map(l => l.length)) * i.size * 0.56, i.pts[1]! + lines.length * i.size * 1.3];
+    return [i.pts[0]!, i.pts[1]!, i.pts[0]! + Math.max(...lines.map(l => textWidth(l, i.size))), i.pts[1]! + lines.length * i.size * 1.3];
   }
   const xs: number[] = [], ys: number[] = [];
   for (let k = 0; k < i.pts.length; k += step(i)) { xs.push(i.pts[k]!); ys.push(i.pts[k + 1]!); }
@@ -27,6 +34,7 @@ export const move = (i: Item, dx: number, dy: number): Item =>
 /** Points along the drawn outline, used by the eraser and lasso. */
 export function outline(i: Item): [number, number][] {
   if (i.t === 'stroke') return Array.from({ length: i.pts.length / 3 }, (_, k) => [i.pts[k * 3]!, i.pts[k * 3 + 1]!]);
+  if (i.t === 'shape' && i.kind === 'poly') return Array.from({ length: i.pts.length / 2 }, (_, k) => [i.pts[k * 2]!, i.pts[k * 2 + 1]!]);
   const [x1, y1, x2, y2] = i.t === 'text' ? bounds(i) : (i.pts as [number, number, number, number]);
   if (i.t === 'shape' && i.kind === 'line') return [[x1, y1], [x2, y2]];
   if (i.t === 'shape' && i.kind === 'ellipse') return Array.from({ length: 33 }, (_, k) =>
@@ -55,3 +63,23 @@ export function inside(x: number, y: number, poly: number[]): boolean {
 /** An item is selected when more than half of its outline is inside the lasso. */
 export const lassoed = (items: Item[], poly: number[]): number[] =>
   items.flatMap((item, k) => { const p = outline(item); return p.filter(([x, y]) => inside(x, y, poly)).length * 2 > p.length ? [k] : []; });
+
+/** The whole sheet: the original paper plus everything written beyond any of its edges. */
+export function extent(page: Page): [number, number, number, number] {
+  let x1 = 0, y1 = 0, x2 = page.w, y2 = page.h;
+  for (const i of page.items) {
+    const [a, b, c, d] = bounds(i);
+    // Half of the widest the ink can be.
+    const r = i.t === 'text' ? 2 : i.t === 'shape' ? i.size / 2 : i.hi ? i.size * 2.5 : i.size * 0.8;
+    if (a - r < x1) x1 = a - r - 16;
+    if (b - r < y1) y1 = b - r - 16;
+    if (c + r > x2) x2 = c + r + 16;
+    if (d + r > y2) y2 = d + r + 16;
+  }
+  return [x1, y1, x2, y2];
+}
+/** Background images that no page of any note uses anymore. */
+export const unused = (ids: Iterable<string>, notes: Note[]): string[] => {
+  const used = new Set(notes.flatMap(n => n.pages.map(p => p.bg)));
+  return [...ids].filter(id => !used.has(id));
+};

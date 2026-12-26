@@ -1,5 +1,5 @@
 import { drawPage } from './draw';
-import { bounds, newPage, uid, type Note, type Page } from './model';
+import { extent, newPage, uid, type Note, type Page } from './model';
 import { loadAsset, saveAsset } from './store';
 
 const images = new Map<string, Promise<HTMLImageElement | undefined>>();
@@ -15,16 +15,15 @@ export function image(id: string) {
   }
   return found;
 }
+export const forgetImage = (id: string) => { images.delete(id); };
 const toBlob = (c: HTMLCanvasElement, type: string) =>
   new Promise<Blob>((ok, no) => c.toBlob(b => (b ? ok(b) : no(new Error('Could not create the image.'))), type, 0.9));
 
 async function paint(page: Page) {
   const canvas = document.createElement('canvas');
-  // Include anything written outside the page, since the paper continues there.
-  const boxes = page.items.map(bounds);
-  const x1 = Math.min(0, ...boxes.map(b => b[0] - 16)), y1 = Math.min(0, ...boxes.map(b => b[1] - 16));
-  const x2 = Math.max(page.w, ...boxes.map(b => b[2] + 16)), y2 = Math.max(page.h, ...boxes.map(b => b[3] + 16));
-  const scale = Math.min(2, 4000 / Math.max(x2 - x1, y2 - y1));
+  const [x1, y1, x2, y2] = extent(page);
+  // Stay within the canvas size limits of phones.
+  const scale = Math.min(2, 4000 / Math.max(x2 - x1, y2 - y1), Math.sqrt(16e6 / ((x2 - x1) * (y2 - y1))));
   canvas.width = Math.round((x2 - x1) * scale); canvas.height = Math.round((y2 - y1) * scale);
   const c = canvas.getContext('2d')!;
   c.setTransform(scale, 0, 0, scale, -x1 * scale, -y1 * scale);
@@ -46,7 +45,7 @@ export async function exportPdf(note: Note) {
   const pdf = await PDFDocument.create();
   for (const page of note.pages) {
     const jpg = await pdf.embedJpg(await (await toBlob(await paint(page), 'image/jpeg')).arrayBuffer());
-    const fit = Math.min(1, page.w / jpg.width * 2), w = jpg.width / 2 * 0.75 * fit, h = jpg.height / 2 * 0.75 * fit;
+    const [x1, y1, x2, y2] = extent(page), w = (x2 - x1) * 0.75, h = (y2 - y1) * 0.75;
     pdf.addPage([w, h]).drawImage(jpg, { x: 0, y: 0, width: w, height: h });
   }
   download(new Blob([await pdf.save() as BlobPart], { type: 'application/pdf' }), note.name + '.pdf');

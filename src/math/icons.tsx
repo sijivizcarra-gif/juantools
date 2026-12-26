@@ -16,6 +16,7 @@ const paths = {
   copy: 'M9 9h11v11H9zM15 5H4v11h1',
   trash: 'M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14',
   fit: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',
+  calc: 'M5 3h14v18H5zM8 7h8M8 12h.01M12 12h.01M16 12h.01M8 17h.01M12 17h.01M16 17h.01',
   line: 'M5 19L19 5', rect: 'M4 6h16v12H4z', ellipse: 'M12 4a8 8 0 110 16 8 8 0 010-16z', triangle: 'M12 4l9 16H3z',
 };
 export type IconName = keyof typeof paths;

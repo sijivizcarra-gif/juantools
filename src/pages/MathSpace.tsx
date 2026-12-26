@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Board, { type Tool } from '../math/Board';
+import Calculator from '../math/Calculator';
 import Icon from '../math/icons';
 import { drawPage } from '../math/draw';
-import { exportPdf, exportPng, image, importPdf } from '../math/files';
-import { newNote, newPage, uid, type Item, type Note, type Page, type Paper, type ShapeKind } from '../math/model';
+import { exportPdf, exportPng, forgetImage, image, importPdf } from '../math/files';
+import { extent, newNote, newPage, uid, unused, type Item, type Note, type Page, type Paper, type ShapeKind } from '../math/model';
 import { deleteAsset, deleteNote, listNotes, saveNote } from '../math/store';
 import '../styles/math.css';
 
@@ -17,17 +18,18 @@ const remember = (key: string, v: string) => { try { localStorage.setItem('juant
 
 function Thumb({ page }: { page: Page }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const [x1, y1, x2, y2] = extent(page), scale = Math.min(120 / (x2 - x1), 220 / (y2 - y1));
   useEffect(() => {
     let live = true;
     void (page.bg ? image(page.bg) : Promise.resolve(undefined)).then(bg => {
       const c = ref.current?.getContext('2d');
       if (!live || !c) return;
-      c.setTransform(120 / page.w, 0, 0, 120 / page.w, 0, 0);
-      drawPage(c, page, bg);
+      c.setTransform(scale, 0, 0, scale, -x1 * scale, -y1 * scale);
+      drawPage(c, page, bg, [x1, y1, x2, y2]);
     });
     return () => { live = false; };
   }, [page]);
-  return <canvas ref={ref} width={120} height={Math.round(120 * page.h / page.w)} />;
+  return <canvas ref={ref} width={Math.round((x2 - x1) * scale)} height={Math.round((y2 - y1) * scale)} />;
 }
 
 export default function MathSpace() {
@@ -44,9 +46,20 @@ export default function MathSpace() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState('');
   const [, setTick] = useState(0);
+  const [calc, setCalc] = useState(false);
+  const foot = useRef<HTMLElement>(null), doomed = useRef(new Set<string>());
   const history = useRef(new Map<string, { undo: Item[][]; redo: Item[][] }>());
   const pending = useRef<Note | null>(null), timer = useRef(0), swipe = useRef(0);
 
+  // Run only after the change is saved, so a failed save never loses a background.
+  const sweep = async () => {
+    if (!doomed.current.size) return;
+    try {
+      const all = await listNotes();
+      for (const id of unused(doomed.current, pending.current ? [...all, pending.current] : all)) { await deleteAsset(id); forgetImage(id); }
+      doomed.current.clear();
+    } catch { /* tried again after the next save */ }
+  };
   const flush = async () => {
     clearTimeout(timer.current);
     const n = pending.current;
@@ -55,6 +68,7 @@ export default function MathSpace() {
       await saveNote(n);
       if (pending.current === n) { pending.current = null; setStatus('Saved'); }
       setError(e => (e.startsWith('Not saved') ? '' : e));
+      await sweep();
     } catch { setStatus('Not saved'); setError('Not saved: storage is full or blocked. Keep this page open and export your work.'); }
   };
   const update = (next: Note) => {
@@ -83,13 +97,22 @@ export default function MathSpace() {
     };
   }, []);
 
+  useEffect(() => {
+    const el = foot.current;
+    if (!el) return;
+    const root = document.documentElement, watch = new ResizeObserver(() => root.style.setProperty('--mw-foot', el.offsetHeight + 'px'));
+    watch.observe(el);
+    return () => { watch.disconnect(); root.style.removeProperty('--mw-foot'); };
+  }, [!note]);
+
   if (!note) return <div className="spinner page" role="status" aria-label="Loading" />;
   const page = note.pages[Math.min(index, note.pages.length - 1)]!;
   const log = history.current.get(page.id) ?? { undo: [], redo: [] };
   history.current.set(page.id, log);
   const setPages = (pages: Page[]) => update({ ...note, pages });
   const setItems = (items: Item[]) => setPages(note.pages.map(p => (p.id === page.id ? { ...p, items } : p)));
-  const change = (items: Item[]) => { log.undo.push(page.items); if (log.undo.length > 100) log.undo.shift(); log.redo = []; setItems(items); setTick(t => t + 1); };
+  // `via` is the original stroke of an auto-shape: one Undo brings it back.
+  const change = (items: Item[], via?: Item[]) => { log.undo.push(page.items); if (via) log.undo.push(via); log.undo.splice(0, log.undo.length - 100); log.redo = []; setItems(items); setTick(t => t + 1); };
   const undo = () => { const items = log.undo.pop(); if (items) { log.redo.push(page.items); setItems(items); } };
   const redo = () => { const items = log.redo.pop(); if (items) { log.undo.push(page.items); setItems(items); } };
   const shift = (i: number, by: number) => {
@@ -107,7 +130,8 @@ export default function MathSpace() {
     clearTimeout(timer.current); pending.current = null;
     try {
       await deleteNote(note.id);
-      for (const p of note.pages) if (p.bg) await deleteAsset(p.bg);
+      for (const p of note.pages) if (p.bg) doomed.current.add(p.bg);
+      await sweep();
     } catch { setError('Could not delete the note.'); return; }
     const rest = notes.filter(n => n.id !== note.id);
     if (!rest.length) { const n = newNote('Math notes'); setNotes([n]); update(n); setIndex(0); return; }
@@ -127,6 +151,7 @@ export default function MathSpace() {
         <a href="#home" aria-label="Back to Home"><Icon name="back" /></a>
         <b>{note.name}</b>
         <small role="status">{busy || status}</small>
+        <button type="button" aria-label="Calculator" aria-pressed={calc} onClick={() => setCalc(!calc)}><Icon name="calc" /></button>
         <button type="button" aria-label="Pages" onClick={() => setPanel('pages')}><Icon name="pages" />{Math.min(index, note.pages.length - 1) + 1}/{note.pages.length}</button>
         <button type="button" aria-label="Tools" onClick={() => setPanel('tools')}><Icon name="more" /></button>
       </header>
@@ -135,8 +160,9 @@ export default function MathSpace() {
         <Board page={page} tool={tool} color={color} size={size} shape={shape} finger={finger} onChange={change}
           onPen={() => { if (pref('finger') === null) { setFinger(false); remember('finger', '0'); } }} />
         {edge('pages')}{edge('tools')}
+        {calc && <Calculator onClose={() => setCalc(false)} />}
       </main>
-      <footer>
+      <footer ref={foot}>
         {['pen', 'hi', 'text', 'shape'].includes(tool) && <div className="mw-options">
           {tool === 'shape' && shapes.map(k => <button type="button" key={k} aria-label={k} aria-pressed={shape === k} onClick={() => setShape(k)}><Icon name={k} /></button>)}
           {colors.map(c => <button type="button" key={c} className="mw-dot" aria-label={'Color ' + c} aria-pressed={color === c} style={{ background: c }} onClick={() => setColor(c)} />)}
@@ -162,7 +188,7 @@ export default function MathSpace() {
             <button type="button" aria-label="Move up" disabled={!i} onClick={() => shift(i, -1)}><Icon name="up" /></button>
             <button type="button" aria-label="Move down" disabled={i === note.pages.length - 1} onClick={() => shift(i, 1)}><Icon name="down" /></button>
             <button type="button" aria-label="Duplicate page" onClick={() => { setPages([...note.pages.slice(0, i + 1), { ...p, id: uid() }, ...note.pages.slice(i + 1)]); setIndex(i + 1); }}><Icon name="copy" /></button>
-            <button type="button" aria-label="Delete page" disabled={note.pages.length === 1} onClick={() => { if (confirm(`Delete page ${i + 1}?`)) { setPages(note.pages.filter(x => x.id !== p.id)); setIndex(Math.max(0, i - 1)); } }}><Icon name="trash" /></button>
+            <button type="button" aria-label="Delete page" disabled={note.pages.length === 1} onClick={() => { if (confirm(`Delete page ${i + 1}?`)) { if (p.bg) doomed.current.add(p.bg); setPages(note.pages.filter(x => x.id !== p.id)); setIndex(Math.max(0, i - 1)); void flush(); } }}><Icon name="trash" /></button>
           </div>
         </div>)}
         <button type="button" className="main" onClick={() => { setPages([...note.pages, newPage(page.bg ? 'blank' : page.paper)]); setIndex(note.pages.length); setPanel(null); }}>+ Add page</button>
