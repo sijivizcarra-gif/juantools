@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Card from '../components/Card';
 import Mascot from '../components/Mascot';
 import { baon, peso } from '../data/baon';
@@ -14,11 +14,12 @@ const daysLeft = (date: string) => {
   return Math.round((new Date(y, m - 1, d).getTime() - new Date().setHours(0, 0, 0, 0)) / 86400000);
 };
 
-function Deadlines({ list, setList }: { list: Deadline[]; setList: (l: Deadline[]) => void }) {
+function Deadlines({ list, setList, ask }: { list: Deadline[]; setList: (l: Deadline[]) => void; ask: number }) {
   const [name, setName] = useState('');
   const [date, setDate] = useState('');
   const [editing, setEditing] = useState(0);
   const [open, setOpen] = useState(false);
+  useEffect(() => { if (ask) setOpen(true); }, [ask]);
   const save = (next: Deadline[]) => {
     setList(next);
     try { localStorage.setItem(KEY, JSON.stringify(next)); } catch { /* hindi ma-save */ }
@@ -36,12 +37,12 @@ function Deadlines({ list, setList }: { list: Deadline[]; setList: (l: Deadline[
         <h2>Deadlines</h2>
         <button type="button" aria-label={open ? 'Close' : 'Add deadline'} aria-expanded={open} style={{ width: 44, height: 44, padding: 0, fontSize: 28, background: 'transparent', border: 0, boxShadow: 'none' }} onClick={() => (open ? reset() : setOpen(true))}>{open ? '✕' : '+'}</button>
       </div>
-      {list.length === 0 && <p className="muted">No deadlines yet.</p>}
+      {list.length === 0 && !open && <button type="button" onClick={() => setOpen(true)}>No deadlines yet. Add one</button>}
       {list.map(x => {
         const n = daysLeft(x.date);
         return (
           <div className="item" key={x.id}>
-            <b className="days">{Math.abs(n)}<small>{n < 0 ? 'overdue' : 'days'}</small></b>
+            <b className={'days' + (n < 0 ? ' overdue' : n <= 1 ? ' soon' : '')}>{n === 0 ? '!' : Math.abs(n)}<small>{n < 0 ? 'overdue' : n === 0 ? 'today' : n === 1 ? 'day' : 'days'}</small></b>
             <span style={{ flex: 1 }}>{x.name}</span>
             <button type="button" onClick={() => { setEditing(x.id); setName(x.name); setDate(x.date); setOpen(true); }}>Edit</button>
             <button type="button" aria-label={'Delete ' + x.name} onClick={() => { save(list.filter(y => y.id !== x.id)); if (editing === x.id) reset(); }}>✕</button>
@@ -71,6 +72,16 @@ const tools = [
 export default function Home() {
   const [list, setList] = useState(load);
   const { left } = baon.totals();
+  const [ask, setAsk] = useState(0);
+  const toDeadlines = () => {
+    document.getElementById('deadlines')?.scrollIntoView({ behavior: 'smooth' });
+    if (!list.length) setAsk(n => n + 1);
+  };
+  useEffect(() => {
+    if (sessionStorage.getItem('juantools-goto') !== 'deadlines') return;
+    sessionStorage.removeItem('juantools-goto');
+    toDeadlines();
+  }, []);
   const next = list.find(x => daysLeft(x.date) >= 0) ?? list[list.length - 1];
   const n = next ? daysLeft(next.date) : 0;
   const sorted = [...list].sort((a, b) => a.date.localeCompare(b.date)); // overdue muna
@@ -80,12 +91,12 @@ export default function Home() {
     <>
       <section className="today wide">
         <div className="who"><h2>Today</h2><Mascot size={88} mood={mood} interactive /></div>
-        {!list.length && <p><span>No deadlines yet</span></p>}
+        {!list.length && <button type="button" className="more" onClick={toDeadlines}>No deadlines yet. Add one →</button>}
         {sorted.slice(0, 3).map(x => {
           const d = daysLeft(x.date);
           return <p key={x.id}><span>{x.name}</span><b className={d < 0 ? 'late' : ''}>{dueText(d)}</b></p>;
         })}
-        {list.length > 3 && <button type="button" className="more" onClick={() => document.getElementById('deadlines')?.scrollIntoView({ behavior: 'smooth' })}>+{list.length - 3} more deadline{list.length > 4 ? 's' : ''}</button>}
+        {list.length > 3 && <button type="button" className="more" onClick={toDeadlines}>+{list.length - 3} more deadline{list.length > 4 ? 's' : ''}</button>}
         <p><span>Allowance left</span><b>{peso(left)}</b></p>
         <a className="go" href="#recall">Study flashcards</a>
       </section>
@@ -100,7 +111,7 @@ export default function Home() {
         </div>
         <a className="cta fel-btn" href="https://fel-reviewers.web.app/" target="_blank" rel="noopener noreferrer">Try Fel Reviewers ↗</a>
       </section>
-      <div id="deadlines" className="wide"><Deadlines list={list} setList={setList} /></div>
+      <div id="deadlines" className="wide"><Deadlines list={list} setList={setList} ask={ask} /></div>
     </>
   );
 }

@@ -1,6 +1,7 @@
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import Customize from './components/Customize';
 import IntroSplash from './components/IntroSplash';
+import FloatingTimer from './components/FloatingTimer';
 import Mascot from './components/Mascot';
 import { pages } from './nav';
 
@@ -82,6 +83,7 @@ export default function App() {
         </main>
       </div>
       <nav className="menu tabs">{links(true)}</nav>
+      <FloatingTimer hidden={current.key === 'focus' || showIntro} />
     </>
   );
 }

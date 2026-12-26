@@ -25,3 +25,17 @@ input,textarea{width:100%;min-height:48px;padding:12px 14px;border:1px solid var
 .big{font-size:56px;font-weight:800;color:var(--brand);text-align:center;letter-spacing:-0.03em}
 .drop{min-height:150px;border:1px dashed var(--line);border-radius:16px}
 :focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+
+/* Phase 1: floating timer, tasks, sound, deadline status */
+.ft{position:fixed;right:12px;bottom:calc(96px + env(safe-area-inset-bottom,0px));z-index:30;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.ft-toggle{min-width:52px;height:52px;border-radius:99px;padding:0 12px;font-weight:700;background:var(--card);box-shadow:0 4px 14px #0003}
+.ft-panel{width:220px;padding:14px;border-radius:20px;background:var(--card);box-shadow:0 8px 28px #0004;display:grid;gap:6px;text-align:center}
+.ft-time{font-size:2rem;font-variant-numeric:tabular-nums}.ft-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ft-notice{position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top,0px));max-width:420px;margin:auto;z-index:1000;display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:16px;background:var(--card);border:2px solid var(--brand);box-shadow:0 8px 28px #0004}
+body:has(.modal) .ft{display:none}
+.shell{padding-bottom:72px}
+@media(min-width:900px){.ft{bottom:24px;right:24px}}
+.task-row{display:flex;align-items:center;gap:6px}.task-row .task{flex:1;min-width:0;overflow-wrap:anywhere}.task-row input[aria-label="Task name"]{flex:1;min-width:0}
+.sound-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;margin-top:10px}
+.days.overdue{color:#c62828}.days.soon{color:#b86e00}
+.ft-panel a{color:var(--brand);font-size:.85rem}
