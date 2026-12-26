@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent as RPointer } from 'react';
 import { drawItem, drawPage } from './draw';
 import { image } from './files';
+import Icon from './icons';
 import { bounds, hits, inside, lassoed, move, type Item, type Page, type ShapeKind } from './model';
 
 export type Tool = 'pen' | 'hi' | 'eraser' | 'lasso' | 'text' | 'shape' | 'hand';
@@ -31,7 +32,8 @@ export default function Board(props: Props) {
     const under = base.current!.getContext('2d')!, over = top.current!.getContext('2d')!;
     const moving = g?.kind === 'move';
     const items = g?.kind === 'erase' ? g.items! : page.items.map((i, k) => (moving && selected.includes(k) ? move(i, g.dx, g.dy) : i));
-    drawPage(under, { ...page, items }, bg.current);
+    const w = base.current!.width / dpr, h = base.current!.height / dpr;
+    drawPage(under, { ...page, items }, bg.current, [-x / s, -y / s, (w - x) / s, (h - y) / s]);
     if (g?.item) drawItem(over, g.item);
     over.strokeStyle = '#6353e5'; over.lineWidth = 1.5 / s; over.setLineDash([6 / s, 4 / s]);
     if (g?.poly) { over.beginPath(); for (let k = 0; k < g.poly.length; k += 2) over.lineTo(g.poly[k]!, g.poly[k + 1]!); over.stroke(); }
@@ -72,7 +74,7 @@ export default function Board(props: Props) {
   };
   const world = (sx: number, sy: number): [number, number] => [(sx - view.current.x) / view.current.s, (sy - view.current.y) / view.current.s];
   const zoom = (factor: number, cx: number, cy: number) => {
-    const v = view.current, s = Math.max(0.2, Math.min(6, v.s * factor));
+    const v = view.current, s = Math.max(0.35, Math.min(6, v.s * factor));
     view.current = { s, x: cx - (cx - v.x) * s / v.s, y: cy - (cy - v.y) * s / v.s };
     redraw();
   };
@@ -187,7 +189,7 @@ export default function Board(props: Props) {
           <button type="button" onClick={() => { props.onChange([...page.items, ...selected.map(k => move(page.items[k]!, 24, 24))]); setSelected([]); }}>Duplicate</button>
           <button type="button" onClick={() => { props.onChange(page.items.filter((_, k) => !selected.includes(k))); setSelected([]); }}>Delete</button>
         </>}
-        <button type="button" onClick={fit}>Fit page</button>
+        <button type="button" aria-label="Fit page" onClick={fit}><Icon name="fit" /></button>
       </div>
     </div>
   );

@@ -1,5 +1,5 @@
 import { drawPage } from './draw';
-import { newPage, uid, type Note, type Page } from './model';
+import { bounds, newPage, uid, type Note, type Page } from './model';
 import { loadAsset, saveAsset } from './store';
 
 const images = new Map<string, Promise<HTMLImageElement | undefined>>();
@@ -20,12 +20,17 @@ const toBlob = (c: HTMLCanvasElement, type: string) =>
 
 async function paint(page: Page) {
   const canvas = document.createElement('canvas');
-  canvas.width = page.w * 2; canvas.height = page.h * 2;
+  // Include anything written outside the page, since the paper continues there.
+  const boxes = page.items.map(bounds);
+  const x1 = Math.min(0, ...boxes.map(b => b[0] - 16)), y1 = Math.min(0, ...boxes.map(b => b[1] - 16));
+  const x2 = Math.max(page.w, ...boxes.map(b => b[2] + 16)), y2 = Math.max(page.h, ...boxes.map(b => b[3] + 16));
+  const scale = Math.min(2, 4000 / Math.max(x2 - x1, y2 - y1));
+  canvas.width = Math.round((x2 - x1) * scale); canvas.height = Math.round((y2 - y1) * scale);
   const c = canvas.getContext('2d')!;
-  c.scale(2, 2);
+  c.setTransform(scale, 0, 0, scale, -x1 * scale, -y1 * scale);
   const bg = page.bg ? await image(page.bg) : undefined;
   if (page.bg && !bg) throw new Error('A PDF page background could not be loaded.');
-  drawPage(c, page, bg);
+  drawPage(c, page, bg, [x1, y1, x2, y2]);
   return canvas;
 }
 function download(blob: Blob, name: string) {
@@ -41,7 +46,8 @@ export async function exportPdf(note: Note) {
   const pdf = await PDFDocument.create();
   for (const page of note.pages) {
     const jpg = await pdf.embedJpg(await (await toBlob(await paint(page), 'image/jpeg')).arrayBuffer());
-    pdf.addPage([page.w * 0.75, page.h * 0.75]).drawImage(jpg, { x: 0, y: 0, width: page.w * 0.75, height: page.h * 0.75 });
+    const fit = Math.min(1, page.w / jpg.width * 2), w = jpg.width / 2 * 0.75 * fit, h = jpg.height / 2 * 0.75 * fit;
+    pdf.addPage([w, h]).drawImage(jpg, { x: 0, y: 0, width: w, height: h });
   }
   download(new Blob([await pdf.save() as BlobPart], { type: 'application/pdf' }), note.name + '.pdf');
 }

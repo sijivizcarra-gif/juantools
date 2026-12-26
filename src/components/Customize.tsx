@@ -25,7 +25,7 @@ export default function Customize() {
 
   return (
     <>
-      <button type="button" aria-expanded={!!draft} aria-controls="customize-panel" onClick={() => { setDraft(saved); setSound(tone); }}>🎨 Customize</button>
+      <button type="button" aria-expanded={!!draft} aria-controls="customize-panel" onClick={() => { setDraft(saved); setSound(tone); }}>Customize</button>
       {draft && (
         <div id="customize-panel" className="custom" role="dialog" aria-modal="true" aria-label="Customize design">
           <section className="card">

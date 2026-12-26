@@ -30,15 +30,16 @@ export function drawItem(c: CanvasRenderingContext2D, i: Item) {
   c.restore();
 }
 
-/** Paper is always white, also in dark mode. */
-export function drawPage(c: CanvasRenderingContext2D, page: Page, bg?: CanvasImageSource) {
+/** Paper is always white, also in dark mode. `area` [x1, y1, x2, y2] lets the paper continue past the page. */
+export function drawPage(c: CanvasRenderingContext2D, page: Page, bg?: CanvasImageSource, area = [0, 0, page.w, page.h]) {
+  const [x1, y1, x2, y2] = area as [number, number, number, number];
   c.fillStyle = '#ffffff';
-  c.fillRect(0, 0, page.w, page.h);
+  c.fillRect(x1, y1, x2 - x1, y2 - y1);
   if (bg) c.drawImage(bg, 0, 0, page.w, page.h);
   else if (page.paper !== 'blank') {
     c.strokeStyle = '#dbe3ee'; c.lineWidth = 1; c.beginPath();
-    for (let y = 32; y < page.h; y += 32) { c.moveTo(0, y); c.lineTo(page.w, y); }
-    if (page.paper === 'grid') for (let x = 32; x < page.w; x += 32) { c.moveTo(x, 0); c.lineTo(x, page.h); }
+    for (let y = Math.ceil(y1 / 32) * 32; y < y2; y += 32) { c.moveTo(x1, y); c.lineTo(x2, y); }
+    if (page.paper === 'grid') for (let x = Math.ceil(x1 / 32) * 32; x < x2; x += 32) { c.moveTo(x, y1); c.lineTo(x, y2); }
     c.stroke();
   }
   page.items.forEach(i => drawItem(c, i));

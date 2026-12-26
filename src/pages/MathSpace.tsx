@@ -1,13 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Board, { type Tool } from '../math/Board';
+import Icon from '../math/icons';
 import { drawPage } from '../math/draw';
 import { exportPdf, exportPng, image, importPdf } from '../math/files';
 import { newNote, newPage, uid, type Item, type Note, type Page, type Paper, type ShapeKind } from '../math/model';
 import { deleteAsset, deleteNote, listNotes, saveNote } from '../math/store';
 import '../styles/math.css';
 
-const tools: [Tool, string, string][] = [['pen', '✏️', 'Pen'], ['hi', '🖍️', 'Highlight'], ['eraser', '🧽', 'Eraser'], ['lasso', '➰', 'Lasso'], ['text', '🔤', 'Text'], ['shape', '🔷', 'Shape'], ['hand', '✋', 'Move']];
+const tools: [Tool, string][] = [['pen', 'Pen'], ['hi', 'Highlighter'], ['eraser', 'Eraser'], ['lasso', 'Lasso'], ['text', 'Text'], ['shape', 'Shape'], ['hand', 'Move']];
+const shapes: ShapeKind[] = ['line', 'rect', 'ellipse', 'triangle'];
+const papers: Paper[] = ['blank', 'grid', 'lined'];
 const colors = ['#1e1b2e', '#1d63b8', '#d0312d', '#0f766e', '#f5b700'];
 const pref = (key: string) => { try { return localStorage.getItem('juantools-math-' + key); } catch { return null; } };
 const remember = (key: string, v: string) => { try { localStorage.setItem('juantools-math-' + key, v); } catch { /* preference only */ } };
@@ -115,19 +118,17 @@ export default function MathSpace() {
     <button type="button" className={'mw-edge ' + side} aria-label={side === 'pages' ? 'Show pages' : 'Show tools'}
       onPointerDown={e => { swipe.current = e.clientX; }}
       onPointerMove={e => { if (e.buttons && Math.abs(e.clientX - swipe.current) > 24) setPanel(side); }}
-      onClick={() => setPanel(side)}>{side === 'pages' ? '›' : '‹'}</button>
+      onClick={() => setPanel(side)}></button>
   );
 
   return createPortal(
     <div className="mw">
       <header>
-        <a href="#home" aria-label="Back to Home">←</a>
+        <a href="#home" aria-label="Back to Home"><Icon name="back" /></a>
         <b>{note.name}</b>
         <small role="status">{busy || status}</small>
-        <button type="button" aria-label="Undo" disabled={!log.undo.length} onClick={undo}>↶</button>
-        <button type="button" aria-label="Redo" disabled={!log.redo.length} onClick={redo}>↷</button>
-        <button type="button" onClick={() => setPanel('pages')}>{Math.min(index, note.pages.length - 1) + 1} / {note.pages.length}</button>
-        <button type="button" aria-label="Tools" onClick={() => setPanel('tools')}>☰</button>
+        <button type="button" aria-label="Pages" onClick={() => setPanel('pages')}><Icon name="pages" />{Math.min(index, note.pages.length - 1) + 1}/{note.pages.length}</button>
+        <button type="button" aria-label="Tools" onClick={() => setPanel('tools')}><Icon name="more" /></button>
       </header>
       {error && <p className="mw-error" role="alert">{error}<button type="button" onClick={() => setError('')}>OK</button></p>}
       <main>
@@ -136,12 +137,18 @@ export default function MathSpace() {
         {edge('pages')}{edge('tools')}
       </main>
       <footer>
-        <div>{tools.map(([t, icon, name]) => <button type="button" key={t} aria-pressed={tool === t} onClick={() => setTool(t)}><i>{icon}</i>{name}</button>)}</div>
-        <div>
-          {tool === 'shape' && <select aria-label="Shape" value={shape} onChange={e => setShape(e.target.value as ShapeKind)}><option value="line">Line</option><option value="rect">Rectangle</option><option value="ellipse">Circle / oval</option><option value="triangle">Triangle</option></select>}
+        {['pen', 'hi', 'text', 'shape'].includes(tool) && <div className="mw-options">
+          {tool === 'shape' && shapes.map(k => <button type="button" key={k} aria-label={k} aria-pressed={shape === k} onClick={() => setShape(k)}><Icon name={k} /></button>)}
           {colors.map(c => <button type="button" key={c} className="mw-dot" aria-label={'Color ' + c} aria-pressed={color === c} style={{ background: c }} onClick={() => setColor(c)} />)}
-          <input type="color" aria-label="Custom color" value={color} onChange={e => setColor(e.target.value)} />
-          <select aria-label="Size" value={size} onChange={e => setSize(Number(e.target.value))}><option value={2}>Thin</option><option value={3}>Medium</option><option value={6}>Thick</option></select>
+          <input type="color" className="mw-dot" aria-label="Custom color" value={color} onChange={e => setColor(e.target.value)} />
+          <span className="mw-gap" />
+          {[2, 3, 6].map(n => <button type="button" key={n} className="mw-size" aria-label={`Size ${n}`} aria-pressed={size === n} onClick={() => setSize(n)}><span style={{ width: n + 4, height: n + 4 }} /></button>)}
+        </div>}
+        <div className="mw-tools">
+          {tools.map(([t, name]) => <button type="button" key={t} aria-label={name} title={name} aria-pressed={tool === t} onClick={() => setTool(t)}><Icon name={t} /></button>)}
+          <span className="mw-gap" />
+          <button type="button" aria-label="Undo" disabled={!log.undo.length} onClick={undo}><Icon name="undo" /></button>
+          <button type="button" aria-label="Redo" disabled={!log.redo.length} onClick={redo}><Icon name="redo" /></button>
         </div>
       </footer>
 
@@ -152,17 +159,17 @@ export default function MathSpace() {
           <button type="button" aria-label={`Open page ${i + 1}`} onClick={() => { setIndex(i); setPanel(null); }}><Thumb page={p} /></button>
           <div>
             <b>{i + 1}</b>
-            <button type="button" aria-label="Move up" disabled={!i} onClick={() => shift(i, -1)}>↑</button>
-            <button type="button" aria-label="Move down" disabled={i === note.pages.length - 1} onClick={() => shift(i, 1)}>↓</button>
-            <button type="button" aria-label="Duplicate page" onClick={() => { setPages([...note.pages.slice(0, i + 1), { ...p, id: uid() }, ...note.pages.slice(i + 1)]); setIndex(i + 1); }}>⧉</button>
-            <button type="button" aria-label="Delete page" disabled={note.pages.length === 1} onClick={() => { if (confirm(`Delete page ${i + 1}?`)) { setPages(note.pages.filter(x => x.id !== p.id)); setIndex(Math.max(0, i - 1)); } }}>🗑</button>
+            <button type="button" aria-label="Move up" disabled={!i} onClick={() => shift(i, -1)}><Icon name="up" /></button>
+            <button type="button" aria-label="Move down" disabled={i === note.pages.length - 1} onClick={() => shift(i, 1)}><Icon name="down" /></button>
+            <button type="button" aria-label="Duplicate page" onClick={() => { setPages([...note.pages.slice(0, i + 1), { ...p, id: uid() }, ...note.pages.slice(i + 1)]); setIndex(i + 1); }}><Icon name="copy" /></button>
+            <button type="button" aria-label="Delete page" disabled={note.pages.length === 1} onClick={() => { if (confirm(`Delete page ${i + 1}?`)) { setPages(note.pages.filter(x => x.id !== p.id)); setIndex(Math.max(0, i - 1)); } }}><Icon name="trash" /></button>
           </div>
         </div>)}
         <button type="button" className="main" onClick={() => { setPages([...note.pages, newPage(page.bg ? 'blank' : page.paper)]); setIndex(note.pages.length); setPanel(null); }}>+ Add page</button>
       </nav>}
       {panel === 'tools' && <nav className="mw-panel right" aria-label="Tools">
         <h2>Paper</h2>
-        <select aria-label="Paper style" value={page.paper} disabled={!!page.bg} onChange={e => setPages(note.pages.map(p => (p.id === page.id ? { ...p, paper: e.target.value as Paper } : p)))}><option value="blank">Blank</option><option value="grid">Grid</option><option value="lined">Lined</option></select>
+        <div className="mw-seg" role="group" aria-label="Paper style">{papers.map(k => <button type="button" key={k} aria-pressed={page.paper === k} disabled={!!page.bg} onClick={() => setPages(note.pages.map(p => (p.id === page.id ? { ...p, paper: k } : p)))}>{k[0]!.toUpperCase() + k.slice(1)}</button>)}</div>
         <label><input type="checkbox" checked={finger} onChange={e => { setFinger(e.target.checked); remember('finger', e.target.checked ? '1' : '0'); }} /> Draw with finger</label>
         <h2>Files</h2>
         <label className="mw-file">Write on a PDF<input type="file" accept="application/pdf" disabled={!!busy} onChange={e => {
@@ -175,7 +182,7 @@ export default function MathSpace() {
         <button type="button" disabled={!!busy} onClick={() => run('Exporting', () => exportPng(page, `${note.name} page ${index + 1}`))}>Save page as PNG</button>
         <button type="button" disabled={!!busy} onClick={() => run('Exporting', () => exportPdf(note))}>Save all as PDF</button>
         <h2>Notes</h2>
-        <select aria-label="Open note" value={note.id} onChange={e => { const n = notes.find(x => x.id === e.target.value); if (n) void open(n); }}>{notes.map(n => <option key={n.id} value={n.id}>{n.name}</option>)}</select>
+        <div className="mw-list">{notes.map(n => <button type="button" key={n.id} aria-pressed={n.id === note.id} onClick={() => void open(n)}>{n.name}</button>)}</div>
         <button type="button" onClick={async () => { await flush(); const n = newNote(`Math notes ${notes.length + 1}`); setNotes([n, ...notes]); update(n); setIndex(0); setPanel(null); }}>New note</button>
         <button type="button" onClick={() => { const name = prompt('Note name', note.name)?.trim(); if (name) update({ ...note, name }); }}>Rename</button>
         <button type="button" onClick={removeNote}>Delete note</button>
