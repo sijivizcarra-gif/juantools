@@ -36,6 +36,5 @@ body:has(.modal) .ft{display:none}
 .shell{padding-bottom:72px}
 @media(min-width:900px){.ft{bottom:24px;right:24px}}
 .task-row{display:flex;align-items:center;gap:6px}.task-row .task{flex:1;min-width:0;overflow-wrap:anywhere}.task-row input[aria-label="Task name"]{flex:1;min-width:0}
-.sound-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;margin-top:10px}
 .days.overdue{color:#c62828}.days.soon{color:#b86e00}
 .ft-panel a{color:var(--brand);font-size:.85rem}

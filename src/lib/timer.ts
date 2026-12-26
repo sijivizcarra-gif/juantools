@@ -5,21 +5,25 @@ export const modes = [['Pomodoro', 25], ['Long', 15], ['Short', 5]] as const;
 export const tones = { bell: [880, 1320, 880], chime: [523, 659, 784, 1047], digital: [1000, 1000, 1000] } as const;
 export type Tone = keyof typeof tones;
 const KEY = 'juantools-timer', SOUND = 'juantools-sound';
-type State = { mode: number; left: number; end: number; on: boolean; tone: Tone; notice: string };
+type State = { mode: number; left: number; end: number; tone: Tone; notice: string };
 
 const read = (key: string) => { try { return JSON.parse(localStorage.getItem(key) ?? 'null'); } catch { return null; } };
 const write = (key: string, v: unknown) => { try { localStorage.setItem(key, JSON.stringify(v)); } catch { /* walang storage */ } };
 const loadTimer = () => {
   const t = read(KEY);
-  return t && modes[t.mode] && Number.isFinite(t.left) && Number.isFinite(t.end) ? { mode: t.mode as number, left: t.left as number, end: t.end as number } : { mode: 0, left: 25 * 60, end: 0 };
+  if (!(t && modes[t.mode] && Number.isFinite(t.left) && Number.isFinite(t.end))) return { mode: 0, left: 25 * 60, end: 0 };
+  const total = modes[t.mode as number][1] * 60;
+  // Ayusin ang lumang save na hindi tugma sa mode (hal. Short pero 15:00).
+  const stale = !t.end && (t.left > total || modes.some(([, m]) => m * 60 === t.left));
+  return { mode: t.mode as number, left: stale ? total : t.left as number, end: t.end as number };
 };
 const sound = read(SOUND);
-let state: State = { ...loadTimer(), on: sound?.on !== false, tone: sound?.tone in tones ? sound.tone : 'bell', notice: '' };
+let state: State = { ...loadTimer(), tone: sound?.tone in tones ? sound.tone : 'bell', notice: '' };
 const subs = new Set<() => void>();
 const set = (part: Partial<State>) => {
   state = { ...state, ...part };
   write(KEY, { mode: state.mode, left: state.left, end: state.end });
-  write(SOUND, { on: state.on, tone: state.tone });
+  write(SOUND, { tone: state.tone });
   subs.forEach(f => f());
 };
 
@@ -49,7 +53,7 @@ function tick() {
   if (read(KEY)?.end !== state.end) return set({ ...loadTimer() });
   const isBreak = state.mode !== 0;
   set({ left: 0, end: 0, notice: isBreak ? 'Break is over. Time to focus.' : 'Focus session done. Take a break.' });
-  if (state.on) play(state.tone, isBreak);
+  play(state.tone, isBreak);
   navigator.vibrate?.([200, 100, 200]);
 }
 setInterval(tick, 250);
@@ -63,8 +67,7 @@ export const timer = {
     set(state.end ? { end: 0 } : { end: Date.now() + (state.left || total) * 1000, left: state.left || total, notice: '' });
   },
   pick(mode: number) { set({ mode, end: 0, left: modes[mode][1] * 60, notice: '' }); },
-  sound(on: boolean) { if (on) unlock(); set({ on }); },
-  tone(tone: Tone) { set({ tone }); play(tone); },
+  tone(tone: Tone) { set({ tone }); },
   dismiss() { set({ notice: '' }); },
 };
 export const useTimer = () => useSyncExternalStore(f => { subs.add(f); return () => { subs.delete(f); }; }, () => state);

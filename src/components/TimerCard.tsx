@@ -1,8 +1,8 @@
 import Card from './Card';
-import { clock, modes, play, timer, tones, useTimer, type Tone } from '../lib/timer';
+import { clock, modes, timer, useTimer } from '../lib/timer';
 
 export default function TimerCard() {
-  const { mode, left, end, on, tone } = useTimer();
+  const { mode, left, end } = useTimer();
   const total = modes[mode][1] * 60;
   return (
     <Card title="Pomodoro Timer">
@@ -12,11 +12,6 @@ export default function TimerCard() {
       <div className="row center">
         <button type="button" className="main" onClick={timer.toggle}>{end ? 'Pause' : 'Start'}</button>
         <button type="button" onClick={() => timer.pick(mode)}>Reset</button>
-      </div>
-      <div className="sound-row">
-        <label><input type="checkbox" checked={on} onChange={e => timer.sound(e.target.checked)} /> Sound</label>
-        <select aria-label="Notification sound" value={tone} disabled={!on} onChange={e => timer.tone(e.target.value as Tone)}>{Object.keys(tones).map(k => <option key={k} value={k}>{k[0].toUpperCase() + k.slice(1)}</option>)}</select>
-        <button type="button" disabled={!on} onClick={() => play(tone)}>Test</button>
       </div>
     </Card>
   );
