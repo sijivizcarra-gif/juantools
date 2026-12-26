@@ -3,7 +3,7 @@ import Customize from './components/Customize';
 import IntroSplash from './components/IntroSplash';
 import FloatingTimer from './components/FloatingTimer';
 import Mascot from './components/Mascot';
-import { pages } from './nav';
+import { mathPage, pages } from './nav';
 
 const THEME_KEY = 'juantools-theme';
 const INTRO_KEY = 'juantools-intro-seen';
@@ -45,9 +45,9 @@ export default function App() {
     try { localStorage.setItem(THEME_KEY, dark ? 'dark' : 'light'); } catch { /* walang storage */ }
   }, [dark]);
 
-  const current = pages.find(p => '#' + p.key === hash) ?? pages[0];
+  const current = [...pages, mathPage].find(p => '#' + p.key === hash) ?? pages[0];
   useEffect(() => { document.documentElement.dataset.page = current.key; }, [current.key]);
-  const links = (small: boolean) => pages.map(p => (
+  const links = (small: boolean) => (small ? pages : [...pages, mathPage]).map(p => (
     <a key={p.key} href={'#' + p.key} aria-current={p === current ? 'page' : undefined}>
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true"><path d={p.icon} /></svg><span>{small ? p.short : p.label}</span>
     </a>

@@ -45,3 +45,4 @@ html body .today .more{display:block;width:100%;margin-bottom:8px;background:tra
 .fel-promo .fel-btn{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;white-space:nowrap;min-height:44px;padding:0 20px;border-radius:50px;background:var(--brand);color:var(--on);font-weight:800;box-shadow:0 6px 16px color-mix(in srgb,var(--brand) 28%,transparent)}
 @media(max-width:600px){.fel-promo{flex-wrap:wrap}.fel-promo .fel-btn{width:100%}}
 #deadlines>.card{height:100%}
+.t-math{background:var(--block-cream);grid-column:1/-1}

@@ -1,0 +1,57 @@
+export type Paper = 'blank' | 'grid' | 'lined';
+export type ShapeKind = 'line' | 'rect' | 'ellipse' | 'triangle';
+export type Item =
+  | { t: 'stroke'; hi: boolean; color: string; size: number; pts: number[] } // x, y, pressure
+  | { t: 'shape'; kind: ShapeKind; color: string; size: number; pts: number[] } // x1, y1, x2, y2
+  | { t: 'text'; color: string; size: number; pts: number[]; text: string }; // x, y
+export type Page = { id: string; w: number; h: number; paper: Paper; items: Item[]; bg?: string };
+export type Note = { id: string; name: string; pages: Page[]; updated: number };
+
+export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+export const newPage = (paper: Paper = 'grid', w = 800, h = 1130): Page => ({ id: uid(), w, h, paper, items: [] });
+export const newNote = (name: string): Note => ({ id: uid(), name, pages: [newPage()], updated: Date.now() });
+
+const step = (i: Item) => (i.t === 'stroke' ? 3 : 2);
+export function bounds(i: Item): [number, number, number, number] {
+  if (i.t === 'text') {
+    const lines = i.text.split('\n');
+    return [i.pts[0]!, i.pts[1]!, i.pts[0]! + Math.max(...lines.map(l => l.length)) * i.size * 0.56, i.pts[1]! + lines.length * i.size * 1.3];
+  }
+  const xs: number[] = [], ys: number[] = [];
+  for (let k = 0; k < i.pts.length; k += step(i)) { xs.push(i.pts[k]!); ys.push(i.pts[k + 1]!); }
+  return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+}
+export const move = (i: Item, dx: number, dy: number): Item =>
+  ({ ...i, pts: i.pts.map((v, k) => (k % step(i) === 0 ? v + dx : k % step(i) === 1 ? v + dy : v)) });
+
+/** Points along the drawn outline, used by the eraser and lasso. */
+export function outline(i: Item): [number, number][] {
+  if (i.t === 'stroke') return Array.from({ length: i.pts.length / 3 }, (_, k) => [i.pts[k * 3]!, i.pts[k * 3 + 1]!]);
+  const [x1, y1, x2, y2] = i.t === 'text' ? bounds(i) : (i.pts as [number, number, number, number]);
+  if (i.t === 'shape' && i.kind === 'line') return [[x1, y1], [x2, y2]];
+  if (i.t === 'shape' && i.kind === 'ellipse') return Array.from({ length: 33 }, (_, k) =>
+    [(x1 + x2) / 2 + Math.cos(k / 16 * Math.PI) * (x2 - x1) / 2, (y1 + y2) / 2 + Math.sin(k / 16 * Math.PI) * (y2 - y1) / 2]);
+  if (i.t === 'shape' && i.kind === 'triangle') return [[(x1 + x2) / 2, y1], [x2, y2], [x1, y2], [(x1 + x2) / 2, y1]];
+  return [[x1, y1], [x2, y1], [x2, y2], [x1, y2], [x1, y1]];
+}
+function segmentDistance(x: number, y: number, [ax, ay]: [number, number], [bx, by]: [number, number]): number {
+  const dx = bx - ax, dy = by - ay;
+  const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)));
+  return Math.hypot(x - ax - t * dx, y - ay - t * dy);
+}
+export function hits(i: Item, x: number, y: number, r: number): boolean {
+  if (i.t === 'text') { const [a, b, c, d] = bounds(i); return x >= a - r && x <= c + r && y >= b - r && y <= d + r; }
+  const p = outline(i);
+  return p.some((a, k) => segmentDistance(x, y, a, p[k + 1] ?? a) <= r + i.size / 2);
+}
+export function inside(x: number, y: number, poly: number[]): boolean {
+  let odd = false;
+  for (let i = 0, j = poly.length - 2; i < poly.length; j = i, i += 2) {
+    const [xi, yi, xj, yj] = [poly[i]!, poly[i + 1]!, poly[j]!, poly[j + 1]!];
+    if (yi > y !== yj > y && x < (xj - xi) * (y - yi) / (yj - yi) + xi) odd = !odd;
+  }
+  return odd;
+}
+/** An item is selected when more than half of its outline is inside the lasso. */
+export const lassoed = (items: Item[], poly: number[]): number[] =>
+  items.flatMap((item, k) => { const p = outline(item); return p.filter(([x, y]) => inside(x, y, poly)).length * 2 > p.length ? [k] : []; });

@@ -1,0 +1,71 @@
+import { drawPage } from './draw';
+import { newPage, uid, type Note, type Page } from './model';
+import { loadAsset, saveAsset } from './store';
+
+const images = new Map<string, Promise<HTMLImageElement | undefined>>();
+export function image(id: string) {
+  let found = images.get(id);
+  if (!found) {
+    found = loadAsset(id).then(blob => blob && new Promise<HTMLImageElement>((ok, no) => {
+      const img = new Image(), url = URL.createObjectURL(blob);
+      img.onload = () => { URL.revokeObjectURL(url); ok(img); };
+      img.onerror = no; img.src = url;
+    })).catch(() => { images.delete(id); return undefined; });
+    images.set(id, found);
+  }
+  return found;
+}
+const toBlob = (c: HTMLCanvasElement, type: string) =>
+  new Promise<Blob>((ok, no) => c.toBlob(b => (b ? ok(b) : no(new Error('Could not create the image.'))), type, 0.9));
+
+async function paint(page: Page) {
+  const canvas = document.createElement('canvas');
+  canvas.width = page.w * 2; canvas.height = page.h * 2;
+  const c = canvas.getContext('2d')!;
+  c.scale(2, 2);
+  const bg = page.bg ? await image(page.bg) : undefined;
+  if (page.bg && !bg) throw new Error('A PDF page background could not be loaded.');
+  drawPage(c, page, bg);
+  return canvas;
+}
+function download(blob: Blob, name: string) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name.replace(/[\\/:*?"<>|]/g, '-');
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+}
+export async function exportPng(page: Page, name: string) { download(await toBlob(await paint(page), 'image/png'), name + '.png'); }
+export async function exportPdf(note: Note) {
+  const { PDFDocument } = await import('pdf-lib');
+  const pdf = await PDFDocument.create();
+  for (const page of note.pages) {
+    const jpg = await pdf.embedJpg(await (await toBlob(await paint(page), 'image/jpeg')).arrayBuffer());
+    pdf.addPage([page.w * 0.75, page.h * 0.75]).drawImage(jpg, { x: 0, y: 0, width: page.w * 0.75, height: page.h * 0.75 });
+  }
+  download(new Blob([await pdf.save() as BlobPart], { type: 'application/pdf' }), note.name + '.pdf');
+}
+/** Turns a PDF into writable pages. */
+export async function importPdf(file: File, progress: (m: string) => void): Promise<Page[]> {
+  if (file.size > 20 * 1024 * 1024) throw new Error('The PDF must be 20 MB or smaller.');
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+  pdfjs.GlobalWorkerOptions.workerSrc = (await import('pdfjs-dist/legacy/build/pdf.worker.min.mjs?url')).default;
+  const task = pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) });
+  try {
+    const pdf = await task.promise;
+    if (pdf.numPages > 30) throw new Error('Maximum of 30 PDF pages.');
+    const pages: Page[] = [];
+    for (let n = 1; n <= pdf.numPages; n++) {
+      progress(`Adding page ${n} of ${pdf.numPages}`);
+      const p = await pdf.getPage(n), size = p.getViewport({ scale: 1 });
+      const viewport = p.getViewport({ scale: 1600 / size.width });
+      const canvas = document.createElement('canvas');
+      canvas.width = viewport.width; canvas.height = viewport.height;
+      await p.render({ canvas, viewport }).promise;
+      const id = uid();
+      await saveAsset(id, await toBlob(canvas, 'image/jpeg'));
+      pages.push({ ...newPage('blank', 800, Math.round(800 * size.height / size.width)), bg: id });
+    }
+    return pages;
+  } finally { await task.destroy(); }
+}

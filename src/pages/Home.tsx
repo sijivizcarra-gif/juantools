@@ -66,6 +66,7 @@ const tools = [
   ['focus', 'Focus', 'Start a timer'],
   ['pdf', 'PDF Tools', 'Scan and merge'],
   ['baon', 'Allowance', 'Add an expense'],
+  ['math', 'Math Workspace', 'Write and solve'],
   ['grades', 'GWA', 'Check your grades'],
 ];
 
