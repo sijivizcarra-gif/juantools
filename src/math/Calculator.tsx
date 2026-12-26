@@ -11,7 +11,7 @@ const load = (): { angle: Angle; history: Entry[] } => {
   } catch { /* start empty */ }
   return { angle: 'DEG', history: [] };
 };
-let place = { x: 8, y: 8 };
+let place = { x: 8, y: 9999 }; // starts at the bottom, clamped into view
 
 export default function Calculator({ onClose }: { onClose: () => void }) {
   const [saved, setSaved] = useState(load);

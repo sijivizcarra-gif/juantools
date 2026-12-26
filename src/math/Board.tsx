@@ -3,11 +3,13 @@ import { drawItem, drawPage } from './draw';
 import { image } from './files';
 import Icon from './icons';
 import { recognize, type Snap } from './shape';
-import { bounds, extent, hits, inside, lassoed, move, type Item, type Page, type ShapeKind } from './model';
+import { bounds, erase, extent, hits, inkHalf, inside, lassoed, move, type Item, type Page, type ShapeKind } from './model';
 
+export type Eraser = { area: boolean; size: number; hiOnly: boolean };
 export type Tool = 'pen' | 'hi' | 'eraser' | 'lasso' | 'text' | 'shape' | 'hand';
-type Props = { page: Page; tool: Tool; color: string; size: number; shape: ShapeKind; finger: boolean; onPen: () => void; onChange: (items: Item[], via?: Item[]) => void };
+type Props = { page: Page; tool: Tool; color: string; size: number; shape: ShapeKind; finger: boolean; eraser: Eraser; onStart: () => void; onPen: () => void; onChange: (items: Item[], via?: Item[]) => void };
 type Gesture = { id: number; kind: 'draw' | 'erase' | 'lasso' | 'move' | 'pan' | 'text'; x: number; y: number; sx: number; sy: number; item?: Item; poly?: number[]; items?: Item[]; dx: number; dy: number; snap?: Snap };
+const reach = (e: Eraser) => 5 + e.size * 3; // eraser radius on screen
 
 export default function Board(props: Props) {
   const { page } = props;
@@ -21,8 +23,23 @@ export default function Board(props: Props) {
   const latest = useRef({ props, selected });
   latest.current = { props, selected };
 
+  // The paper is the only thing there is: it cannot be zoomed or panned away.
+  const wholeScale = () => {
+    const el = box.current!, [x1, y1, x2, y2] = extent(latest.current.props.page);
+    return Math.min(el.clientWidth / (x2 - x1 + 24), el.clientHeight / (y2 - y1 + 24), 1);
+  };
+  const settle = () => {
+    const el = box.current!, v = view.current, [x1, y1, x2, y2] = extent(latest.current.props.page);
+    v.s = Math.max(wholeScale(), Math.min(6, v.s));
+    const axis = (pos: number, lo: number, hi: number, room: number, end: number) =>
+      ((hi - lo) * v.s + 24 <= room ? (room - (hi - lo) * v.s) / 2 - lo * v.s : Math.min(12 - lo * v.s, Math.max(room - end - hi * v.s, pos)));
+    v.x = axis(v.x, x1, x2, el.clientWidth, 12);
+    v.y = axis(v.y, y1, y2, el.clientHeight, 60);
+  };
   const paint = () => {
     frame.current = 0;
+    if (!box.current) return;
+    settle();
     const g = gesture.current, { s, x, y } = view.current, dpr = devicePixelRatio || 1;
     const { props: { page }, selected } = latest.current;
     for (const canvas of [base.current, top.current]) {
@@ -36,8 +53,13 @@ export default function Board(props: Props) {
     const items = g?.kind === 'erase' ? g.items! : g?.snap ? page.items.slice(0, page.items.length - g.snap.used)
       : page.items.map((i, k) => (moving && selected.includes(k) ? move(i, g.dx, g.dy) : i));
     if (label.current) label.current.textContent = `${Math.round(s * 100)}%`;
-    const w = base.current!.width / dpr, h = base.current!.height / dpr;
-    drawPage(under, { ...page, items }, bg.current, [-x / s, -y / s, (w - x) / s, (h - y) / s]);
+    const sheet = extent(page);
+    drawPage(under, { ...page, items }, bg.current, sheet);
+    under.strokeStyle = '#c4c3d2'; under.lineWidth = 1 / s; under.strokeRect(sheet[0], sheet[1], sheet[2] - sheet[0], sheet[3] - sheet[1]);
+    if (g?.kind === 'erase') {
+      over.strokeStyle = '#6353e5'; over.lineWidth = 1.5 / s; over.beginPath();
+      over.arc(g.x, g.y, reach(latest.current.props.eraser) / s, 0, Math.PI * 2); over.stroke();
+    }
     if (g?.snap) g.snap.items.forEach(i => drawItem(over, i));
     else if (g?.item) drawItem(over, g.item);
     over.strokeStyle = '#6353e5'; over.lineWidth = 1.5 / s; over.setLineDash([6 / s, 4 / s]);
@@ -90,9 +112,21 @@ export default function Board(props: Props) {
   };
   const world = (sx: number, sy: number): [number, number] => [(sx - view.current.x) / view.current.s, (sy - view.current.y) / view.current.s];
   const zoom = (factor: number, cx: number, cy: number) => {
-    const v = view.current, s = Math.max(0.05, Math.min(6, v.s * factor));
+    const v = view.current, s = Math.max(wholeScale(), Math.min(6, v.s * factor));
     view.current = { s, x: cx - (cx - v.x) * s / v.s, y: cy - (cy - v.y) * s / v.s };
-    redraw();
+    settle(); redraw();
+  };
+  // Keeps a point far enough inside the paper that the ink never spills over.
+  const clamp = (x: number, y: number, r: number): [number, number] => {
+    const [x1, y1, x2, y2] = extent(latest.current.props.page);
+    return [Math.max(x1 + r, Math.min(x2 - r, x)), Math.max(y1 + r, Math.min(y2 - r, y))];
+  };
+  /** Limits a move so the selected items stay on the paper. */
+  const slide = (keys: number[], dx: number, dy: number): [number, number] => {
+    const boxes = keys.map(k => { const i = page.items[k]!, r = i.t === 'text' ? 2 : inkHalf(i.size, i.t === 'stroke' && i.hi) + 0.01, [a, b, c, d] = bounds(i); return [a - r, b - r, c + r, d + r]; });
+    const [x1, y1, x2, y2] = extent(page);
+    return [Math.max(x1 - Math.min(...boxes.map(b => b[0]!)), Math.min(x2 - Math.max(...boxes.map(b => b[2]!)), dx)),
+      Math.max(y1 - Math.min(...boxes.map(b => b[1]!)), Math.min(y2 - Math.max(...boxes.map(b => b[3]!)), dy))];
   };
   const commitText = () => {
     if (!typing) return;
@@ -100,7 +134,11 @@ export default function Board(props: Props) {
     setTyping(null);
     if (old?.t === 'text') {
       if (value !== old.text) props.onChange(value ? page.items.map(i => (i === old ? { ...old, text: value } : i)) : page.items.filter(i => i !== old));
-    } else if (value) props.onChange([...page.items, { t: 'text', text: value, color: props.color, size: 14 + props.size * 2, pts: [typing.x, typing.y] }]);
+    } else if (value) {
+      const item: Item = { t: 'text', text: value, color: props.color, size: 14 + props.size * 2, pts: [typing.x, typing.y] };
+      const [a, b, c, d] = bounds(item), [, , x2, y2] = extent(page);
+      props.onChange([...page.items, move(item, Math.min(0, Math.max(-a, x2 - 2 - c)), Math.min(0, Math.max(-b, y2 - 2 - d)))]);
+    }
   };
 
   const down = (e: RPointer) => {
@@ -114,13 +152,16 @@ export default function Board(props: Props) {
       if (touches.current.size > 1) { gesture.current = null; redraw(); return; } // second finger: zoom instead
     }
     if (gesture.current) return;
+    props.onStart();
     e.currentTarget.setPointerCapture(e.pointerId);
     const g: Gesture = { id: e.pointerId, kind: 'pan', x, y, sx, sy, dx: 0, dy: 0 };
-    const panOnly = tool === 'hand' || e.button === 1 || (e.pointerType === 'touch' && !finger);
+    const [x1, y1, x2, y2] = extent(page), off = x < x1 || x > x2 || y < y1 || y > y2;
+    const panOnly = off || tool === 'hand' || e.button === 1 || (e.pointerType === 'touch' && !finger);
     if (!panOnly) {
-      if (tool === 'pen' || tool === 'hi') { g.kind = 'draw'; g.item = { t: 'stroke', hi: tool === 'hi', color, size, pts: [x, y, e.pressure || 0.5] }; }
-      else if (tool === 'shape') { g.kind = 'draw'; g.item = { t: 'shape', kind: shape, color, size, pts: [x, y, x, y] }; }
-      else if (tool === 'eraser') { g.kind = 'erase'; g.items = page.items.filter(i => !hits(i, x, y, 10 / view.current.s)); }
+      const [px, py] = clamp(x, y, inkHalf(size, tool === 'hi') + 0.01);
+      if (tool === 'pen' || tool === 'hi') { g.kind = 'draw'; g.item = { t: 'stroke', hi: tool === 'hi', color, size, pts: [px, py, e.pressure || 0.5] }; }
+      else if (tool === 'shape') { g.kind = 'draw'; g.x = px; g.y = py; g.item = { t: 'shape', kind: shape, color, size, pts: [px, py, px, py] }; }
+      else if (tool === 'eraser') { g.kind = 'erase'; g.items = erase(page.items, [x, y], [x, y], reach(props.eraser) / view.current.s, props.eraser.area, props.eraser.hiOnly); }
       else if (tool === 'text') g.kind = 'text';
       else {
         const box = selected.map(k => bounds(page.items[k]!)).find(([a, b, c, d]) => inside(x, y, [a - 12, b - 12, c + 12, b - 12, c + 12, d + 12, a - 12, d + 12]));
@@ -150,14 +191,17 @@ export default function Board(props: Props) {
     if (!g || g.id !== e.pointerId) return;
     const [x, y] = world(sx, sy);
     if (g.kind === 'pan') { view.current.x += sx - g.sx; view.current.y += sy - g.sy; g.sx = sx; g.sy = sy; }
-    else if (g.kind === 'move') { g.dx = x - g.x; g.dy = y - g.y; }
+    else if (g.kind === 'move') [g.dx, g.dy] = slide(selected, x - g.x, y - g.y);
     else if (g.kind === 'lasso') g.poly!.push(x, y);
-    else if (g.kind === 'erase') g.items = g.items!.filter(i => !hits(i, x, y, 10 / view.current.s));
-    else if (g.item?.t === 'shape') g.item.pts = [g.x, g.y, x, y];
+    else if (g.kind === 'erase') {
+      g.items = erase(g.items!, [g.x, g.y], [x, y], reach(props.eraser) / view.current.s, props.eraser.area, props.eraser.hiOnly);
+      g.x = x; g.y = y;
+    }
+    else if (g.item?.t === 'shape') g.item.pts = [g.x, g.y, ...clamp(x, y, inkHalf(g.item.size, false) + 0.01)];
     else if (g.item?.t === 'stroke') {
       // All in-between pen samples, so fast writing stays smooth.
       const all = e.nativeEvent.getCoalescedEvents?.() ?? [];
-      for (const ev of all.length ? all : [e.nativeEvent]) g.item.pts.push(...world(...local(ev)), ev.pressure || 0.5);
+      for (const ev of all.length ? all : [e.nativeEvent]) g.item.pts.push(...clamp(...world(...local(ev)), inkHalf(g.item.size, g.item.hi) + 0.01), ev.pressure || 0.5);
       // Real movement (not hand shake) restarts the hold and drops the preview.
       if (!g.item.hi && Math.hypot(sx - g.sx, sy - g.sy) > 6) { g.sx = sx; g.sy = sy; g.snap = undefined; wait(); }
     }
@@ -174,7 +218,7 @@ export default function Board(props: Props) {
     if (!cancelled) {
       if (g.snap) props.onChange([...page.items.slice(0, page.items.length - g.snap.used), ...g.snap.items], [...page.items, g.item!]);
       else if (g.kind === 'draw' && !(g.item!.t === 'shape' && Math.hypot(g.item!.pts[2]! - g.x, g.item!.pts[3]! - g.y) < 4)) props.onChange([...page.items, g.item!]);
-      if (g.kind === 'erase' && g.items!.length !== page.items.length) props.onChange(g.items!);
+      if (g.kind === 'erase' && g.items !== page.items) props.onChange(g.items!);
       if (g.kind === 'lasso') setSelected(lassoed(page.items, g.poly!));
       if (g.kind === 'move' && (g.dx || g.dy)) props.onChange(page.items.map((i, k) => (selected.includes(k) ? move(i, g.dx, g.dy) : i)));
       if (g.kind === 'text') {
@@ -207,7 +251,7 @@ export default function Board(props: Props) {
       </div>}
       <div className="mw-float">
         {selected.length > 0 && <>
-          <button type="button" onClick={() => { props.onChange([...page.items, ...selected.map(k => move(page.items[k]!, 24, 24))]); setSelected([]); }}>Duplicate</button>
+          <button type="button" onClick={() => { props.onChange([...page.items, ...selected.map(k => { const [dx, dy] = slide(selected, 24, 24), [ux, uy] = slide(selected, -24, -24); return move(page.items[k]!, dx > 1 ? dx : ux, dy > 1 ? dy : uy); })]); setSelected([]); }}>Duplicate</button>
           <button type="button" onClick={() => { props.onChange(page.items.filter((_, k) => !selected.includes(k))); setSelected([]); }}>Delete</button>
         </>}
         <button type="button" ref={label} title="Reset zoom to 100%" onClick={() => zoom(1 / view.current.s, box.current!.clientWidth / 2, box.current!.clientHeight / 2)} />

@@ -83,3 +83,42 @@ export const unused = (ids: Iterable<string>, notes: Note[]): string[] => {
   const used = new Set(notes.flatMap(n => n.pages.map(p => p.bg)));
   return [...ids].filter(id => !used.has(id));
 };
+
+/** Half of the widest the ink of an item can be. */
+export const inkHalf = (size: number, hi: boolean) => (hi ? size * 2.5 : size * 0.8);
+
+/** Eraser swept from a to b. Returns the same array when nothing was touched. */
+export function erase(items: Item[], a: [number, number], b: [number, number], r: number, area: boolean, hiOnly: boolean): Item[] {
+  const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / (r / 2 || 1)));
+  const path = Array.from({ length: n + 1 }, (_, k): [number, number] => [a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]);
+  let changed = false;
+  const out = items.flatMap((item): Item[] => {
+    const hi = item.t === 'stroke' && item.hi;
+    if (hiOnly && !hi) return [item];
+    const reach = hi ? r + item.size * 2 : r;
+    if (!path.some(([x, y]) => hits(item, x, y, reach))) return [item];
+    if (!area || item.t === 'text') { changed = true; return []; }
+    // Area eraser: cut the line where the eraser passed and keep the rest.
+    const line: [number, number, number][] = item.t === 'stroke'
+      ? Array.from({ length: item.pts.length / 3 }, (_, k) => [item.pts[k * 3]!, item.pts[k * 3 + 1]!, item.pts[k * 3 + 2]!])
+      : outline(item).map(([x, y]) => [x, y, 0.5]);
+    const step = Math.max(1, Math.min(3, r / 2));
+    const dense = line.flatMap((p, k) => {
+      const q = line[k + 1];
+      if (!q) return [p];
+      const m = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / step));
+      return Array.from({ length: m }, (_, i) => p.map((v, j) => v + (q[j]! - v) * i / m) as [number, number, number]);
+    });
+    const half = hi ? item.size * 2.5 : item.size / 2;
+    const runs: number[][] = [[]];
+    let cut = false;
+    for (const p of dense) {
+      if (segmentDistance(p[0], p[1], a, b) <= r + half) { cut = true; runs.push([]); }
+      else runs[runs.length - 1]!.push(...p);
+    }
+    if (!cut) return [item];
+    changed = true;
+    return runs.filter(pts => pts.length >= 6).map(pts => ({ t: 'stroke', hi, color: item.color, size: item.size, pts }));
+  });
+  return changed ? out : items;
+}

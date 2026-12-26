@@ -66,3 +66,15 @@ test('page extent and unused backgrounds', () => {
   const note = { id: 'n', name: 'n', updated: 0, pages: [{ ...page, bg: 'a' }] };
   assert.deepEqual(unused(['a', 'b'], [note]), ['b']);
 });
+
+test('eraser: stroke, area and highlighter only', async () => {
+  const { erase } = await import('../src/math/model.ts');
+  const pen = draw([[0, 100], [200, 100]], false), hi = { ...draw([[0, 100], [200, 100]], false), hi: true };
+  const items = [pen, hi];
+  assert.equal(erase(items, [500, 500], [500, 500], 10, true, false), items);
+  assert.equal(erase([pen], [100, 100], [100, 100], 10, false, false).length, 0);
+  const cut = erase([pen], [100, 60], [100, 140], 10, true, false);
+  assert.equal(cut.length, 2);
+  assert.ok(cut.every(s => s.pts.every((v, k) => k % 3 !== 0 || Math.abs(v - 100) > 10)));
+  assert.deepEqual(erase(items, [100, 100], [100, 100], 10, false, true), [pen]);
+});
