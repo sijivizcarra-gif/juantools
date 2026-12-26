@@ -22,7 +22,7 @@ export function split(doc: Doc, count: number) {
 
 const done = new Map<string, Item[]>(); // tapos na parts, para hindi ulit bayaran sa retry
 
-export async function generate(doc: Doc, count: number, language: string, progress: (m: string) => void, kind: 'choice' | 'identification' = 'choice') {
+export async function generate(doc: Doc, count: number, language: string, progress: (m: string) => void, kind: 'choice' | 'identification' | 'solve' | 'explain' = 'choice') {
   const all = split(doc, count), parts = all.length;
   const found = new Map<string, Item>();
   // Dagdag na rounds kapag kulang: may mga item na hindi pumapasa sa check.

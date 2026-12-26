@@ -51,3 +51,7 @@ legend{font-weight:700;margin-bottom:8px;padding:0}
 .lesson-head details button{position:absolute;right:0;top:100%;z-index:5;box-shadow:0 4px 14px #0004}
 .recall.lessons .lesson .pills{display:grid;grid-template-columns:1fr 1fr;margin:0}
 .recall .ident { width: 100%; box-sizing: border-box; padding: 12px; font-size: 1rem; margin-bottom: 8px; }
+.recall .opt small, .recall .steps { white-space: pre-line; }
+.recall .opt span { min-width: 0; overflow-wrap: anywhere; }
+.recall textarea.ident { font-family: inherit; resize: vertical; }
+.recall .modal .pills:has(button:nth-child(6)) { display: grid; grid-template-columns: 1fr 1fr; }

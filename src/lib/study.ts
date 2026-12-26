@@ -1,14 +1,14 @@
 export type Status = 'new' | 'learning' | 'known' | 'review';
-export type Card = { id: string; q: string; a: string; status: Status; due: number; streak: number; reviews: { at: number; rating: Rating }[]; wrong?: string[]; explanation?: string; page?: number; statement?: string; falseStatement?: string };
+export type Card = { id: string; q: string; a: string; status: Status; due: number; streak: number; reviews: { at: number; rating: Rating }[]; wrong?: string[]; explanation?: string; page?: number; statement?: string; falseStatement?: string; points?: string[] };
 export type Rating = 'Again' | 'Hard' | 'Good' | 'Easy';
 export type Attempt = { at: number; score: number; total: number; seconds: number; missed?: string[] };
-export type Deck = { cards: Card[]; attempts: Attempt[]; hash?: string; terms?: Card[] };
-export type Question = { id: string; q: string; a: string; choices: string[]; explanation?: string; page?: number };
+export type Deck = { cards: Card[]; attempts: Attempt[]; hash?: string; terms?: Card[]; solve?: Card[]; explain?: Card[] };
+export type Question = { id: string; q: string; a: string; choices: string[]; explanation?: string; page?: number; points?: string[] };
 
 // Palitan dito ang mga pagitan (araw). Sunod-sunod na tamang sagot = mas mahaba.
 export const INTERVALS = { Again: [0], Hard: [1], Good: [3, 7, 14], Easy: [7, 14] };
 
-export type QuizType = 'Multiple' | 'True/False' | 'Mixed' | 'Identification';
+export type QuizType = 'Multiple' | 'True/False' | 'Mixed' | 'Identification' | 'Solve' | 'Explain';
 export const newCard = (q: string, a: string): Card =>
   ({ id: Date.now().toString(36) + Math.random().toString(36).slice(2), q, a, status: 'new', due: 0, streak: 0, reviews: [] });
 
@@ -40,6 +40,7 @@ export function buildQuiz(cards: Card[], items: number, choices: number, type: Q
     }
     return out;
   }
+  if (type === 'Explain') return shuffle(cards).slice(0, items).map(c => ({ id: c.id, q: c.q, a: c.a, choices: [], page: c.page, points: c.points }));
   const answers = [...new Set(cards.map(c => c.a))];
   const usable = type === 'True/False' ? cards.filter(c => c.statement && c.falseStatement) : cards.filter(c => c.wrong?.length || answers.length > 1);
   return shuffle(usable).slice(0, items).map((c, i) => {
