@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import '../styles/recall.css';
+import M from '../components/MathText';
 import Mascot from '../components/Mascot';
 import { forgetDocument, listDocuments, processDocument, type Doc } from '../lib/documents';
 import { generate } from '../lib/generate';
-import { explainRules, solveRules, termRules, validate, validateExplain, validateSolve, validateTerms, type Item } from '../../api/generate';
+import { explainRules, fixTex, solveRules, termRules, validate, validateExplain, validateSolve, validateTerms, type Item } from '../../api/generate';
 import { buildQuiz, matches, newCard, rate, shuffle, type Card, type Deck, type Question, type QuizType } from '../lib/study';
 
 type Session = { lesson: string; questions: Question[]; picked: Record<string, string>; index: number; end: number; done?: boolean; per?: number; due?: number; late?: string; marks?: Record<string, boolean> };
@@ -136,7 +137,7 @@ export default function Recall() {
     if (pasted.trimStart().startsWith('Using ONLY the lesson') || pasted.trimStart().startsWith('[page '))
       return setError('That is the prompt, not the AI reply. Send the prompt to your AI chat app first, then paste its answer here.');
     let made: Item[] = [];
-    try { made = ({ cards: validate, terms: validateTerms, solve: validateSolve, explain: validateExplain })[slot](JSON.parse(pasted.slice(pasted.indexOf('{'), pasted.lastIndexOf('}') + 1)).items, new Set(ask!.doc.pages.map(p => p.n)), items); } catch { /* sira ang JSON */ }
+    try { made = ({ cards: validate, terms: validateTerms, solve: validateSolve, explain: validateExplain })[slot](JSON.parse(fixTex(pasted.slice(pasted.indexOf('{'), pasted.lastIndexOf('}') + 1))).items, new Set(ask!.doc.pages.map(p => p.n)), items); } catch { /* sira ang JSON */ }
     if (!made.length) return setError('Could not read the answer. Copy the whole AI reply and paste it again.');
     setError(''); start(toCards(made));
   };
@@ -176,8 +177,8 @@ export default function Recall() {
           <div style={{ textAlign: 'center' }}><Mascot size={120} mood={score(s) / s.questions.length >= 0.8 ? 'excited' : score(s) / s.questions.length >= 0.5 ? 'happy' : 'sad'} /></div>
           <h2>{score(s)}/{s.questions.length} ({Math.round(score(s) / s.questions.length * 100)}%)</h2>
           {s.questions.map((x, i) => (
-            <p key={x.id}><b>{i + 1}. {x.q}</b><br />{correct(x, s.picked[x.id], s.marks) ? '✅' : '❌'} {s.picked[x.id] || 'No answer'}
-              {!correct(x, s.picked[x.id], s.marks) && <><br />Correct answer: {x.a}</>}<br /><small className="steps">{x.explanation} (page {x.page})</small></p>
+            <p key={x.id}><b>{i + 1}. <M text={x.q} /></b><br />{correct(x, s.picked[x.id], s.marks) ? '✅' : '❌'} <M text={s.picked[x.id] || 'No answer'} />
+              {!correct(x, s.picked[x.id], s.marks) && <><br />Correct answer: <M text={x.a} /></>}<br /><small className="steps"><M text={x.explanation} /> (page {x.page})</small></p>
           ))}
           <button type="button" onClick={() => setS(null)}>Close</button>
         </section>
@@ -250,11 +251,11 @@ export default function Recall() {
             <small>{active.index + 1} of {active.questions.length}{active.end > 0 && ` · ${Math.max(0, Math.ceil((active.end - now) / 1000))}s`}
               {!!active.due && answered === undefined && <b style={active.due - now <= 5000 ? { color: '#e5484d' } : undefined}> · ⏱ {Math.max(0, Math.ceil((active.due - now) / 1000))}s</b>}</small>
             <div className="qbar"><i style={{ width: `${(active.index + 1) / active.questions.length * 100}%` }} /></div>
-            <p className="question">{q.q}</p>
+            <p className="question"><M text={q.q} /></p>
             {q.choices.map((c, i) => (
               <button type="button" key={c} disabled={answered !== undefined} className={'opt' + (answered === undefined ? '' : c === q.a ? ' right' : c === answered ? ' wrong' : ' dim')}
                 onClick={() => setS({ ...active, picked: { ...active.picked, [q.id]: c } })}>
-                <i>{'ABCD'[i]}</i><span>{c}{answered !== undefined && c === q.a && <small>{q.explanation}</small>}</span>
+                <i>{'ABCD'[i]}</i><span><M text={c} />{answered !== undefined && c === q.a && <small><M text={q.explanation} /></small>}</span>
               </button>
             ))}
             {active.late === q.id && <p role="alert">⏰ Time’s up!</p>}
@@ -265,9 +266,9 @@ export default function Recall() {
               </form>
             ) : (
               <div role="status">
-                {answered && <p><small>Your answer</small><br />{answered}</p>}
-                <p><small>Model answer</small><br />{q.a}</p>
-                <ul>{q.points.map(p => <li key={p}>{p}</li>)}</ul>
+                {answered && <p><small>Your answer</small><br /><M text={answered} /></p>}
+                <p><small>Model answer</small><br /><M text={q.a} /></p>
+                <ul>{q.points.map(p => <li key={p}><M text={p} /></li>)}</ul>
                 {active.marks?.[q.id] === undefined && active.late !== q.id && <div className="pills">
                   <button type="button" onClick={() => setS({ ...active, marks: { ...active.marks, [q.id]: false } })}>I missed it</button>
                   <button type="button" className="main" onClick={() => setS({ ...active, marks: { ...active.marks, [q.id]: true } })}>I got it</button>
@@ -284,7 +285,7 @@ export default function Recall() {
               </form>
             ) : (
               <div role="status">
-                <p>{correct(q, answered) ? '✅ Correct!' : '❌ Not quite.'} Answer: <b>{q.a}</b></p>
+                <p>{correct(q, answered) ? '✅ Correct!' : '❌ Not quite.'} Answer: <b><M text={q.a} /></b></p>
               </div>
             ))}
             {answered !== undefined && (!q.points || active.marks?.[q.id] !== undefined) && <button type="button" className="main" onClick={next}>Next</button>}
@@ -300,7 +301,7 @@ export default function Recall() {
               <>
                 <small>{flash.queue.length} left</small>
                 <button type="button" className={flash.back ? 'flash back' : 'flash'} onClick={() => setFlash({ ...flash, back: !flash.back })}>
-                  <b>{flash.back ? card.a : card.q}</b><small>{flash.back ? card.explanation : 'Tap to see the answer'}</small>
+                  <b><M text={flash.back ? card.a : card.q} /></b><small>{flash.back ? <M text={card.explanation} /> : 'Tap to see the answer'}</small>
                 </button>
                 {flash.back && <div className="pills"><button type="button" onClick={() => rateCard('Again')}>I don't know it yet</button><button type="button" className="main" onClick={() => rateCard('Good')}>I know it</button></div>}
               </>

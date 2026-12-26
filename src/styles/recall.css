@@ -55,3 +55,4 @@ legend{font-weight:700;margin-bottom:8px;padding:0}
 .recall .opt span { min-width: 0; overflow-wrap: anywhere; }
 .recall textarea.ident { font-family: inherit; resize: vertical; }
 .recall .modal .pills:has(button:nth-child(6)) { display: grid; grid-template-columns: 1fr 1fr; }
+.recall .math { display: inline-block; max-width: 100%; overflow-x: auto; overflow-y: hidden; vertical-align: middle; }
