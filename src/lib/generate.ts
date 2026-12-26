@@ -6,7 +6,7 @@ const SIZE = 12_000;
 export function split(doc: Doc, count: number) {
   const pages = doc.pages.filter(p => p.text);
   const total = pages.reduce((n, p) => n + p.text.length, 0);
-  const k = Math.max(1, Math.min(count, 5, pages.length, Math.ceil(total / SIZE)));
+  const k = Math.max(1, Math.min(count, 5, pages.length, Math.max(Math.ceil(total / SIZE), Math.ceil(count / 7))));
   const parts: { n: number; text: string }[][] = Array.from({ length: k }, () => []);
   let used = 0;
   for (const p of pages) {
