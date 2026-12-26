@@ -22,7 +22,7 @@ export function split(doc: Doc, count: number) {
 
 const done = new Map<string, Item[]>(); // tapos na parts, para hindi ulit bayaran sa retry
 
-export async function generate(doc: Doc, count: number, language: string, code: string, progress: (m: string) => void, kind: 'choice' | 'identification' = 'choice') {
+export async function generate(doc: Doc, count: number, language: string, progress: (m: string) => void, kind: 'choice' | 'identification' = 'choice') {
   const all = split(doc, count), parts = all.length;
   const found = new Map<string, Item>();
   // Dagdag na rounds kapag kulang: may mga item na hindi pumapasa sa check.
@@ -35,7 +35,7 @@ export async function generate(doc: Doc, count: number, language: string, code: 
       const key = [doc.hash, count, language, round, i, kind].join();
       const saved = done.get(key);
       if (saved) return saved;
-      const res = await fetch('/api/generate', { method: 'POST', headers: { 'content-type': 'application/json', 'x-app-code': code }, body: JSON.stringify({ pages, count: share, language, difficulty: 'Normal', kind, avoid: [...found.keys()] }) });
+      const res = await fetch('/api/generate', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pages, count: share, language, difficulty: 'Normal', kind, avoid: [...found.keys()] }) });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.items) throw new Error(data.error ?? 'Could not reach the AI server.');
       done.set(key, data.items);

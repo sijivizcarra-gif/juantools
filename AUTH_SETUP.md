@@ -123,3 +123,8 @@ Env: `DEVICE_SECRET` (32+ random characters). SQL: `002_auth_throttle.sql`.
 - `POST /api/auth/code` {action:"verify", type:"signup"|"device"|"recovery", email, code, password? (recovery)}
 - `POST /api/auth/code` {action:"resend", type, email}
 - `POST /api/auth/code` {action:"forgot", email}
+
+## 9. Sync at AI limit
+
+- `GET /api/sync` → {data, version}; `PUT /api/sync` {data: base64(gzip(JSON)), version} → {version}, o 409 kung luma, 401 kung kailangang mag-refresh.
+- AI limit kada araw (requests): 60 bawat account, 25 bawat IP ng guest, 500 sa buong app. Nasa `api/_lib/limit.ts`.

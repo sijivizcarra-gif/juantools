@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import '../styles/recall.css';
-import { Eye, EyeOff } from 'lucide-react';
 import Mascot from '../components/Mascot';
 import { forgetDocument, listDocuments, processDocument, type Doc } from '../lib/documents';
 import { generate } from '../lib/generate';
@@ -22,8 +21,6 @@ export default function Recall() {
   const [type, setType] = useState<QuizType>('Multiple');
   const [items, setItems] = useState(10);
   const [minutes, setMinutes] = useState(0);
-  const [code, setCode] = useState('');
-  const [showCode, setShowCode] = useState(false);
   const [find, setFind] = useState('');
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
@@ -111,7 +108,7 @@ export default function Recall() {
     setError(''); setBusy('Creating questions');
     try {
       const saved = identify ? readyTerms(ask.doc) : ready(ask.doc).filter(c => ask.mode === 'cards' || type !== 'True/False' || c.statement); // may sapat nang naka-save = walang bagong AI request
-      start(saved.length >= items ? saved : toCards(await generate(ask.doc, items, 'English', code.trim(), setBusy, identify ? 'identification' : 'choice')));
+      start(saved.length >= items ? saved : toCards(await generate(ask.doc, items, 'English', setBusy, identify ? 'identification' : 'choice')));
     } catch (e) { setError(e instanceof Error ? e.message : 'Something went wrong. Try again.'); }
     setBusy('');
   };
@@ -211,13 +208,6 @@ export default function Recall() {
                 {ask.mode === 'quiz'
                   ? <><h2>How long?</h2>{pick(minutes, setMinutes, [0, 5, 10, 15, 30], m => m ? `${m} min` : 'No timer')}</>
                   : <><h2>How many flashcards?</h2>{pick(items, setItems, [5, 10, 20])}</>}
-                {(code || error.includes('access code')) && <div className="pass">
-                  <input type={showCode ? 'text' : 'password'} placeholder="Access code" aria-label="Access code" autoComplete="off" autoCapitalize="none" spellCheck={false}
-                    value={code} onChange={e => setCode(e.target.value)} />
-                  <button type="button" aria-label={showCode ? 'Hide access code' : 'Show access code'} aria-pressed={showCode} onClick={() => setShowCode(!showCode)}>
-                    {showCode ? <EyeOff size={20} /> : <Eye size={20} />}
-                  </button>
-                </div>}
                 <p><small>The lesson text will be sent to an external AI.</small></p>
                 <button type="button" className="main" disabled={!!busy} onClick={go}>{busy || 'Start'}</button>
                 <button type="button" disabled={!!busy} onClick={() => { setManual(!manual); setError(''); }}>Not working? Copy-paste mode</button>

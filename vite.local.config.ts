@@ -19,8 +19,9 @@ export default mergeConfig(base, defineConfig({ plugins: [{ name: 'local-api', c
     let out = Response.json({ error: 'No AI key. Add it to .env.local.' }, { status: 503 });
     if (process.env.AI_KEY) {
       const { POST } = await server.ssrLoadModule('/api/generate.ts');
-      // Sa sarili mong phone lang ito, kaya hindi na kailangan ng access code.
-      out = await POST(new Request('http://local', { method: 'POST', headers: { 'x-app-code': process.env.APP_CODE! }, body }));
+      // Sa sarili mong phone lang ito, kaya walang daily limit.
+      process.env.LOCAL_DEV = '1';
+      out = await POST(new Request('http://local', { method: 'POST', body }));
     }
     res.statusCode = out.status;
     res.setHeader('content-type', 'application/json');
@@ -30,7 +31,7 @@ export default mergeConfig(base, defineConfig({ plugins: [{ name: 'local-api', c
   // Local adapter for the same api/auth/*.ts handlers used by Vercel.
   server.middlewares.use(async (req, res, next) => {
     const pathname = new URL(req.url ?? '/', 'http://localhost').pathname;
-    const match = pathname.match(/^\/api\/auth\/(signup|login|logout|me|refresh|code)\/?$/);
+    const match = pathname.match(/^\/api\/(auth\/(?:signup|login|logout|me|refresh|code)|sync)\/?$/);
     if (!match) return next();
 
     const method = (req.method ?? 'GET').toUpperCase();
@@ -46,7 +47,7 @@ export default mergeConfig(base, defineConfig({ plugins: [{ name: 'local-api', c
       req.setEncoding('utf8');
       for await (const chunk of req) {
         body += chunk;
-        if (new TextEncoder().encode(body).byteLength > 8192) {
+        if (new TextEncoder().encode(body).byteLength > (match[1] === 'sync' ? 101_000 : 8192)) {
           res.statusCode = 413;
           res.setHeader('content-type', 'application/json; charset=utf-8');
           res.end(JSON.stringify({ error: 'Request body is too large.' }));
@@ -56,7 +57,7 @@ export default mergeConfig(base, defineConfig({ plugins: [{ name: 'local-api', c
     }
 
     try {
-      const module = await server.ssrLoadModule(`/api/auth/${match[1]}.ts`);
+      const module = await server.ssrLoadModule(`/api/${match[1]}.ts`);
       const host = typeof req.headers.host === 'string' ? req.headers.host : 'localhost:5173';
       const request = new Request(`http://${host}${req.url ?? '/'}`, {
         method,
