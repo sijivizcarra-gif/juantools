@@ -6,7 +6,7 @@ import { generate } from '../lib/generate';
 import { termRules, validate, validateTerms, type Item } from '../../api/generate';
 import { buildQuiz, matches, newCard, rate, shuffle, type Card, type Deck, type Question, type QuizType } from '../lib/study';
 
-type Session = { lesson: string; questions: Question[]; picked: Record<string, string>; index: number; end: number; done?: boolean };
+type Session = { lesson: string; questions: Question[]; picked: Record<string, string>; index: number; end: number; done?: boolean; per?: number; due?: number; late?: string };
 type Ask = { doc: Doc; mode: 'quiz' | 'cards'; step: 'type' | 'time' };
 const load = <T,>(key: string, fallback: T): T => { try { return JSON.parse(localStorage.getItem(key) ?? 'null') ?? fallback; } catch { return fallback; } };
 const save = (key: string, v: unknown) => { try { localStorage.setItem(key, JSON.stringify(v)); } catch { /* walang storage */ } };
@@ -20,7 +20,8 @@ export default function Recall() {
   const [flash, setFlash] = useState<{ lesson: string; queue: string[]; back: boolean }>();
   const [type, setType] = useState<QuizType>('Multiple');
   const [items, setItems] = useState(10);
-  const [minutes, setMinutes] = useState(0);
+  const [minutes, setMinutes] = useState(() => load('juantools-quiz-time', { minutes: 0, per: 0 }).minutes);
+  const [per, setPer] = useState(() => load('juantools-quiz-time', { minutes: 0, per: 0 }).per);
   const [find, setFind] = useState('');
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
@@ -33,12 +34,13 @@ export default function Recall() {
   useEffect(() => { listDocuments().then(setDocs); }, []);
   useEffect(() => save('juantools-decks', decks), [decks]);
   useEffect(() => save('juantools-study', s), [s]);
+  useEffect(() => save('juantools-quiz-time', { minutes, per }), [minutes, per]);
   const active = s && !s.done ? s : null;
   useEffect(() => {
-    if (!active?.end) return;
+    if (!active?.end && !active?.due) return;
     const t = setInterval(() => setNow(Date.now()), 500);
     return () => clearInterval(t);
-  }, [active?.end]);
+  }, [active?.end, active?.due]);
 
   const correct = (q: Question, v?: string) => v !== undefined && (q.choices.length ? v === q.a : matches(v, q.a));
   const score = (x: Session) => x.questions.filter(q => correct(q, x.picked[q.id])).length;
@@ -54,18 +56,26 @@ export default function Recall() {
   const next = () => {
     if (!active) return;
     const left = active.questions.findIndex(q => !(q.id in active.picked));
-    if (left < 0) finish(); else setS({ ...active, index: left });
+    if (left < 0) return finish();
+    setNow(Date.now());
+    setS({ ...active, index: left, late: undefined, due: active.per ? Date.now() + active.per * 1000 : 0 });
   };
   const answered = active ? active.picked[active.questions[active.index].id] : undefined;
   useEffect(() => {
     setTyped('');
     // identification na mali: hintayin ang Next para mabasa ang tamang sagot
     const now = active?.questions[active.index];
-    if (answered === undefined || !now || (!now.choices.length && !correct(now, answered))) return;
+    if (answered === undefined || !now || (!now.choices.length && !correct(now, answered) && active?.late !== now.id)) return;
     const t = setTimeout(next, 3000);
     return () => clearTimeout(t);
   }, [answered, active?.index]);
-  useEffect(() => { if (active?.end && Date.now() >= active.end) finish(); }, [now]);
+  useEffect(() => {
+    if (!active) return;
+    if (active.end && Date.now() >= active.end) return finish();
+    const id = active.questions[active.index].id;
+    // ubos ang oras ng item: mali, ipakita ang sagot, tapos next
+    if (active.due && Date.now() >= active.due && !(id in active.picked)) setS({ ...active, late: id, picked: { ...active.picked, [id]: '' } });
+  }, [now]);
 
   // Huwag gamitin ang tanong ng ibang file na kapareho ang pangalan.
   const ready = (doc: Doc) => { const d = decks[title(doc)]; return d && (!d.hash || d.hash === doc.hash) ? d.cards.filter(c => c.wrong?.length) : []; };
@@ -99,7 +109,7 @@ export default function Recall() {
       const questions = buildQuiz(cards, items, 4, type);
       if (!questions.length) return setError('The AI did not return True or False statements. Try again.');
       setNow(Date.now());
-      setS({ lesson: name, questions, picked: {}, index: 0, end: minutes ? Date.now() + minutes * 60_000 : 0 });
+      setS({ lesson: name, questions, picked: {}, index: 0, end: !per && minutes ? Date.now() + minutes * 60_000 : 0, per, due: per ? Date.now() + per * 1000 : 0 });
     }
     setAsk(undefined); setManual(false); setPasted(''); setCopied('');
   };
@@ -206,7 +216,9 @@ export default function Recall() {
             ) : (
               <>
                 {ask.mode === 'quiz'
-                  ? <><h2>How long?</h2>{pick(minutes, setMinutes, [0, 5, 10, 15, 30], m => m ? `${m} min` : 'No timer')}</>
+                  ? <><h2>How long?</h2>{pick(per ? -1 : minutes, m => { setMinutes(m); setPer(0); }, [0, 5, 10, 15, 30], m => m ? `${m} min` : 'No timer')}
+                    <button type="button" className={per ? 'main' : ''} aria-pressed={per > 0} onClick={() => { if (!per) setPer(30); }}>Seconds per question</button>
+                    {per > 0 && pick(per, setPer, [10, 15, 30, 60], n => `${n} sec`)}</>
                   : <><h2>How many flashcards?</h2>{pick(items, setItems, [5, 10, 20])}</>}
                 <p><small>The lesson text will be sent to an external AI.</small></p>
                 <button type="button" className="main" disabled={!!busy} onClick={go}>{busy || 'Start'}</button>
@@ -230,15 +242,17 @@ export default function Recall() {
       {active && q && (
         <div className="modal" role="dialog" aria-modal="true">
           <section className="card">
-            <small>{active.index + 1} of {active.questions.length}{active.end > 0 && ` · ${Math.max(0, Math.ceil((active.end - now) / 1000))}s`}</small>
+            <small>{active.index + 1} of {active.questions.length}{active.end > 0 && ` · ${Math.max(0, Math.ceil((active.end - now) / 1000))}s`}
+              {!!active.due && answered === undefined && <b style={active.due - now <= 5000 ? { color: '#e5484d' } : undefined}> · ⏱ {Math.max(0, Math.ceil((active.due - now) / 1000))}s</b>}</small>
             <div className="qbar"><i style={{ width: `${(active.index + 1) / active.questions.length * 100}%` }} /></div>
             <p className="question">{q.q}</p>
             {q.choices.map((c, i) => (
-              <button type="button" key={c} disabled={!!answered} className={'opt' + (!answered ? '' : c === q.a ? ' right' : c === answered ? ' wrong' : ' dim')}
+              <button type="button" key={c} disabled={answered !== undefined} className={'opt' + (answered === undefined ? '' : c === q.a ? ' right' : c === answered ? ' wrong' : ' dim')}
                 onClick={() => setS({ ...active, picked: { ...active.picked, [q.id]: c } })}>
-                <i>{'ABCD'[i]}</i><span>{c}{answered && c === q.a && <small>{q.explanation}</small>}</span>
+                <i>{'ABCD'[i]}</i><span>{c}{answered !== undefined && c === q.a && <small>{q.explanation}</small>}</span>
               </button>
             ))}
+            {active.late === q.id && <p role="alert">⏰ Time’s up!</p>}
             {!q.choices.length && (answered === undefined ? (
               <form key={q.id} onSubmit={e => { e.preventDefault(); if (typed.trim()) setS({ ...active, picked: { ...active.picked, [q.id]: typed.trim() } }); }}>
                 <input className="ident" autoFocus aria-label="Your answer" placeholder="Type your answer" autoComplete="off" autoCorrect="off" spellCheck={false} value={typed} onChange={e => setTyped(e.target.value)} />
