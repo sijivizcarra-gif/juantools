@@ -113,3 +113,13 @@ The separate API TypeScript config exists because the existing root `tsconfig.js
 - No cross-device progress sync is implemented yet.
 - Profile data is limited to `display_name`; future app data should be added through separate user-owned tables with RLS.
 - Supabase and Vercel free-tier quotas and policies apply; free usage is not unlimited or guaranteed permanent.
+
+## 8. Email codes at device check (para sa gagawing UI)
+
+Env: `DEVICE_SECRET` (32+ random characters). SQL: `002_auth_throttle.sql`.
+
+- `POST /api/auth/signup` {email,password,displayName?} → `needsCode: "signup"`
+- `POST /api/auth/login` {email,password} → session, o `needsCode: "device"` / `"signup"` (kung signup, mag-resend)
+- `POST /api/auth/code` {action:"verify", type:"signup"|"device"|"recovery", email, code, password? (recovery)}
+- `POST /api/auth/code` {action:"resend", type, email}
+- `POST /api/auth/code` {action:"forgot", email}

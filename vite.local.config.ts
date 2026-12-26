@@ -9,6 +9,7 @@ export default mergeConfig(base, defineConfig({ plugins: [{ name: 'local-api', c
   process.env.APP_CODE ||= 'local';
   process.env.SUPABASE_URL ||= env.SUPABASE_URL;
   process.env.SUPABASE_ANON_KEY ||= env.SUPABASE_ANON_KEY;
+  process.env.DEVICE_SECRET ||= env.DEVICE_SECRET;
 
   server.middlewares.use('/api/generate', async (req, res, next) => {
     if (req.method !== 'POST') return next();
@@ -29,7 +30,7 @@ export default mergeConfig(base, defineConfig({ plugins: [{ name: 'local-api', c
   // Local adapter for the same api/auth/*.ts handlers used by Vercel.
   server.middlewares.use(async (req, res, next) => {
     const pathname = new URL(req.url ?? '/', 'http://localhost').pathname;
-    const match = pathname.match(/^\/api\/auth\/(signup|login|logout|me|refresh)\/?$/);
+    const match = pathname.match(/^\/api\/auth\/(signup|login|logout|me|refresh|code)\/?$/);
     if (!match) return next();
 
     const method = (req.method ?? 'GET').toUpperCase();
