@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import Card from './Card';
 
-const modes = [['Pomodoro', 25], ['Short', 5], ['Long', 15]] as const;
+const modes = [['Pomodoro', 25], ['Long', 15], ['Short', 5]] as const;
 
 const KEY = 'juantools-timer';
 // end = oras ng pagtapos habang tumatakbo, 0 kapag nakahinto
