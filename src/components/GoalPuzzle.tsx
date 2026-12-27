@@ -85,7 +85,7 @@ export default function GoalPuzzle() {
       <div className={`puzzle-board${complete ? ' complete' : ''}`}>
         <div className="puzzle-backdrop" aria-hidden="true">
           <Mascot size={complete ? 96 : 76} mood={complete ? 'excited' : 'happy'} />
-          {complete && <p className="puzzle-win-text">Puzzle complete! Proud of you! 🎉</p>}
+          {complete && <p className="puzzle-win-text">Puzzle complete! Proud of you!</p>}
         </div>
 
         {goals.length > 0 ? (

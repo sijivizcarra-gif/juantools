@@ -48,8 +48,20 @@ dialog.perm{width:min(92vw,400px);max-height:88vh;overflow:auto;margin:auto;padd
 dialog.perm[open]{display:flex;flex-direction:column;gap:12px}
 dialog.perm::backdrop{background:#0008}
 .perm-row{display:flex;gap:12px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:16px}
-.perm-row>span:nth-child(2){flex:1;display:flex;flex-direction:column}
+.perm-row>span{flex:1;display:flex;flex-direction:column}
 .perm-row small,.perm>small{color:var(--mute)}
 .perm-row input{width:24px;height:24px;min-height:0;flex:none}
 .perm-blocked{font-size:.9rem}
-.perm{margin:auto}.perm.install{text-align:center;justify-items:stretch}.perm.install img{justify-self:center;border-radius:20px}
+.perm{margin:auto}
+dialog.perm.install{width:calc(100% - 28px);max-width:400px;margin:auto auto calc(18px + env(safe-area-inset-bottom,0px));padding:18px;gap:16px;border-radius:28px;box-shadow:0 12px 40px #0004}
+.install-app{display:flex;gap:14px;align-items:center}
+.install-app img{border-radius:16px;flex:none}
+.install-app span{display:flex;flex-direction:column;gap:2px;min-width:0}
+html body .install h2{margin:0;font-size:1.2rem}
+.install-app small{color:var(--mute);font-size:.9rem}
+.install p{margin:0;font-size:.9rem;color:var(--mute)}
+.install-actions{display:flex;gap:10px}
+html body .install .install-actions button{flex:1;margin:0}
+html body .install .install-actions button:not(.main){background:var(--soft);border-color:transparent}
+dialog.perm:focus{outline:none}
+.perm-row input{accent-color:var(--brand)}

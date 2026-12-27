@@ -171,7 +171,7 @@ export default function CalendarCard({ deadlines }: { deadlines: Deadline[] }) {
             {selectedDeadlines.length > 0 && (
               <div className="cal-due-list">
                 {selectedDeadlines.map(d => (
-                  <span key={d.id} className="cal-due-pill">📌 {d.name}</span>
+                  <span key={d.id} className="cal-due-pill">{d.name}</span>
                 ))}
               </div>
             )}

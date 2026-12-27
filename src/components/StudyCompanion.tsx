@@ -21,23 +21,23 @@ const builtInPets: { kind: Exclude<PetKind, 'custom'>; label: string }[] = [
   { kind: 'star', label: 'Star' },
 ];
 
-const tagMeta: Record<EntryTag, { label: string; bg: string; emoji: string }> = {
-  note: { label: 'Note', bg: 'var(--block-mint)', emoji: '📝' },
-  realization: { label: 'Realization', bg: 'var(--block-cream)', emoji: '💡' },
-  vent: { label: 'Frustration', bg: 'var(--block-pink)', emoji: '🫂' },
+const tagMeta: Record<EntryTag, { label: string; bg: string }> = {
+  note: { label: 'Note', bg: 'var(--block-mint)' },
+  realization: { label: 'Realization', bg: 'var(--block-cream)' },
+  vent: { label: 'Frustration', bg: 'var(--block-pink)' },
 };
 
 const tagReplies: Record<EntryTag, string[]> = {
-  note: ['Noted! Future you will thank you 📝', 'Saved safely. Keep going!'],
-  realization: ['Whoa, great insight! 💡', 'Love that aha moment! ✨'],
-  vent: ['Deep breath — valid feelings. Nandito lang ako 🫂', 'Take a short break, kaya mo pa rin ’yan 💛'],
+  note: ['Noted! Future you will thank you', 'Saved safely. Keep going!'],
+  realization: ['Whoa, great insight!', 'Love that aha moment!'],
+  vent: ['Deep breath — valid feelings. Nandito lang ako', 'Take a short break, kaya mo pa rin ’yan'],
 };
 
 const petCheers = [
-  "Kaya mo 'yan! 💪",
+  "Kaya mo 'yan!",
   'I’m right here with you while you review!',
-  'Small progress is still progress ✨',
-  'Drink some water! 💧',
+  'Small progress is still progress',
+  'Drink some water!',
 ];
 
 const loadPet = (): PetProfile => {
@@ -201,7 +201,7 @@ export default function StudyCompanion() {
     try {
       const dataUrl = await resizeImageToDataUrl(file);
       setPet(prev => ({ ...prev, kind: 'custom', customImg: dataUrl }));
-      say('Yay! New look unlocked ✨');
+      say('Yay! New look unlocked');
     } catch {
       setUploadErr('Could not load that image. Please try a PNG or JPG.');
     }
@@ -327,7 +327,7 @@ export default function StudyCompanion() {
                 style={tag === t ? { background: tagMeta[t].bg, color: 'var(--ink)', borderColor: 'transparent' } : undefined}
                 onClick={() => setTag(t)}
               >
-                {tagMeta[t].emoji} {tagMeta[t].label}
+                {tagMeta[t].label}
               </button>
             ))}
           </div>
@@ -369,7 +369,7 @@ export default function StudyCompanion() {
             ) : (
               <article key={entry.id} className="journal-entry" style={{ background: tagMeta[entry.tag].bg }}>
                 <div className="journal-entry-head">
-                  <span className="journal-pill">{tagMeta[entry.tag].emoji} {tagMeta[entry.tag].label}</span>
+                  <span className="journal-pill">{tagMeta[entry.tag].label}</span>
                   <small>{entry.createdAt}</small>
                 </div>
                 <p>{entry.text}</p>

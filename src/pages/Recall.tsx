@@ -168,7 +168,7 @@ export default function Recall() {
                 <input type="file" accept=".pdf,.pptx" disabled={!!busy} onChange={e => { upload(e.target.files?.[0]); e.target.value = ''; }} />
       </label>
       </div>
-      {docs.length > 1 && <input type="search" aria-label="Search lesson" placeholder="🔍 Search lesson" value={find} onChange={e => setFind(e.target.value)} />}
+      {docs.length > 1 && <input type="search" aria-label="Search lesson" placeholder="Search lesson" value={find} onChange={e => setFind(e.target.value)} />}
       {!docs.length && <p className="muted">Upload a PDF or PPTX to start.</p>}
       {busy && !ask && <div className="spinner" role="status" aria-label="Loading" />}
       {error && !ask && <p role="alert">{error}</p>}
@@ -178,7 +178,7 @@ export default function Recall() {
           <div style={{ textAlign: 'center' }}><Mascot size={120} mood={score(s) / s.questions.length >= 0.8 ? 'excited' : score(s) / s.questions.length >= 0.5 ? 'happy' : 'sad'} /></div>
           <h2>{score(s)}/{s.questions.length} ({Math.round(score(s) / s.questions.length * 100)}%)</h2>
           {s.questions.map((x, i) => (
-            <p key={x.id}><b>{i + 1}. <M text={x.q} /></b><br />{correct(x, s.picked[x.id], s.marks) ? '✅' : '❌'} <M text={s.picked[x.id] || 'No answer'} />
+            <p key={x.id}><b>{i + 1}. <M text={x.q} /></b><br />{correct(x, s.picked[x.id], s.marks) ? 'Correct:' : 'Wrong:'} <M text={s.picked[x.id] || 'No answer'} />
               {!correct(x, s.picked[x.id], s.marks) && <><br />Correct answer: <M text={x.a} /></>}<br /><small className="steps"><M text={x.explanation} /> (page {x.page})</small></p>
           ))}
           <button type="button" onClick={() => setS(null)}>Close</button>
@@ -251,7 +251,7 @@ export default function Recall() {
         <div className="modal" role="dialog" aria-modal="true">
           <section className="card">
             <small>{active.index + 1} of {active.questions.length}{active.end > 0 && ` · ${Math.max(0, Math.ceil((active.end - now) / 1000))}s`}
-              {!!active.due && answered === undefined && <b style={active.due - now <= 5000 ? { color: '#e5484d' } : undefined}> · ⏱ {Math.max(0, Math.ceil((active.due - now) / 1000))}s</b>}</small>
+              {!!active.due && answered === undefined && <b style={active.due - now <= 5000 ? { color: '#e5484d' } : undefined}> · {Math.max(0, Math.ceil((active.due - now) / 1000))}s</b>}</small>
             <div className="qbar"><i style={{ width: `${(active.index + 1) / active.questions.length * 100}%` }} /></div>
             <p className="question"><M text={q.q} /></p>
             {q.choices.map((c, i) => (
@@ -260,7 +260,7 @@ export default function Recall() {
                 <i>{'ABCD'[i]}</i><span><M text={c} />{answered !== undefined && c === q.a && <small><M text={q.explanation} /></small>}</span>
               </button>
             ))}
-            {active.late === q.id && <p role="alert">⏰ Time’s up!</p>}
+            {active.late === q.id && <p role="alert">Time’s up!</p>}
             {q.points && (answered === undefined ? (
               <form key={q.id} onSubmit={e => { e.preventDefault(); setS({ ...active, picked: { ...active.picked, [q.id]: typed.trim() } }); }}>
                 <textarea className="ident" rows={4} aria-label="Your explanation" placeholder="Explain in your own words" value={typed} onChange={e => setTyped(e.target.value)} />
@@ -287,7 +287,7 @@ export default function Recall() {
               </form>
             ) : (
               <div role="status">
-                <p>{correct(q, answered) ? '✅ Correct!' : '❌ Not quite.'} Answer: <b><M text={q.a} /></b></p>
+                <p>{correct(q, answered) ? 'Correct!' : 'Not quite.'} Answer: <b><M text={q.a} /></b></p>
               </div>
             ))}
             {answered !== undefined && (!q.points || active.marks?.[q.id] !== undefined) && <button type="button" className="main" onClick={next}>Next</button>}

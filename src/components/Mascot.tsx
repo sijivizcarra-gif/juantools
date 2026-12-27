@@ -4,14 +4,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 export type Mood = 'happy' | 'excited' | 'thinking' | 'sleepy' | 'sad';
 
 const quotes = [
-  "Kaya mo 'yan! 💪",
+  "Kaya mo 'yan!",
   'One study block at a time!',
-  'Proud of you! Keep going ✨',
-  'Drink water & stretch a bit 💧',
+  'Proud of you! Keep going',
+  'Drink water & stretch a bit',
   'Tara, 25-min Focus tayo?',
   'Galingan sa next quiz!',
-  'Pahinga rin pag pagod na 💛',
-  'Wanna study Engineering? Try Fel Reviewers! ⚙️',
+  'Pahinga rin pag pagod na',
+  'Wanna study Engineering? Try Fel Reviewers!',
 ];
 
 // Isang beses lang ang intro bubble sa bawat bukas ng app.
@@ -86,7 +86,7 @@ export default function Mascot({ size, mood = 'happy', interactive = false, hell
     setActiveMood('excited');
 
     const msg = nextPets === 5
-      ? 'Huy nakikiliti ako! 😆'
+      ? 'Huy nakikiliti ako!'
       : nextPets > 5 && nextPets % 3 === 0
         ? `Pet streak ×${nextPets}! Unstoppable!`
         : quotes[(nextPets - 1) % quotes.length];
@@ -120,8 +120,8 @@ export default function Mascot({ size, mood = 'happy', interactive = false, hell
       </button>
       {hopKey > 0 && (
         <span key={`s-${hopKey}`} className="juan-sparks" aria-hidden="true">
-          <span>✨</span>
-          <span>💛</span>
+          <span>✦</span>
+          <span>✦</span>
           <span>✦</span>
         </span>
       )}

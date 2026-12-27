@@ -8,6 +8,7 @@ const installed = () => matchMedia('(display-mode: standalone)').matches || (nav
 export default function InstallDialog({ ready, onDone }: { ready: boolean; onDone: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [can, setCan] = useState(canInstall);
+  const [help, setHelp] = useState(false); // kapag walang direktang install ang browser
 
   useEffect(() => {
     const update = () => setCan(canInstall());
@@ -22,7 +23,7 @@ export default function InstallDialog({ ready, onDone }: { ready: boolean; onDon
     let seen = false;
     try { seen = !!sessionStorage.getItem(SEEN); } catch { /* walang storage */ }
     if (seen || installed()) onDone();
-    else if (!ref.current?.open) ref.current?.showModal();
+    else if (!ref.current?.open) { ref.current?.showModal(); ref.current?.focus(); } // walang focus ring sa button pagbukas
   }, [ready]);
 
   const closed = () => {
@@ -30,14 +31,16 @@ export default function InstallDialog({ ready, onDone }: { ready: boolean; onDon
     onDone();
   };
   return (
-    <dialog ref={ref} className="perm install" aria-labelledby="install-title" onClose={closed}>
-      <img src="/icon-192.png" alt="" width={84} height={84} />
-      <h2 id="install-title">Install JuanTools</h2>
-      <p>Open it from your home screen like a real app, full screen.</p>
-      {can
-        ? <button type="button" className="main" onClick={() => void install().then(() => ref.current?.close())}>📲 Install app</button>
-        : <p>Open your browser menu (<b>⋮</b> or Share), then tap <b>Add to Home screen</b> or <b>Install app</b>.</p>}
-      <button type="button" onClick={() => ref.current?.close()}>Not now</button>
+    <dialog ref={ref} tabIndex={-1} className="perm install" aria-labelledby="install-title" onClose={closed}>
+      <header className="install-app">
+        <img src="/icon-192.png" alt="" width={64} height={64} />
+        <span><h2 id="install-title">Install JuanTools</h2><small>Add to your home screen</small></span>
+      </header>
+      {help && <p role="status">Open your browser menu, then select <b>Add to Home screen</b> or <b>Install app</b>.</p>}
+      <div className="install-actions">
+        <button type="button" onClick={() => ref.current?.close()}>Not now</button>
+        <button type="button" className="main" onClick={() => (can ? void install().then(() => ref.current?.close()) : setHelp(true))}>Install</button>
+      </div>
     </dialog>
   );
 }

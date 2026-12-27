@@ -81,12 +81,12 @@ function Deadlines({ list, setList, ask }: { list: Deadline[]; setList: (l: Dead
         <div className="dl-actions">
           {isNotifySupported() && (
             <button type="button" className="dl-chip-btn" aria-pressed={notifyOn} onClick={toggleNotify}>
-              {notifyOn ? '🔔 Reminders on' : '🔕 Reminders'}
+              {notifyOn ? 'Reminders on' : 'Reminders'}
             </button>
           )}
           {list.length > 0 && (
             <button type="button" className="dl-chip-btn" onClick={() => downloadIcs(list)}>
-              📅 Export .ics
+              Export .ics
             </button>
           )}
           <button type="button" className="icon-btn" aria-label={open ? 'Close' : 'Add deadline'} aria-expanded={open} style={{ fontSize: 22, background: 'transparent', border: 0 }} onClick={() => (open ? reset() : setOpen(true))}>{open ? '✕' : '+'}</button>

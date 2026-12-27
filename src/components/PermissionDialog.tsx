@@ -47,9 +47,8 @@ export default function PermissionDialog({ ready }: { ready: boolean }) {
     done();
   };
 
-  const row = (key: keyof typeof want, icon: string, title: string, text: string, disabled = false) => (
+  const row = (key: keyof typeof want, title: string, text: string, disabled = false) => (
     <label className="perm-row">
-      <span aria-hidden="true">{icon}</span>
       <span><b>{title}</b><small>{text}</small></span>
       <input type="checkbox" checked={!disabled && want[key]} disabled={disabled} onChange={e => setWant({ ...want, [key]: e.target.checked })} />
     </label>
@@ -57,14 +56,13 @@ export default function PermissionDialog({ ready }: { ready: boolean }) {
 
   return (
     <dialog ref={ref} className="perm" aria-labelledby="perm-title" onCancel={done}>
-      <h2 id="perm-title">Set up JuanTools</h2>
-      <p>Choose what to turn on. You can change this later.</p>
-      {row('notify', '🔔', 'Notifications', perm === 'unsupported' ? 'Not supported in this browser.' : 'Deadline reminders when you open the app.', perm === 'unsupported' || perm === 'denied')}
-      {row('storage', '💾', 'Keep my data', 'Asks the browser not to auto-delete your lessons and notes.')}
+      <h2 id="perm-title">Notifications and storage</h2>
+      <p>You can change these later.</p>
+      {row('notify', 'Deadline reminders', perm === 'unsupported' ? 'Not supported in this browser.' : 'Get notified about deadlines when you open the app.', perm === 'unsupported' || perm === 'denied')}
+      {row('storage', 'Keep data on this device', 'Helps stop the browser from clearing your lessons and notes.')}
       {perm === 'denied' && <p role="alert" className="perm-blocked">Notifications are blocked. To turn them on: tap the icon beside the web address, open <b>Permissions</b> or <b>Site settings</b>, set Notifications to <b>Allow</b>, then reload.</p>}
-      <small>No camera, microphone or location needed. Files are only read when you choose them.</small>
-      <button type="button" className="main" disabled={busy} onClick={allow}>{busy ? 'Waiting…' : 'Allow'}</button>
-      <button type="button" onClick={deny}>Deny</button>
+      <button type="button" className="main" disabled={busy} onClick={allow}>{busy ? 'Please wait…' : 'Continue'}</button>
+      <button type="button" onClick={deny}>Not now</button>
     </dialog>
   );
 }
