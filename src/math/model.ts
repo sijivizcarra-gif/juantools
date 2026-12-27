@@ -126,3 +126,12 @@ export function erase(items: Item[], a: [number, number], b: [number, number], r
   });
   return changed ? out : items;
 }
+
+export const TEXT_MIN = 10, TEXT_MAX = 120;
+/** Makes an item bigger or smaller around the point (ox, oy). Problem cards keep their size. */
+export function scale(i: Item, f: number, ox: number, oy: number): Item {
+  if (i.t === 'problem') return i;
+  const step = i.t === 'stroke' ? 3 : 2;
+  const pts = i.pts.map((v, k) => (k % step === 0 ? ox + (v - ox) * f : k % step === 1 ? oy + (v - oy) * f : v));
+  return { ...i, pts, size: i.t === 'text' ? Math.max(TEXT_MIN, Math.min(TEXT_MAX, i.size * f)) : i.size * f };
+}

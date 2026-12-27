@@ -4,12 +4,12 @@ import { drawItem, drawPage } from './draw';
 import { image } from './files';
 import Icon from './icons';
 import { recognize, type Snap } from './shape';
-import { bounds, erase, extent, hits, inkHalf, inside, lassoed, move, type Item, type Page, type ShapeKind } from './model';
+import { bounds, erase, extent, hits, inkHalf, inside, lassoed, move, scale, TEXT_MAX, TEXT_MIN, type Item, type Page, type ShapeKind } from './model';
 
 export type Eraser = { area: boolean; size: number; hiOnly: boolean };
 export type Tool = 'pen' | 'hi' | 'eraser' | 'lasso' | 'text' | 'shape' | 'hand';
 type Props = { page: Page; tool: Tool; color: string; size: number; shape: ShapeKind; finger: boolean; eraser: Eraser; onStart: () => void; canRedo: boolean; onCard: (k: number) => void; onNotice: (text: string) => void; onPen: () => void; onChange: (items: Item[], via?: Item[]) => void };
-type Gesture = { id: number; kind: 'draw' | 'erase' | 'lasso' | 'move' | 'pan' | 'text' | 'card'; card?: { k: number; zone: 'head' | 'close' | 'button' }; x: number; y: number; sx: number; sy: number; item?: Item; poly?: number[]; items?: Item[]; dx: number; dy: number; snap?: Snap; at?: number; moved?: boolean; finger?: boolean; card_hit?: boolean };
+type Gesture = { id: number; kind: 'draw' | 'erase' | 'lasso' | 'move' | 'pan' | 'text' | 'card'; card?: { k: number; zone: 'head' | 'close' | 'button' }; x: number; y: number; sx: number; sy: number; item?: Item; poly?: number[]; items?: Item[]; dx: number; dy: number; snap?: Snap; at?: number; moved?: boolean; finger?: boolean; card_hit?: boolean; hit?: number };
 const reach = (e: Eraser) => 5 + e.size * 3; // eraser radius on screen
 
 export default function Board(props: Props) {
@@ -20,7 +20,24 @@ export default function Board(props: Props) {
   const bg = useRef<HTMLImageElement | undefined>(undefined);
   const hold = useRef(0), label = useRef<HTMLButtonElement>(null);
   const [selected, setSelected] = useState<number[]>([]);
-  const [typing, setTyping] = useState<{ x: number; y: number; value: string; index: number } | null>(null);
+  const [typing, setTyping] = useState<{ x: number; y: number; value: string; index: number; size: number } | null>(null);
+  // Two fingers on a text (Text tool) resize that text instead of zooming the page.
+  const pinch = useRef<{ k: number; f: number; span: number } | null>(null);
+  const typingRef = useRef(typing), input = useRef<HTMLTextAreaElement>(null);
+  typingRef.current = typing;
+  /** Keeps the text being typed exactly where it will appear on the paper. */
+  const place = () => {
+    const t = typingRef.current, el = input.current;
+    if (!t || !el) return;
+    const { props } = latest.current, old = props.page.items[t.index], { s, x, y } = view.current;
+    const size = t.size * s;
+    el.style.left = `${t.x * s + x}px`;
+    el.style.top = `${t.y * s + y - size * 0.15}px`;
+    el.style.fontSize = `${size}px`;
+    el.style.color = old?.t === 'text' ? old.color : props.color;
+    el.style.width = `${(Math.max(...t.value.split('\n').map(l => l.length)) + 2) * size * 0.62}px`;
+    el.style.height = `${t.value.split('\n').length * size * 1.3 + 2}px`;
+  };
   const latest = useRef({ props, selected });
   latest.current = { props, selected };
 
@@ -51,12 +68,15 @@ export default function Board(props: Props) {
     }
     const under = base.current!.getContext('2d')!, over = top.current!.getContext('2d')!;
     const moving = g?.kind === 'move';
-    const dragged = g?.kind === 'card' && g.card!.zone === 'head' ? g.card!.k : -1;
+    const dragged = g?.kind === 'card' && g.card!.zone === 'head' ? g.card!.k : g?.kind === 'text' && g.moved ? g.hit! : -1;
     const items = g?.kind === 'erase' ? g.items! : g?.snap ? page.items.slice(0, page.items.length - g.snap.used)
-      : page.items.map((i, k) => ((moving && selected.includes(k)) || k === dragged ? move(i, g!.dx, g!.dy) : i));
+      : page.items.map((i, k) => (k === pinch.current?.k ? scale(i, pinch.current.f, i.pts[0]!, i.pts[1]!)
+        : (moving && selected.includes(k)) || k === dragged ? move(i, g!.dx, g!.dy) : i));
     if (label.current) label.current.textContent = `${Math.round(s * 100)}%`;
     const sheet = extent(page);
-    drawPage(under, { ...page, items }, bg.current, sheet);
+    // The text being edited is shown by the input, not twice.
+    drawPage(under, { ...page, items: items.filter((_, k) => k !== typingRef.current?.index) }, bg.current, sheet);
+    place();
     under.strokeStyle = '#c4c3d2'; under.lineWidth = 1 / s; under.strokeRect(sheet[0], sheet[1], sheet[2] - sheet[0], sheet[3] - sheet[1]);
     if (g?.kind === 'erase') {
       over.strokeStyle = '#6353e5'; over.lineWidth = 1.5 / s; over.beginPath();
@@ -146,16 +166,30 @@ export default function Board(props: Props) {
       Math.max(y1 - Math.min(...boxes.map(b => b[1]!)), Math.min(y2 - Math.max(...boxes.map(b => b[3]!)), dy))];
   };
   const commitText = () => {
+    const typing = typingRef.current;
     if (!typing) return;
+    typingRef.current = null; // blur and tap can both ask to commit
     const value = typing.value.trimEnd(), old = page.items[typing.index];
     setTyping(null);
     if (old?.t === 'text') {
-      if (value !== old.text) props.onChange(value ? page.items.map(i => (i === old ? { ...old, text: value } : i)) : page.items.filter(i => i !== old));
-    } else if (value) {
-      const item: Item = { t: 'text', text: value, color: props.color, size: 14 + props.size * 2, pts: [typing.x, typing.y] };
-      const [a, b, c, d] = bounds(item), [, , x2, y2] = extent(page);
-      props.onChange([...page.items, move(item, Math.min(0, Math.max(-a, x2 - 2 - c)), Math.min(0, Math.max(-b, y2 - 2 - d)))]);
-    }
+      if (!value) props.onChange(page.items.filter(i => i !== old));
+      else if (value !== old.text || typing.size !== old.size) props.onChange(page.items.map(i => (i === old ? onPaper({ ...old, text: value, size: typing.size }) : i)));
+    } else if (value) props.onChange([...page.items, onPaper({ t: 'text', text: value, color: props.color, size: typing.size, pts: [typing.x, typing.y] })]);
+  };
+  const onPaper = (item: Item): Item => {
+    const [a, b, c, d] = bounds(item), [x1, y1, x2, y2] = extent(page);
+    return move(item, Math.max(x1 + 2 - a, Math.min(0, x2 - 2 - c)), Math.max(y1 + 2 - b, Math.min(0, y2 - 2 - d)));
+  };
+  /** A−/A+: the text being typed, or everything picked with the lasso (handwriting too). */
+  const resize = (f: number) => {
+    if (typing) { setTyping({ ...typing, size: Math.round(Math.max(TEXT_MIN, Math.min(TEXT_MAX, typing.size * f))) }); return; }
+    const boxes = selected.map(k => bounds(page.items[k]!)), ox = Math.min(...boxes.map(b => b[0])), oy = Math.min(...boxes.map(b => b[1]));
+    const next = page.items.map((i, k) => (selected.includes(k) ? scale(i, f, ox, oy) : i));
+    const grown = selected.map(k => bounds(next[k]!)), [x1, y1, x2, y2] = extent(page);
+    const left = Math.min(...grown.map(b => b[0])), top = Math.min(...grown.map(b => b[1])), right = Math.max(...grown.map(b => b[2])), bottom = Math.max(...grown.map(b => b[3]));
+    if (right - left > x2 - x1 - 16 || bottom - top > y2 - y1 - 16) { props.onNotice('It cannot be bigger than the paper.'); return; }
+    const dx = Math.max(x1 + 8 - left, Math.min(0, x2 - 8 - right)), dy = Math.max(y1 + 8 - top, Math.min(0, y2 - 8 - bottom));
+    props.onChange(next.map((i, k) => (selected.includes(k) ? move(i, dx, dy) : i)));
   };
 
   const down = (e: RPointer) => {
@@ -166,22 +200,30 @@ export default function Board(props: Props) {
     } else if (e.pointerType === 'touch') {
       if (penDown.current || Date.now() - penAt.current < 400) return; // palm rejection
       touches.current.set(e.pointerId, [sx, sy]);
-      if (touches.current.size > 1) { gesture.current = null; redraw(); return; } // second finger: zoom instead
+      if (touches.current.size > 1) { // second finger: zoom instead
+        gesture.current = null;
+        const [p, q] = [...touches.current.values()], [mx, my] = world((p![0] + q![0]) / 2, (p![1] + q![1]) / 2);
+        const k = tool === 'text' ? page.items.findIndex(i => i.t === 'text' && hits(i, mx, my, 24 / view.current.s)) : -1;
+        pinch.current = k < 0 ? null : { k, f: 1, span: Math.hypot(p![0] - q![0], p![1] - q![1]) || 1 };
+        redraw(); return;
+      }
     }
     if (gesture.current) return;
     props.onStart();
+    if (tool === 'text') e.preventDefault(); // keeps the focus on the text being typed
+    commitText();
     e.currentTarget.setPointerCapture(e.pointerId);
     const g: Gesture = { id: e.pointerId, kind: 'pan', x, y, sx, sy, dx: 0, dy: 0 };
     const card = tool === 'lasso' || tool === 'eraser' || e.button === 1 ? undefined : cardAt(x, y);
     if (card) { gesture.current = { ...g, kind: 'card', card }; redraw(); return; }
     const [x1, y1, x2, y2] = extent(page), off = x < x1 || x > x2 || y < y1 || y > y2;
-    const panOnly = off || tool === 'hand' || e.button === 1 || (e.pointerType === 'touch' && !finger);
+    const panOnly = off || tool === 'hand' || e.button === 1 || (e.pointerType === 'touch' && !finger && tool !== 'text');
     if (!panOnly) {
       const [px, py] = clamp(x, y, inkHalf(size, tool === 'hi') + 0.01);
       if (tool === 'pen' || tool === 'hi') { g.kind = 'draw'; g.item = { t: 'stroke', hi: tool === 'hi', color, size, pts: [px, py, e.pressure || 0.5] }; }
       else if (tool === 'shape') { g.kind = 'draw'; g.x = px; g.y = py; g.item = { t: 'shape', kind: shape, color, size, pts: [px, py, px, py] }; }
       else if (tool === 'eraser') { g.kind = 'erase'; g.items = erase(page.items, [x, y], [x, y], reach(props.eraser) / view.current.s, props.eraser.area, props.eraser.hiOnly); }
-      else if (tool === 'text') g.kind = 'text';
+      else if (tool === 'text') { g.kind = 'text'; g.hit = page.items.findIndex(i => i.t === 'text' && hits(i, x, y, 8 / view.current.s)); }
       else {
         const box = selected.map(k => bounds(page.items[k]!)).find(([a, b, c, d]) => inside(x, y, [a - 12, b - 12, c + 12, b - 12, c + 12, d + 12, a - 12, d + 12]));
         if (box) g.kind = 'move'; else { g.kind = 'lasso'; g.poly = [x, y]; setSelected([]); }
@@ -200,6 +242,12 @@ export default function Board(props: Props) {
       touches.current.set(e.pointerId, [sx, sy]);
       if (before.length > 1) {
         const after = [...touches.current.values()];
+        const p = pinch.current, item = p && page.items[p.k];
+        if (p && item?.t === 'text') {
+          const now = Math.hypot(after[0]![0] - after[1]![0], after[0]![1] - after[1]![1]);
+          p.f = Math.max(TEXT_MIN, Math.min(TEXT_MAX, item.size * now / p.span)) / item.size;
+          redraw(); return;
+        }
         const mid = (p: [number, number][]) => [(p[0]![0] + p[1]![0]) / 2, (p[0]![1] + p[1]![1]) / 2] as const;
         const span = (p: [number, number][]) => Math.hypot(p[0]![0] - p[1]![0], p[0]![1] - p[1]![1]) || 1;
         const a = mid(before), b = mid(after);
@@ -211,7 +259,8 @@ export default function Board(props: Props) {
     const g = gesture.current;
     if (!g || g.id !== e.pointerId) return;
     const [x, y] = world(sx, sy);
-    if (g.kind === 'draw' && Math.hypot(x - g.x, y - g.y) * view.current.s > 6) g.moved = true;
+    if ((g.kind === 'draw' || g.kind === 'text') && Math.hypot(x - g.x, y - g.y) * view.current.s > 6) g.moved = true;
+    if (g.kind === 'text' && g.hit! >= 0 && g.moved) [g.dx, g.dy] = slide([g.hit!], x - g.x, y - g.y);
     if (g.kind === 'erase' && page.items.some(i => i.t === 'problem' && hits(i, x, y, 1))) g.card_hit = true;
     if (g.kind === 'pan') { view.current.x += sx - g.sx; view.current.y += sy - g.sy; g.sx = sx; g.sy = sy; }
     else if (g.kind === 'move') [g.dx, g.dy] = slide(selected, x - g.x, y - g.y);
@@ -234,6 +283,12 @@ export default function Board(props: Props) {
   const up = (e: RPointer) => {
     if (e.pointerType === 'pen') { penDown.current = false; penAt.current = Date.now(); }
     touches.current.delete(e.pointerId);
+    const p = pinch.current;
+    if (p && touches.current.size < 2) {
+      pinch.current = null;
+      if (p.f !== 1) props.onChange(page.items.map((i, k) => (k === p.k ? onPaper(scale(i, p.f, i.pts[0]!, i.pts[1]!)) : i)));
+      redraw();
+    }
     const g = gesture.current;
     if (!g || g.id !== e.pointerId) return;
     gesture.current = null;
@@ -268,8 +323,15 @@ export default function Board(props: Props) {
         }
       }
       if (g.kind === 'text') {
-        const index = page.items.findIndex(i => i.t === 'text' && hits(i, g.x, g.y, 4)), old = page.items[index];
-        setTyping(old?.t === 'text' ? { x: old.pts[0]!, y: old.pts[1]!, value: old.text, index } : { x: g.x, y: g.y, value: '', index: -1 });
+        const index = g.hit!, old = page.items[index];
+        if (old?.t === 'text' && g.moved) props.onChange(page.items.map((i, k) => (k === index ? move(i, g.dx, g.dy) : i)));
+        else {
+          const at = old?.t === 'text' ? { x: old.pts[0]!, y: old.pts[1]!, value: old.text, index, size: old.size } : { x: g.x, y: g.y, value: '', index: -1, size: 22 + props.size * 4 };
+          // Keep the line above the phone keyboard.
+          const tall = box.current!.clientHeight, sy = at.y * view.current.s + view.current.y;
+          if (sy > tall * 0.4) view.current.y -= sy - tall * 0.3;
+          setTyping(at);
+        }
       }
     }
     redraw();
@@ -291,9 +353,13 @@ export default function Board(props: Props) {
     <div className="mw-board" ref={box}>
       <canvas ref={base} />
       <canvas ref={top} aria-label="Drawing paper" onPointerDown={down} onPointerMove={drag} onPointerUp={up} onPointerCancel={up} onContextMenu={e => e.preventDefault()} />
-      {typing && <div className="mw-typing">
-        <textarea autoFocus aria-label="Text on the page" rows={3} value={typing.value} onChange={e => setTyping({ ...typing, value: e.target.value })} />
-        <button type="button" onClick={commitText}>Done</button>
+      {typing && <textarea key={`${typing.x},${typing.y}`} ref={el => { input.current = el; place(); }} autoFocus className="mw-type" wrap="off" spellCheck={false} aria-label="Text on the page"
+        value={typing.value} onChange={e => setTyping({ ...typing, value: e.target.value })} onBlur={commitText}
+        onKeyDown={e => { if (e.key === 'Escape') e.currentTarget.blur(); }} />}
+      {(typing || selected.length > 0) && <div className="mw-textsize" role="group" aria-label={typing ? 'Text size' : 'Size of selection'} onPointerDown={e => e.preventDefault()}>
+        <button type="button" aria-label="Smaller" onClick={() => resize(1 / 1.2)}>A−</button>
+        <span>{typing ? Math.round(typing.size) : 'Size'}</span>
+        <button type="button" aria-label="Bigger" onClick={() => resize(1.2)}>A+</button>
       </div>}
       <div className="mw-float">
         {selected.length > 0 && <>

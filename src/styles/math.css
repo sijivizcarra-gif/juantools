@@ -9,8 +9,6 @@ html body .mw button[aria-pressed=true]{background:var(--brand);color:var(--on)}
 .mw main{flex:1;min-height:0;position:relative;margin:0;padding:0;max-width:none}
 .mw-board canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 .mw-float{position:absolute;right:30px;bottom:8px;display:flex;gap:6px}
-.mw-typing{position:absolute;left:12px;right:12px;top:8px;display:flex;gap:6px;background:var(--card);padding:8px;border-radius:12px;border:1px solid var(--line)}
-.mw-typing textarea{flex:1;margin:0;font:inherit;user-select:text;-webkit-user-select:text}
 .mw-error{display:flex;gap:8px;align-items:center;justify-content:space-between;background:var(--block-pink);padding:8px 12px;margin:0}
 .mw-shade{position:absolute;inset:0;background:rgba(0,0,0,.35);z-index:1}
 .mw-panel{position:absolute;top:0;bottom:0;width:min(230px,80vw);overflow-y:auto;z-index:2;background:var(--card);padding:calc(12px + env(safe-area-inset-top,0px)) 12px 24px;display:flex;flex-direction:column;gap:10px}
@@ -88,3 +86,6 @@ html body .mw .mw-calc-bar button{min-width:34px;min-height:30px;padding:0;borde
 .mw-calc p{margin:0;padding:12px}
 body{--keyboard-zindex:200}
 html.mw-open:has(.mw-calc) .ft{right:4px}
+html body .mw textarea.mw-type{position:absolute;margin:0;padding:0;min-height:0;max-width:none;border:0;border-radius:0;background:transparent;box-shadow:none;outline:1px dashed var(--brand);outline-offset:4px;font-family:Nunito,system-ui,sans-serif;font-weight:400;line-height:1.3;white-space:pre;overflow:hidden;resize:none;caret-color:var(--brand);user-select:text;-webkit-user-select:text}
+.mw-textsize{position:absolute;z-index:1;top:8px;left:0;right:0;margin:auto;width:max-content;display:flex;align-items:center;gap:8px;padding:4px 8px;background:var(--card);border:1px solid var(--line);border-radius:99px;box-shadow:0 4px 16px #0003}
+.mw-textsize span{min-width:32px;text-align:center;font-size:13px}
