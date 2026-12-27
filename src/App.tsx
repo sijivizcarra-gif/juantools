@@ -1,5 +1,5 @@
 import { Suspense, useCallback, useEffect, useState } from 'react';
-import Customize from './components/Customize';
+import AppMenu from './components/AppMenu';
 import IntroSplash from './components/IntroSplash';
 import FloatingTimer from './components/FloatingTimer';
 import Mascot from './components/Mascot';
@@ -90,7 +90,7 @@ export default function App() {
       {showIntro && <IntroSplash onDone={finishIntro} />}
       <aside>{brand}<nav className="menu" aria-label="Primary navigation">{allPages.map(p => renderLink(p, false))}</nav></aside>
       <div className="shell">
-        <header className="top">{brand}<div className="actions"><Customize /><button type="button" aria-pressed={dark} onClick={() => setDark(!dark)}>{dark ? 'Light mode' : 'Dark mode'}</button></div></header>
+        <header className="top">{brand}<div className="actions"><AppMenu dark={dark} onDark={() => setDark(!dark)} /></div></header>
         <main key={current.key} className="page-stage">
           <div className="heading wide">
             <div>
@@ -152,11 +152,6 @@ export default function App() {
                   <small>{p.sub}</small>
                 </a>
               ))}
-            </div>
-            <div className="more-foot">
-              <button type="button" aria-pressed={dark} onClick={() => setDark(!dark)}>
-                {dark ? 'Switch to Light mode' : 'Switch to Dark mode'}
-              </button>
             </div>
           </section>
         </div>
