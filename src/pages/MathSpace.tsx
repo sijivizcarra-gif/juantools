@@ -35,6 +35,15 @@ function Thumb({ page }: { page: Page }) {
   return <canvas ref={ref} width={Math.round((x2 - x1) * scale)} height={Math.round((y2 - y1) * scale)} />;
 }
 
+type Log = { undo: Item[][]; redo: Item[][] };
+// Kept while the app stays open: switching notes or leaving the workspace does not lose them.
+const logs = new Map<string, Log>();
+let trash: { noteId: string; page: Page; at: number }[] = [];
+const DOOMED = 'juantools-math-doomed';
+const doomedIds = (): string[] => { try { const v = JSON.parse(localStorage.getItem(DOOMED) ?? '[]'); return Array.isArray(v) ? v : []; } catch { return []; } };
+const saveDoomed = (ids: string[]) => { try { localStorage.setItem(DOOMED, JSON.stringify(ids)); } catch { /* cleaned up another time */ } };
+const doom = (id: string) => saveDoomed(Array.from(new Set([...doomedIds(), id])));
+
 export default function MathSpace() {
   const [notes, setNotes] = useState<Note[]>([]);
   const [note, setNote] = useState<Note>();
@@ -56,17 +65,22 @@ export default function MathSpace() {
     setEraser(next); remember('eraser-area', next.area ? '1' : '0'); remember('eraser-size', String(next.size));
   };
   const [calc, setCalc] = useState(false);
-  const foot = useRef<HTMLElement>(null), doomed = useRef(new Set<string>());
-  const history = useRef(new Map<string, { undo: Item[][]; redo: Item[][] }>());
+  const foot = useRef<HTMLElement>(null);
+  const [notice, setNotice] = useState('');
+  useEffect(() => { if (!notice) return; const t = setTimeout(() => setNotice(''), 3000); return () => clearTimeout(t); }, [notice]);
+  // After a restart nothing can be restored any more, so leftover backgrounds are removed.
+  useEffect(() => { void sweep(); }, []);
   const pending = useRef<Note | null>(null), timer = useRef(0), swipe = useRef(0);
 
-  // Run only after the change is saved, so a failed save never loses a background.
+  // Run only after a save. Backgrounds of pages that can still be restored are kept.
   const sweep = async () => {
-    if (!doomed.current.size) return;
+    const keep = new Set(trash.map(t => t.page.bg));
+    const ids = doomedIds().filter(id => !keep.has(id));
+    if (!ids.length) return;
     try {
       const all = await listNotes();
-      for (const id of unused(doomed.current, pending.current ? [...all, pending.current] : all)) { await deleteAsset(id); forgetImage(id); }
-      doomed.current.clear();
+      for (const id of unused(ids, pending.current ? [...all, pending.current] : all)) { await deleteAsset(id); forgetImage(id); }
+      saveDoomed(doomedIds().filter(id => !ids.includes(id)));
     } catch { /* tried again after the next save */ }
   };
   const flush = async () => {
@@ -86,7 +100,7 @@ export default function MathSpace() {
     pending.current = n; setStatus('Saving…');
     clearTimeout(timer.current); timer.current = window.setTimeout(flush, 500);
   };
-  const open = async (n: Note) => { await flush(); setNote(n); setIndex(0); setPanel(null); history.current.clear(); setStatus(''); };
+  const open = async (n: Note) => { await flush(); setNote(n); setIndex(0); setPanel(null); setStatus(''); };
 
   useEffect(() => {
     let live = true;
@@ -142,8 +156,8 @@ export default function MathSpace() {
           if (!only) pages.push(newPage(pages[0]!.bg ? 'blank' : pages[0]!.paper));
           k = pages.length - 1; mine.pages.push(pages[k]!.id); mine.slots = 0;
         }
-        const old = pages[k]!, log = history.current.get(old.id) ?? { undo: [], redo: [] };
-        history.current.set(old.id, log);
+        const old = pages[k]!, log = logs.get(old.id) ?? { undo: [], redo: [] };
+        logs.set(old.id, log);
         log.undo.push(old.items); log.redo = [];
         pages[k] = { ...old, items: [...old.items, { ...card, h: layout(card).h, pts: [24, 24 + mine.slots * 368] }] };
         mine.slots++;
@@ -163,11 +177,19 @@ export default function MathSpace() {
 
   if (!note) return <div className="spinner page" role="status" aria-label="Loading" />;
   const page = note.pages[Math.min(index, note.pages.length - 1)]!;
-  const log = history.current.get(page.id) ?? { undo: [], redo: [] };
-  history.current.set(page.id, log);
+  const log = logs.get(page.id) ?? { undo: [], redo: [] };
+  logs.set(page.id, log);
   const setPages = (pages: Page[]) => update({ ...note, pages });
   const setItems = (items: Item[]) => setPages(note.pages.map(p => (p.id === page.id ? { ...p, items } : p)));
   // `via` is the original stroke of an auto-shape: one Undo brings it back.
+  const deleted = [...trash].reverse().find(t => t.noteId === note.id);
+  const restore = () => {
+    if (!deleted) return;
+    trash = trash.filter(t => t !== deleted);
+    const at = Math.min(deleted.at, note.pages.length);
+    setPages([...note.pages.slice(0, at), deleted.page, ...note.pages.slice(at)]);
+    setIndex(at); void flush();
+  };
   const change = (items: Item[], via?: Item[]) => { log.undo.push(page.items); if (via) log.undo.push(via); log.undo.splice(0, log.undo.length - 100); log.redo = []; setItems(items); setTick(t => t + 1); };
   const undo = () => { const items = log.undo.pop(); if (items) { log.redo.push(page.items); setItems(items); } };
   const redo = () => { const items = log.redo.pop(); if (items) { log.undo.push(page.items); setItems(items); } };
@@ -186,7 +208,8 @@ export default function MathSpace() {
     clearTimeout(timer.current); pending.current = null;
     try {
       await deleteNote(note.id);
-      for (const p of note.pages) if (p.bg) doomed.current.add(p.bg);
+      for (const p of note.pages) { if (p.bg) doom(p.bg); logs.delete(p.id); }
+      trash = trash.filter(t => t.noteId !== note.id);
       await sweep();
     } catch { setError('Could not delete the note.'); return; }
     const rest = notes.filter(n => n.id !== note.id);
@@ -219,7 +242,8 @@ export default function MathSpace() {
         {!job.busy && <button type="button" onClick={dismiss}>OK</button>}
       </div>}
       <main>
-        <Board page={page} eraser={eraser} onStart={() => setEraserOpen(false)} tool={tool} color={color} size={size} shape={shape} finger={finger} onChange={change}
+        {notice && <div className="mw-notice" role="status">{notice}</div>}
+        <Board page={page} eraser={eraser} onStart={() => setEraserOpen(false)} canRedo={log.redo.length > 0} onNotice={setNotice} tool={tool} color={color} size={size} shape={shape} finger={finger} onChange={change}
           onPen={() => { if (pref('finger') === null) { setFinger(false); remember('finger', '0'); } }} />
         {edge('pages')}{edge('tools')}
         {tool === 'eraser' && eraserOpen && <section className="mw-eraser" aria-label="Eraser settings">
@@ -268,10 +292,11 @@ export default function MathSpace() {
             <button type="button" aria-label="Move up" disabled={!i} onClick={() => shift(i, -1)}><Icon name="up" /></button>
             <button type="button" aria-label="Move down" disabled={i === note.pages.length - 1} onClick={() => shift(i, 1)}><Icon name="down" /></button>
             <button type="button" aria-label="Duplicate page" onClick={() => { setPages([...note.pages.slice(0, i + 1), { ...p, id: uid() }, ...note.pages.slice(i + 1)]); setIndex(i + 1); }}><Icon name="copy" /></button>
-            <button type="button" aria-label="Delete page" disabled={note.pages.length === 1} onClick={() => { if (confirm(`Delete page ${i + 1}?`)) { if (p.bg) doomed.current.add(p.bg); setPages(note.pages.filter(x => x.id !== p.id)); setIndex(Math.max(0, i - 1)); void flush(); } }}><Icon name="trash" /></button>
+            <button type="button" aria-label="Delete page" disabled={note.pages.length === 1} onClick={() => { if (confirm(`Delete page ${i + 1}?`)) { if (p.bg) doom(p.bg); trash = [...trash, { noteId: note.id, page: p, at: i }].slice(-20); setPages(note.pages.filter(x => x.id !== p.id)); setIndex(Math.max(0, i - 1)); void flush(); } }}><Icon name="trash" /></button>
           </div>
         </div>)}
-        <button type="button" className="main" onClick={() => { setPages([...note.pages, newPage(page.bg ? 'blank' : page.paper)]); setIndex(note.pages.length); setPanel(null); }}>+ Add page</button>
+        {deleted && <button type="button" onClick={restore}>Restore deleted page</button>}
+          <button type="button" className="main" onClick={() => { setPages([...note.pages, newPage(page.bg ? 'blank' : page.paper)]); setIndex(note.pages.length); setPanel(null); }}>+ Add page</button>
       </nav>}
       {panel === 'tools' && <nav className="mw-panel right" aria-label="Tools">
         <h2>Paper</h2>
