@@ -146,20 +146,6 @@ export default function Home() {
   const mood = next && n < 0 ? 'sad' : next && n <= 1 ? 'thinking' : hour >= 22 || hour < 5 ? 'sleepy' : 'happy';
   return (
     <>
-      <section className="home-hero wide" aria-label="JuanTools study focus">
-        <span className="hero-eyebrow">Study workspace</span>
-        <div className="hero-line">
-          <span className="hero-lead">Your space to</span>
-          <GooeyText
-            texts={['Focus', 'Recall', 'Create', 'Achieve']}
-            morphTime={1.1}
-            cooldownTime={0.65}
-            className="hero-gooey"
-            textClassName="hero-gooey-text"
-          />
-        </div>
-      </section>
-
       <div className="home-top wide">
         <section className="today">
           <div className="who"><h2>Today</h2><Mascot size={82} mood={mood} interactive /></div>
@@ -191,6 +177,20 @@ export default function Home() {
         <CalendarCard deadlines={list} />
         <div id="deadlines"><Deadlines list={list} setList={setList} ask={ask} /></div>
       </div>
+
+      <section className="home-hero wide" aria-label="JuanTools study focus">
+        <span className="hero-eyebrow">Study workspace</span>
+        <div className="hero-line">
+          <span className="hero-lead">Your space to</span>
+          <GooeyText
+            texts={['Focus', 'Recall', 'Create', 'Achieve']}
+            morphTime={1.1}
+            cooldownTime={0.65}
+            className="hero-gooey"
+            textClassName="hero-gooey-text"
+          />
+        </div>
+      </section>
     </>
   );
 }

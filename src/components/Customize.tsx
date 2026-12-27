@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { useEffect, useState } from 'react';
 import { play, timer, tones, useTimer, type Tone } from '../lib/timer';
 
@@ -26,7 +27,7 @@ export default function Customize() {
   return (
     <>
       <button type="button" aria-expanded={!!draft} aria-controls="customize-panel" onClick={() => { setDraft(saved); setSound(tone); }}>Customize</button>
-      {draft && (
+      {draft && createPortal(
         <div id="customize-panel" className="custom" role="dialog" aria-modal="true" aria-label="Customize design">
           <section className="card">
             <h2>Color</h2>
@@ -46,7 +47,7 @@ export default function Customize() {
               <button type="button" onClick={() => { setDraft(base); setSound('bell'); }}>Reset</button>
             </div>
           </section>
-        </div>
+        </div>, document.body
       )}
     </>
   );
