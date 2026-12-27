@@ -7,10 +7,16 @@ const list = (key: string): Record<string, unknown>[] => {
   try { const v = JSON.parse(localStorage.getItem(key) ?? '[]'); return Array.isArray(v) ? v : []; } catch { return []; }
 };
 
-export function widgetLink(): string {
+export function widgetLink(pin?: 'tasks' | 'cal'): string {
   const goals = list('juantools-goals');
   const today = new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD
+  let notes: Record<string, string> = {};
+  try { notes = JSON.parse(localStorage.getItem('juantools-cal-notes') ?? '{}') ?? {}; } catch { /* walang notes */ }
+  const c = Object.fromEntries(Object.entries(notes).filter(([date]) => date >= today.slice(0, 8) + '01')
+    .sort(([a], [b]) => a.localeCompare(b)).filter(([date], i, all) => date >= today || i >= all.length - 20)
+    .slice(0, 20).map(([date, text]) => [date, String(text).slice(0, 60)]));
   const data = {
+    c,
     d: list('juantools-deadlines').filter(x => String(x.date) >= today).sort((a, b) => String(a.date).localeCompare(String(b.date)))
       .slice(0, 6).map(x => [String(x.name).slice(0, 60), x.date]),
     t: list('juantools-tasks').filter(x => !x.done).slice(0, 3).map(x => String(x.text).slice(0, 60)),
@@ -18,5 +24,5 @@ export function widgetLink(): string {
   };
   const bytes = new TextEncoder().encode(JSON.stringify(data));
   const code = btoa(Array.from(bytes, b => String.fromCharCode(b)).join('')).replace(/\+/g, '-').replace(/\//g, '_');
-  return `intent://update?d=${encodeURIComponent(code)}#Intent;scheme=juantools;package=${APP};S.browser_fallback_url=${encodeURIComponent(DOWNLOAD)};end`;
+  return `intent://update?d=${encodeURIComponent(code)}${pin ? `&pin=${pin}` : ''}#Intent;scheme=juantools;package=${APP};S.browser_fallback_url=${encodeURIComponent(DOWNLOAD)};end`;
 }

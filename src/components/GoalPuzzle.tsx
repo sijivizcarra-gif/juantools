@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import WidgetButton from './WidgetButton';
 import Card from './Card';
 import Mascot from './Mascot';
 
@@ -72,6 +73,7 @@ export default function GoalPuzzle() {
 
   return (
     <Card className="goal-card wide">
+      <WidgetButton />
       <div className="goal-head">
         <div>
           <h2>Achievement Goal Puzzle</h2>

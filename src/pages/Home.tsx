@@ -1,6 +1,7 @@
 import { useContext, useEffect, useState } from 'react';
 import { NameContext, greeting } from '../lib/greeting';
 import CalendarCard from '../components/CalendarCard';
+import WidgetButton from '../components/WidgetButton';
 import Card from '../components/Card';
 import Mascot from '../components/Mascot';
 import { GooeyText } from '../components/ui/gooey-text-morphing';
@@ -74,6 +75,7 @@ function Deadlines({ list, setList, ask }: { list: Deadline[]; setList: (l: Dead
 
   return (
     <Card>
+      <WidgetButton />
       <div className="dl-head">
         <h2>Deadlines</h2>
         <div className="dl-actions">
