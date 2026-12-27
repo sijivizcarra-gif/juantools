@@ -614,6 +614,32 @@ html body button.juan-btn:active{
   }
 }
 
+/* Study path nodes & floating START callout */
+@keyframes jt-callout-bob{
+  0%,100%{transform:translateY(0)}
+  50%{transform:translateY(-5px)}
+}
+.node-callout{
+  animation:jt-callout-bob 1.8s ease-in-out infinite;
+}
+.path-node{
+  transition:transform 200ms var(--jt-spring),box-shadow 180ms var(--jt-ease);
+}
+.path-node:hover{
+  transform:translateY(-3px) scale(1.04);
+}
+.path-node:active{
+  transform:translateY(4px) scale(0.98);
+  box-shadow:0 3px 0 color-mix(in srgb,var(--node-bg) 72%,#1e1b2e),0 5px 10px rgba(30,27,46,0.08);
+}
+.quest-row{
+  transition:transform 200ms var(--jt-spring),border-color 180ms ease;
+}
+.quest-row:hover{
+  transform:translateY(-2px);
+  border-color:color-mix(in srgb,var(--brand) 30%,var(--line));
+}
+
 /* Respect reduced motion preferences */
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{

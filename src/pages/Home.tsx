@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import CalendarCard from '../components/CalendarCard';
 import Card from '../components/Card';
 import Mascot from '../components/Mascot';
+import { DailyQuestsCard, StudyLeagueCard, StudyPath, StudyStatsBar, useStudyStats } from '../components/StudyPath';
 import { GooeyText } from '../components/ui/gooey-text-morphing';
 import { baon, peso } from '../data/baon';
 import {
@@ -116,20 +117,11 @@ function Deadlines({ list, setList, ask }: { list: Deadline[]; setList: (l: Dead
 }
 const dueText = (n: number) => (n < 0 ? 'overdue' : n === 0 ? 'due today' : n === 1 ? 'due tomorrow' : `due in ${n} days`);
 
-const tools = [
-  ['recall', 'Recall Studio', 'Turn your lessons into flashcards and quizzes.'],
-  ['focus', 'Focus', 'Start a timer'],
-  ['pdf', 'PDF Tools', 'Scan and merge'],
-  ['baon', 'Allowance', 'Add an expense'],
-  ['grades', 'GWA', 'Check your grades'],
-  ['math', 'Math Workspace', 'Write and solve'],
-  ['companion', 'Companion & Goals', 'Goal puzzle, notes & custom pet'],
-];
-
 export default function Home() {
   const [list, setList] = useState(load);
   const { left } = baon.totals();
   const [ask, setAsk] = useState(0);
+  const stats = useStudyStats();
   const toDeadlines = () => {
     document.getElementById('deadlines')?.scrollIntoView({ behavior: 'smooth' });
     if (!list.length) setAsk(n => n + 1);
@@ -159,30 +151,38 @@ export default function Home() {
           />
         </div>
       </section>
-      <section className="today wide">
-        <div className="who"><h2>Today</h2><Mascot size={88} mood={mood} interactive /></div>
-        {!list.length && <button type="button" className="more" onClick={toDeadlines}>No deadlines yet. Add one →</button>}
-        {sorted.slice(0, 3).map(x => {
-          const d = daysLeft(x.date);
-          return <p key={x.id}><span>{x.name}</span><b className={d < 0 ? 'late' : ''}>{dueText(d)}</b></p>;
-        })}
-        {list.length > 3 && <button type="button" className="more" onClick={toDeadlines}>+{list.length - 3} more deadline{list.length > 4 ? 's' : ''}</button>}
-        <p><span>Allowance left</span><b>{peso(left)}</b></p>
-        <a className="go" href="#recall">Study flashcards</a>
-      </section>
-      <nav className="tools wide" aria-label="Tools">
-        {tools.map(([key, name, text]) => <a key={key} className={'t-' + key} href={'#' + key}><h2>{name}</h2><span>{text}</span></a>)}
-      </nav>
-      <section className="fel-promo wide" aria-label="Fel Reviewers">
-        <Mascot size={58} mood="thinking" />
-        <div className="fel-copy">
-          <h2>Wanna study Engineering?</h2>
-          <p>Try out Fel Reviewers for quick engineering notes, formulas, and practice.</p>
+      <StudyStatsBar stats={stats} />
+      <div className="learn-layout wide">
+        <div className="learn-main">
+          <StudyPath mood={mood} />
+          <CalendarCard deadlines={list} />
         </div>
-        <a className="cta fel-btn" href="https://fel-reviewers.web.app/" target="_blank" rel="noopener noreferrer">Try Fel Reviewers ↗</a>
-      </section>
-      <div className="wide"><CalendarCard deadlines={list} /></div>
-      <div id="deadlines" className="wide"><Deadlines list={list} setList={setList} ask={ask} /></div>
+        <aside className="learn-rail" aria-label="Daily overview">
+          <section className="today">
+            <div className="who"><h2>Today</h2><Mascot size={70} mood={mood} interactive /></div>
+            {!list.length && <button type="button" className="more" onClick={toDeadlines}>No deadlines yet. Add one →</button>}
+            {sorted.slice(0, 3).map(x => {
+              const d = daysLeft(x.date);
+              return <p key={x.id}><span>{x.name}</span><b className={d < 0 ? 'late' : ''}>{dueText(d)}</b></p>;
+            })}
+            {list.length > 3 && <button type="button" className="more" onClick={toDeadlines}>+{list.length - 3} more deadline{list.length > 4 ? 's' : ''}</button>}
+            <p><span>Allowance left</span><b>{peso(left)}</b></p>
+            <a className="go" href="#recall">Study flashcards</a>
+          </section>
+          <DailyQuestsCard stats={stats} />
+          <section className="fel-promo" aria-label="Fel Reviewers">
+            <Mascot size={56} mood="thinking" />
+            <div className="fel-copy">
+              <span className="fel-badge">Engineering boost</span>
+              <h2>Wanna study Engineering?</h2>
+              <p>Try out Fel Reviewers for quick notes, formulas, and practice.</p>
+            </div>
+            <a className="cta fel-btn" href="https://fel-reviewers.web.app/" target="_blank" rel="noopener noreferrer">Try Fel Reviewers ↗</a>
+          </section>
+          <StudyLeagueCard stats={stats} />
+          <div id="deadlines"><Deadlines list={list} setList={setList} ask={ask} /></div>
+        </aside>
+      </div>
     </>
   );
 }

@@ -1,10 +1,12 @@
 .card{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:24px;display:flex;flex-direction:column;gap:14px;box-shadow:none}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .center{justify-content:center}
-button,.cta{min-height:44px;padding:0 20px;border-radius:50px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:700 14px Nunito,system-ui,sans-serif;cursor:pointer}
-button:hover,.cta:hover{background:var(--soft);border-color:color-mix(in srgb,var(--brand) 28%,var(--line))}
-button.main,.cta{background:var(--brand);color:var(--on);border-color:transparent;box-shadow:0 4px 14px color-mix(in srgb,var(--brand) 26%,transparent)}
+button,.cta{min-height:44px;padding:0 20px;border-radius:50px;border:1px solid var(--line);border-bottom-width:3px;background:var(--card);color:var(--ink);font:700 14px Nunito,system-ui,sans-serif;cursor:pointer}
+button:hover,.cta:hover{background:var(--soft);border-color:color-mix(in srgb,var(--brand) 32%,var(--line))}
+button:not(:disabled):not(.icon-btn):not(.juan-btn):not(.brand):not(.cal-cell):not(.tab-more):active{transform:translateY(2px);border-bottom-width:1px}
+button.main,.cta{background:var(--brand);color:var(--on);border-color:transparent;border-bottom-width:0;box-shadow:0 4px 0 color-mix(in srgb,var(--brand) 68%,#1e1b2e),0 6px 14px color-mix(in srgb,var(--brand) 22%,transparent)}
 button.main:hover,.cta:hover{filter:brightness(1.06);background:var(--brand);border-color:transparent}
+button.main:not(:disabled):active,.cta:active{transform:translateY(2px);box-shadow:0 2px 0 color-mix(in srgb,var(--brand) 68%,#1e1b2e)}
 button:disabled{opacity:.45;cursor:not-allowed}
 button.icon-btn{width:40px;height:40px;min-width:40px;min-height:40px;padding:0;border-radius:9999px;display:grid;place-items:center;background:var(--soft);border:1px solid var(--line-soft);color:var(--ink);flex:none}
 button.icon-btn:hover{background:var(--line)}
