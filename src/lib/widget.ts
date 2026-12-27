@@ -19,7 +19,7 @@ export function widgetLink(pin?: 'tasks' | 'cal'): string {
     c,
     d: list('juantools-deadlines').filter(x => String(x.date) >= today).sort((a, b) => String(a.date).localeCompare(String(b.date)))
       .slice(0, 6).map(x => [String(x.name).slice(0, 60), x.date]),
-    t: list('juantools-tasks').filter(x => !x.done).slice(0, 3).map(x => String(x.text).slice(0, 60)),
+    t: list('juantools-tasks').filter(x => !x.done).slice(0, 6).map(x => String(x.text).slice(0, 60)),
     g: [goals.filter(x => x.done).length, goals.length],
   };
   const bytes = new TextEncoder().encode(JSON.stringify(data));
