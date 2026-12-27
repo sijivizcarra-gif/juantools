@@ -25,10 +25,18 @@ const shouldShowIntro = (): boolean => {
   return true;
 };
 
+const moreTileColors: Record<string, string> = {
+  grades: 'var(--block-pink)',
+  baon: 'var(--block-cream)',
+  math: 'var(--block-lilac)',
+  companion: 'var(--block-mint)',
+};
+
 export default function App() {
   const [hash, setHash] = useState(location.hash);
   const [dark, setDark] = useState(loadTheme);
   const [showIntro, setShowIntro] = useState(shouldShowIntro);
+  const [moreOpen, setMoreOpen] = useState(false);
 
   const finishIntro = useCallback(() => {
     setShowIntro(false);
@@ -36,23 +44,35 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const onChange = () => setHash(location.hash);
+    const onChange = () => { setHash(location.hash); setMoreOpen(false); };
     addEventListener('hashchange', onChange);
     return () => removeEventListener('hashchange', onChange);
   }, []);
+  useEffect(() => {
+    if (!moreOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setMoreOpen(false); };
+    addEventListener('keydown', onKey);
+    return () => removeEventListener('keydown', onKey);
+  }, [moreOpen]);
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? 'dark' : '';
     try { localStorage.setItem(THEME_KEY, dark ? 'dark' : 'light'); } catch { /* walang storage */ }
   }, [dark]);
 
   const extraPages = [mathPage, companionPage];
-  const current = [...pages, ...extraPages].find(p => '#' + p.key === hash) ?? pages[0];
+  const allPages = [...pages, ...extraPages];
+  const dockPages = pages.slice(0, 4);
+  const morePages = [pages[4], pages[5], mathPage, companionPage];
+  const current = allPages.find(p => '#' + p.key === hash) ?? pages[0];
+  const isMoreActive = morePages.some(p => p.key === current.key);
   useEffect(() => { document.documentElement.dataset.page = current.key; }, [current.key]);
-  const links = (small: boolean) => (small ? pages : [...pages, ...extraPages]).map(p => (
+
+  const renderLink = (p: (typeof allPages)[number], small: boolean) => (
     <a key={p.key} href={'#' + p.key} aria-current={p === current ? 'page' : undefined}>
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true"><path d={p.icon} /></svg><span>{small ? p.short : p.label}</span>
     </a>
-  ));
+  );
+
   const brand = (
     <button
       type="button"
@@ -68,7 +88,7 @@ export default function App() {
   return (
     <>
       {showIntro && <IntroSplash onDone={finishIntro} />}
-      <aside>{brand}<nav className="menu">{links(false)}</nav></aside>
+      <aside>{brand}<nav className="menu" aria-label="Primary navigation">{allPages.map(p => renderLink(p, false))}</nav></aside>
       <div className="shell">
         <header className="top">{brand}<div className="actions"><Customize /><button type="button" aria-pressed={dark} onClick={() => setDark(!dark)}>{dark ? 'Light mode' : 'Dark mode'}</button></div></header>
         <main key={current.key} className="page-stage">
@@ -83,8 +103,65 @@ export default function App() {
           </Suspense>
         </main>
       </div>
-      <nav className="menu tabs">{links(true)}</nav>
-      <FloatingTimer hidden={current.key === 'focus' || showIntro} />
+      <nav className="menu tabs" aria-label="Mobile navigation">
+        {dockPages.map(p => renderLink(p, true))}
+        <button
+          type="button"
+          className="tab-more"
+          aria-expanded={moreOpen}
+          aria-controls="mobile-more-sheet"
+          data-active={isMoreActive || moreOpen || undefined}
+          onClick={() => setMoreOpen(!moreOpen)}
+        >
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <rect x="4" y="4" width="6" height="6" rx="1.5" />
+            <rect x="14" y="4" width="6" height="6" rx="1.5" />
+            <rect x="4" y="14" width="6" height="6" rx="1.5" />
+            <rect x="14" y="14" width="6" height="6" rx="1.5" />
+          </svg>
+          <span>More</span>
+        </button>
+      </nav>
+      {moreOpen && (
+        <div
+          id="mobile-more-sheet"
+          className="more-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="More tools"
+          onClick={e => { if (e.target === e.currentTarget) setMoreOpen(false); }}
+        >
+          <section className="more-sheet">
+            <div className="more-handle" aria-hidden="true" />
+            <div className="more-head">
+              <h2>More tools</h2>
+              <button type="button" className="icon-btn" aria-label="Close menu" onClick={() => setMoreOpen(false)}>✕</button>
+            </div>
+            <div className="more-grid">
+              {morePages.map(p => (
+                <a
+                  key={p.key}
+                  href={'#' + p.key}
+                  className="more-tile"
+                  style={{ background: moreTileColors[p.key] ?? 'var(--soft)' }}
+                  aria-current={p === current ? 'page' : undefined}
+                  onClick={() => setMoreOpen(false)}
+                >
+                  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true"><path d={p.icon} /></svg>
+                  <b>{p.label}</b>
+                  <small>{p.sub}</small>
+                </a>
+              ))}
+            </div>
+            <div className="more-foot">
+              <button type="button" aria-pressed={dark} onClick={() => setDark(!dark)}>
+                {dark ? 'Switch to Light mode' : 'Switch to Dark mode'}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
+      <FloatingTimer hidden={current.key === 'focus' || showIntro || moreOpen} />
     </>
   );
 }

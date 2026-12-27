@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import Mascot from './Mascot';
+import { GooeyText } from './ui/gooey-text-morphing';
 
 const pills = [
   { label: 'Recall', bg: 'var(--block-lilac)' },
@@ -78,6 +79,13 @@ export default function IntroSplash({ onDone }: { onDone: () => void }) {
         </div>
         <span className="intro-eyebrow">Tara, aral na!</span>
         <h1 className="intro-title">JuanTools</h1>
+        <GooeyText
+          texts={['Focus', 'Recall', 'Create', 'Achieve']}
+          morphTime={0.65}
+          cooldownTime={0.2}
+          className="intro-gooey"
+          textClassName="intro-gooey-text"
+        />
         <p className="intro-sub">Lahat ng kailangan mo sa pag-aaral.</p>
         <div className="intro-pills">
           {pills.map((p, i) => (

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import CalendarCard from '../components/CalendarCard';
 import Card from '../components/Card';
 import Mascot from '../components/Mascot';
+import { GooeyText } from '../components/ui/gooey-text-morphing';
 import { baon, peso } from '../data/baon';
 import {
   deadlineDaysLeft as daysLeft,
@@ -145,6 +146,19 @@ export default function Home() {
   const mood = next && n < 0 ? 'sad' : next && n <= 1 ? 'thinking' : hour >= 22 || hour < 5 ? 'sleepy' : 'happy';
   return (
     <>
+      <section className="home-hero wide" aria-label="JuanTools study focus">
+        <span className="hero-eyebrow">Study workspace</span>
+        <div className="hero-line">
+          <span className="hero-lead">Your space to</span>
+          <GooeyText
+            texts={['Focus', 'Recall', 'Create', 'Achieve']}
+            morphTime={1.1}
+            cooldownTime={0.65}
+            className="hero-gooey"
+            textClassName="hero-gooey-text"
+          />
+        </div>
+      </section>
       <section className="today wide">
         <div className="who"><h2>Today</h2><Mascot size={88} mood={mood} interactive /></div>
         {!list.length && <button type="button" className="more" onClick={toDeadlines}>No deadlines yet. Add one →</button>}

@@ -3,7 +3,7 @@
 @import '@fontsource/nunito/900.css';
 @import '@fontsource/bricolage-grotesque/800.css';
 
-/* Figma pastel-studio tokens: warm chrome + cohesive pastel highlights & color blocks */
+/* Arc DESIGN.md frosted chrome + pastel-studio palette */
 :root{
   --ink:#1e1b2e;
   --mute:#645f7a;
@@ -47,62 +47,106 @@
 
 *{box-sizing:border-box}
 #root{display:contents}
-body{margin:0;background:var(--bg);color:var(--ink);font:500 15px/1.45 Nunito,system-ui,sans-serif;display:flex;-webkit-font-smoothing:antialiased}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 15px/1.45 Nunito,system-ui,sans-serif;display:flex;overflow-x:clip;-webkit-font-smoothing:antialiased}
+button,a{touch-action:manipulation}
 h1,h2,p{margin:0}
-h1{font-family:'Bricolage Grotesque',Nunito,system-ui,sans-serif;font-size:28px;font-weight:800;line-height:1.15;letter-spacing:-0.025em}
-h2{font-family:'Bricolage Grotesque',Nunito,system-ui,sans-serif;font-size:18px;font-weight:800;line-height:1.25;letter-spacing:-0.015em}
+h1{font-family:'Bricolage Grotesque',Nunito,system-ui,sans-serif;font-size:28px;font-weight:800;line-height:1.12;letter-spacing:-0.04em}
+h2{font-family:'Bricolage Grotesque',Nunito,system-ui,sans-serif;font-size:18px;font-weight:800;line-height:1.25;letter-spacing:-0.02em}
 i{font-style:normal;font-size:20px}
-aside{width:260px;height:100vh;position:sticky;top:0;background:var(--card);border-right:1px solid var(--line);padding:24px 16px;display:flex;flex-direction:column;gap:24px}
+aside{width:260px;height:100vh;position:sticky;top:0;background:color-mix(in srgb,var(--card) 86%,transparent);backdrop-filter:blur(20px);border-right:1px solid var(--line);padding:24px 16px;display:flex;flex-direction:column;gap:24px}
 .brand{display:flex;align-items:center;gap:10px;font-family:'Bricolage Grotesque',Nunito,system-ui,sans-serif;font-size:20px;font-weight:800;letter-spacing:-0.02em}
-html body button.brand{border:0;background:transparent;padding:4px 6px;margin:-4px -6px;min-height:auto;color:var(--ink);border-radius:12px;font-family:'Bricolage Grotesque',Nunito,system-ui,sans-serif;font-size:18px;font-weight:800;letter-spacing:-0.02em}
+html body button.brand{border:0;background:transparent;padding:4px 6px;margin:-4px -6px;min-height:auto;color:var(--ink);border-radius:12px;font-family:'Bricolage Grotesque',Nunito,system-ui,sans-serif;font-size:18px;font-weight:800;letter-spacing:-0.02em;box-shadow:none}
 html body button.brand:hover{background:var(--soft);filter:none}
-.shell{flex:1;min-width:0}
+.shell{flex:1;min-width:0;overflow-x:clip}
 .top{display:flex;justify-content:flex-end;align-items:center;padding:16px 24px 0;max-width:1040px;margin:auto}
 .top .brand{display:none;margin-right:auto}
 main{max-width:1040px;margin:auto;padding:20px 24px 48px;display:grid;gap:20px;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));align-items:start}
 .wide{grid-column:1/-1}
 .heading p{color:var(--mute);margin-top:4px}
 .menu{display:flex;flex-direction:column;gap:4px}
-.menu a{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 14px;border-radius:50px;color:var(--mute);text-decoration:none;font-weight:700}
+.menu a{display:flex;align-items:center;gap:12px;min-height:46px;padding:0 14px;border-radius:50px;color:var(--mute);text-decoration:none;font-weight:700}
 .menu a:hover{color:var(--ink);background:var(--soft)}
 .menu a[aria-current]{background:color-mix(in srgb,var(--brand) 16%,var(--card));color:var(--brand);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--brand) 28%,transparent)}
 .tabs{display:none}
 @media(max-width:760px){
   aside{display:none}
+  .top{position:sticky;top:0;z-index:90;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-bottom:1px solid var(--line-soft);padding:10px 14px}
   .top .brand{display:flex}
-  .tabs{display:flex;flex-direction:row;position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));background:var(--card);border:1px solid var(--line);border-radius:24px;padding:6px;box-shadow:0 4px 16px rgba(0,0,0,0.08);z-index:100;overflow-x:auto;scrollbar-width:none}
-  .tabs a{flex:1 1 0;min-width:0;flex-direction:column;justify-content:center;gap:1px;padding:4px 0;font-size:11px;min-height:52px;border-radius:18px}
-  main{padding:16px 16px calc(100px + env(safe-area-inset-bottom));gap:16px}
+  .tabs{
+    display:grid;
+    grid-template-columns:repeat(5,minmax(0,1fr));
+    gap:4px;
+    position:fixed;
+    left:10px;
+    right:10px;
+    bottom:calc(10px + env(safe-area-inset-bottom));
+    background:color-mix(in srgb,var(--card) 86%,transparent);
+    backdrop-filter:blur(20px);
+    -webkit-backdrop-filter:blur(20px);
+    border:1px solid var(--line);
+    border-radius:999px;
+    padding:6px;
+    box-shadow:0 8px 28px rgba(30,27,46,0.12);
+    z-index:100;
+  }
+  .tabs a,
+  html body button.tab-more{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:2px;
+    min-width:0;
+    min-height:52px;
+    padding:4px 2px;
+    font-size:11px;
+    font-weight:700;
+    border-radius:999px;
+    border:0;
+    background:transparent;
+    color:var(--mute);
+    box-shadow:none;
+    line-height:1.1;
+  }
+  .tabs a[aria-current],
+  html body button.tab-more[data-active=true]{
+    background:color-mix(in srgb,var(--brand) 16%,var(--card));
+    color:var(--brand);
+    box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--brand) 28%,transparent);
+  }
+  main{padding:16px 14px calc(108px + env(safe-area-inset-bottom));gap:16px}
 }
 
-/* Figma editorial layer: hindi kasama ang PDF page */
+/* Arc editorial + pastel layer: hindi kasama ang PDF page */
 html:not([data-page=pdf]) body{font-size:14.5px}
-html body .heading h1{font-size:26px;font-weight:800;letter-spacing:-0.025em}
-html:not([data-page=pdf]) body h2{font-size:17px;font-weight:800;letter-spacing:-0.015em}
+html body .heading h1{font-size:26px;font-weight:800;letter-spacing:-0.035em}
+html:not([data-page=pdf]) body h2{font-size:17px;font-weight:800;letter-spacing:-0.02em}
 html body .brand{font-size:18px}
 html body .brand svg{width:32px;height:32px}
-html:not([data-page=pdf]) body .card{border-radius:24px;box-shadow:none;border:1px solid var(--line);padding:20px}
+html:not([data-page=pdf]) body .card{border-radius:28px;box-shadow:0 2px 10px rgba(30,27,46,0.03);border:1px solid var(--line);padding:20px}
 html:not([data-page=pdf]) body button,
 html:not([data-page=pdf]) body .cta,
 html:not([data-page=pdf]) body .chips a{border-radius:50px;font-weight:700}
-html:not([data-page=pdf]) body .chips a{min-height:44px;padding:0 16px}
+html:not([data-page=pdf]) body button:not(.icon-btn):not(.juan-btn):not(.brand):not(.cal-cell):not(.tab-more),
+html:not([data-page=pdf]) body .cta,
+html:not([data-page=pdf]) body .chips a{min-height:46px}
+html:not([data-page=pdf]) body .chips a{padding:0 16px}
 html:not([data-page=pdf]) body input,
-html:not([data-page=pdf]) body textarea{border:1px solid var(--line);border-radius:8px;background:var(--card)}
+html:not([data-page=pdf]) body textarea{border:1px solid var(--line);border-radius:12px;background:var(--card)}
 html:not([data-page=pdf]) body .task,
-html:not([data-page=pdf]) body .item{border-radius:8px;border:1px solid var(--line-soft);background:var(--soft)}
-html:not([data-page=pdf]) body .hero{background:var(--block-lilac);color:var(--ink);border-radius:24px;padding:24px}
+html:not([data-page=pdf]) body .item{border-radius:12px;border:1px solid var(--line-soft);background:var(--soft)}
+html:not([data-page=pdf]) body .hero{background:var(--block-lilac);color:var(--ink);border-radius:28px;padding:24px}
 html:not([data-page=pdf]) body .hero h2{font-size:20px}
 html:not([data-page=pdf]) body .big{font-family:'Bricolage Grotesque',Nunito,system-ui,sans-serif;font-size:44px;font-weight:800;letter-spacing:-0.03em}
 html:not([data-page=pdf]) body .ring>div{width:204px;height:204px;border-radius:50%;background:var(--card);display:grid;place-items:center}
 html:not([data-page=pdf]) body .ring>div b{width:auto;height:auto;background:none;font-family:'Bricolage Grotesque',Nunito,system-ui,sans-serif;font-size:46px;font-weight:800;letter-spacing:-0.03em;font-variant-numeric:tabular-nums}
 html:not([data-page=pdf]) body .ring{width:220px;height:220px;box-shadow:none}
-html:not([data-page=pdf]) body .recall .flash{background:var(--block-lilac);color:var(--ink);border-radius:24px}
+html:not([data-page=pdf]) body .recall .flash{background:var(--block-lilac);color:var(--ink);border-radius:28px}
 html:not([data-page=pdf]) body .recall .flash.back{background:var(--block-mint);border:1px solid var(--line)}
 html:not([data-page=pdf]) body .flash b{font-size:20px}
 html:not([data-page=pdf]) body .recall .deck,
-html:not([data-page=pdf]) body .switch,
-html:not([data-page=pdf]) body .upload{border-radius:50px}
-html:not([data-page=pdf]) body .upload{border-radius:16px;min-height:0;gap:4px;padding:18px;border:1px dashed var(--line)}
+html:not([data-page=pdf]) body .switch{border-radius:50px}
+html:not([data-page=pdf]) body .upload{border-radius:20px;min-height:0;gap:4px;padding:18px;border:1px dashed var(--line)}
 html:not([data-page=pdf]) body .pdf .tool{border-width:1px;border-radius:12px;padding:14px}
 
 :focus-visible{outline:2px solid var(--brand);outline-offset:2px}
