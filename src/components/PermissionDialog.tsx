@@ -13,7 +13,8 @@ export default function PermissionDialog({ ready }: { ready: boolean }) {
 
   const open = () => { setPerm(state()); if (!ref.current?.open) ref.current?.showModal(); };
   useEffect(() => {
-    if (!ready) return;
+    // Sa browser, lumalabas lang ito kapag pinindot ang Reminders. Kusa lang sa naka-install na app.
+    if (!ready || !matchMedia('(display-mode: standalone)').matches) return;
     try { if (!localStorage.getItem(SEEN)) open(); } catch { /* walang storage: huwag mangulit */ }
   }, [ready]);
   useEffect(() => {
