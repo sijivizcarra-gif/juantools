@@ -1,5 +1,6 @@
 import { createPortal } from 'react-dom';
 import { useEffect, useState } from 'react';
+import { DOWNLOAD, isAndroid, widgetLink } from '../lib/widget';
 import { play, timer, tones, useTimer, type Tone } from '../lib/timer';
 
 const colors = [['', 'Default'], ['#1d63b8', 'Blue'], ['#0f766e', 'Green'], ['#b0306a', 'Pink'], ['#a8431a', 'Orange']];
@@ -41,6 +42,11 @@ export default function Customize() {
                 <button type="button" className="main">Next</button>
               </div>
             </div>
+            {isAndroid() && <>
+              <h2>Home screen widget</h2>
+              <div className="row"><button type="button" onClick={() => { location.href = widgetLink(); }}>Update widget</button></div>
+              <p>Shows deadlines, tasks and goals. <a href={DOWNLOAD} target="_blank" rel="noreferrer">Get the widget app</a></p>
+            </>}
             <div className="row">
               <button type="button" className="main" onClick={apply}>Apply</button>
               <button type="button" onClick={() => setDraft(undefined)}>Cancel</button>
