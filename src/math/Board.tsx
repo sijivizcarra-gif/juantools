@@ -8,7 +8,7 @@ import { bounds, erase, extent, hits, inkHalf, inside, lassoed, move, type Item,
 
 export type Eraser = { area: boolean; size: number; hiOnly: boolean };
 export type Tool = 'pen' | 'hi' | 'eraser' | 'lasso' | 'text' | 'shape' | 'hand';
-type Props = { page: Page; tool: Tool; color: string; size: number; shape: ShapeKind; finger: boolean; eraser: Eraser; onStart: () => void; canRedo: boolean; onNotice: (text: string) => void; onPen: () => void; onChange: (items: Item[], via?: Item[]) => void };
+type Props = { page: Page; tool: Tool; color: string; size: number; shape: ShapeKind; finger: boolean; eraser: Eraser; onStart: () => void; canRedo: boolean; onCard: (k: number) => void; onNotice: (text: string) => void; onPen: () => void; onChange: (items: Item[], via?: Item[]) => void };
 type Gesture = { id: number; kind: 'draw' | 'erase' | 'lasso' | 'move' | 'pan' | 'text' | 'card'; card?: { k: number; zone: 'head' | 'close' | 'button' }; x: number; y: number; sx: number; sy: number; item?: Item; poly?: number[]; items?: Item[]; dx: number; dy: number; snap?: Snap; at?: number; moved?: boolean; finger?: boolean; card_hit?: boolean };
 const reach = (e: Eraser) => 5 + e.size * 3; // eraser radius on screen
 
@@ -98,8 +98,10 @@ export default function Board(props: Props) {
       const [a, b, c, d] = bounds(i);
       if (x < a || x > c || y < b || y > d) continue;
       const [top, bottom] = layout(i).button;
-      if (y < b + HEAD) return { k, zone: x > c - 80 ? 'close' : 'head' };
-      return y > b + top - 8 && y < b + bottom + 8 && x < a + 260 ? { k, zone: 'button' } : undefined;
+      if (y < b + HEAD && x > c - 80) return { k, zone: 'close' };
+      if (y > b + top - 8 && y < b + bottom + 8 && x < a + 260) return { k, zone: 'button' };
+      // The title bar always moves the card. With the Move tool, so does the rest of it.
+      return y < b + HEAD + 8 || props.tool === 'hand' ? { k, zone: 'head' } : undefined;
     }
   };
   useEffect(() => {
@@ -254,7 +256,10 @@ export default function Board(props: Props) {
         const { k, zone } = g.card!, item = page.items[k], [ex, ey] = local(e), still = Math.hypot(ex - g.sx, ey - g.sy) < 10;
         const set = (next: Item[]) => props.onChange(next);
         if (item?.t !== 'problem') { /* gone */ }
-        else if (zone === 'head') { if (g.dx || g.dy) set(page.items.map((i, j) => (j === k ? move(i, g.dx, g.dy) : i))); }
+        else if (zone === 'head') {
+          if (still) props.onCard(k); // a tap shows the card options
+          else if (g.dx || g.dy) set(page.items.map((i, j) => (j === k ? move(i, g.dx, g.dy) : i)));
+        }
         else if (still && zone === 'close') set(page.items.filter((_, j) => j !== k));
         else if (still) {
           const open = !item.open, h = layout({ ...item, open }).h, [, y1, , y2] = extent(page);

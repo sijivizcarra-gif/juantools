@@ -19,7 +19,7 @@ export const clearCards = () => cache.clear();
 
 function View({ p }: { p: Problem }) {
   return <div style={{ width: p.w, boxSizing: 'border-box', padding: '0 20px 16px', font: '400 22px/1.5 Nunito, system-ui, sans-serif', color: '#1e1b2e', overflowWrap: 'break-word', textAlign: 'left', letterSpacing: 'normal' }}>
-    <div style={{ height: HEAD, display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontWeight: 800, color: '#6353e5' }}><span>Problem {p.n}</span><span style={{ fontSize: 32 }}>×</span></div>
+    <div style={{ height: HEAD, display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontWeight: 800, color: '#6353e5' }}><span>≡ Problem {p.n}</span><span style={{ fontSize: 32 }}>×</span></div>
     <div><MathText text={p.q} /></div>
     <div data-button style={{ display: 'inline-block', marginTop: 12, padding: '6px 18px', border: '2px solid #6353e5', borderRadius: 99, color: '#6353e5', fontWeight: 700 }}>{p.open ? 'Hide answer' : 'Show answer'}</div>
     {p.open && <div style={{ marginTop: 12, whiteSpace: 'pre-line' }}><b>Answer: </b><MathText text={p.a} /><div style={{ marginTop: 8 }}><MathText text={p.steps} /></div></div>}

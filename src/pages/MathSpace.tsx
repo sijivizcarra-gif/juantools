@@ -129,6 +129,7 @@ export default function MathSpace() {
   }, [!note]);
 
   const [making, setMaking] = useState(false);
+  const [picked, setPicked] = useState<{ page: string; k: number } | null>(null);
   const { job } = useMaker();
   const placing = useRef(false);
   const latest = useRef({ note, notes });
@@ -141,7 +142,7 @@ export default function MathSpace() {
     try {
     await document.fonts.ready; // also leaves React's commit, where cards cannot be measured
     const fresh = mine.got.slice(mine.placed);
-    const cards: Problem[] = fresh.map(p => ({ t: 'problem', color: '#1e1b2e', size: 0, pts: [24, 24], w: 752, h: 0, open: false, ...p }));
+    const cards: Problem[] = fresh.map(p => ({ t: 'problem', color: '#1e1b2e', size: 0, pts: [24, 24], w: 600, h: 0, open: false, ...p }));
     cards.forEach(c => layout(c));
     await document.fonts.ready;
     clearCards();
@@ -182,6 +183,33 @@ export default function MathSpace() {
   const setPages = (pages: Page[]) => update({ ...note, pages });
   const setItems = (items: Item[]) => setPages(note.pages.map(p => (p.id === page.id ? { ...p, items } : p)));
   // `via` is the original stroke of an auto-shape: one Undo brings it back.
+  const chosen = picked?.page === page.id ? page.items[picked.k] : undefined;
+  const card = chosen?.t === 'problem' ? chosen : undefined;
+  const resize = () => {
+    if (!card || !picked) return;
+    const [x1, y1, x2, y2] = extent(page), w = card.w > 560 ? 520 : 752, h = layout({ ...card, w }).h;
+    const next: Problem = { ...card, w, h, pts: [Math.max(x1, Math.min(card.pts[0]!, x2 - w)), Math.max(y1, Math.min(card.pts[1]!, y2 - h))] };
+    change(page.items.map((x, j) => (j === picked.k ? next : x)));
+  };
+  // Moving between pages is reversed with the other button, so both pages' Undo history follows the card.
+  const send = (dir: -1 | 1) => {
+    if (!card || !picked) return;
+    const at = index + dir;
+    if (at < 0) return;
+    const pages = [...note.pages];
+    if (at >= pages.length) pages.push(newPage(page.bg ? 'blank' : page.paper));
+    const to = pages[at]!, [, , x2, y2] = extent(to);
+    const below = Math.max(0, ...to.items.map(x => (x.t === 'problem' ? x.pts[1]! + x.h + 24 : 0)));
+    const overlaps = to.items.some(x => x.t === 'problem' && card.pts[1]! < x.pts[1]! + x.h && card.pts[1]! + card.h > x.pts[1]!);
+    const y = overlaps && below + card.h <= y2 ? below : card.pts[1]!;
+    const moved: Problem = { ...card, pts: [Math.min(card.pts[0]!, x2 - card.w), Math.min(y, y2 - card.h)] };
+    const same = (x: Item) => x.t === 'problem' && x.n === card.n && x.q === card.q;
+    for (const list of Object.values(logs.get(page.id) ?? {}) as Item[][][]) list.forEach((s, j) => { list[j] = s.filter(x => !same(x)); });
+    for (const list of Object.values(logs.get(to.id) ?? {}) as Item[][][]) list.forEach((s, j) => { list[j] = [...s.filter(x => !same(x)), moved]; });
+    pages[index] = { ...page, items: page.items.filter((_, j) => j !== picked.k) };
+    pages[at] = { ...to, items: [...to.items, moved] };
+    setPages(pages); setIndex(at); setPicked({ page: to.id, k: to.items.length });
+  };
   const deleted = [...trash].reverse().find(t => t.noteId === note.id);
   const restore = () => {
     if (!deleted) return;
@@ -243,7 +271,7 @@ export default function MathSpace() {
       </div>}
       <main>
         {notice && <div className="mw-notice" role="status">{notice}</div>}
-        <Board page={page} eraser={eraser} onStart={() => setEraserOpen(false)} canRedo={log.redo.length > 0} onNotice={setNotice} tool={tool} color={color} size={size} shape={shape} finger={finger} onChange={change}
+        <Board page={page} eraser={eraser} onStart={() => { setEraserOpen(false); setPicked(null); }} canRedo={log.redo.length > 0} onNotice={setNotice} onCard={k => setPicked({ page: page.id, k })} tool={tool} color={color} size={size} shape={shape} finger={finger} onChange={change}
           onPen={() => { if (pref('finger') === null) { setFinger(false); remember('finger', '0'); } }} />
         {edge('pages')}{edge('tools')}
         {tool === 'eraser' && eraserOpen && <section className="mw-eraser" aria-label="Eraser settings">
@@ -263,6 +291,12 @@ export default function MathSpace() {
             setEraserOpen(false);
           }}>{eraser.hiOnly ? 'Erase all highlighter' : 'Erase all handwriting'}</button>
         </section>}
+        {card && <div className="mw-cardbar" role="group" aria-label={`Problem ${card.n} options`}>
+          <button type="button" disabled={index === 0} onClick={() => send(-1)}>Previous page</button>
+          <button type="button" onClick={() => send(1)}>Next page</button>
+          <button type="button" onClick={resize}>{card.w > 560 ? 'Narrower' : 'Wider'}</button>
+          <button type="button" aria-label="Close card options" onClick={() => setPicked(null)}>×</button>
+        </div>}
         {calc && <Calculator onClose={() => setCalc(false)} />}
       </main>
       <footer ref={foot}>
