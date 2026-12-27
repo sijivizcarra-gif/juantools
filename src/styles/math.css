@@ -89,3 +89,12 @@ html.mw-open:has(.mw-calc) .ft{right:4px}
 html body .mw textarea.mw-type{position:absolute;margin:0;padding:0;min-height:0;max-width:none;border:0;border-radius:0;background:transparent;box-shadow:none;outline:1px dashed var(--brand);outline-offset:4px;font-family:Nunito,system-ui,sans-serif;font-weight:400;line-height:1.3;white-space:pre;overflow:hidden;resize:none;caret-color:var(--brand);user-select:text;-webkit-user-select:text}
 .mw-textsize{position:absolute;z-index:1;top:8px;left:0;right:0;margin:auto;width:max-content;display:flex;align-items:center;gap:8px;padding:4px 8px;background:var(--card);border:1px solid var(--line);border-radius:99px;box-shadow:0 4px 16px #0003}
 .mw-textsize span{min-width:32px;text-align:center;font-size:13px}
+/* Very narrow phones (320px): every tool stays on screen */
+@media(max-width:359px){html body .mw footer .mw-tools button{min-width:31px;width:31px}.mw footer .mw-gap{margin:0}.mw header{gap:4px}.mw header small{display:none}}
+/* Easier to hit: the side handles keep their look but accept a wider touch */
+html body .mw .mw-edge::after{content:"";position:absolute;top:-4px;bottom:-4px;left:-8px;right:-14px}
+html body .mw .mw-edge.tools::after{left:-14px;right:-8px}
+@media(pointer:coarse) and (min-width:400px){html body .mw footer .mw-options .mw-dot{width:26px;min-width:26px;height:26px;min-height:26px}}
+/* Phone held sideways: a shorter header, and colors beside the tools, so the paper gets the room */
+@media(max-height:500px){.mw header{padding-top:calc(2px + env(safe-area-inset-top,0px));padding-bottom:2px}html body .mw header button{min-height:36px}}
+@media(max-height:500px) and (min-width:700px){.mw footer{display:flex;justify-content:center;align-items:center;gap:12px}.mw footer>div{margin:0;flex:none}.mw footer>.mw-options{border:0;margin:0;padding:4px}}
