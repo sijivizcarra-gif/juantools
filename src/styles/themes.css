@@ -94,3 +94,4 @@ html body .auth button.end{align-self:flex-end}
 .auth .pw{position:relative;display:block}
 html body .auth .pw input{padding-right:52px}
 html body .auth .pw button{position:absolute;right:4px;top:3px;width:40px;height:40px;min-height:40px;padding:0;display:grid;place-items:center;border:0;background:none;box-shadow:none;color:var(--ink);transform:none!important}
+html body .top .menu-btn{background:transparent;border-color:transparent}html body .top .menu-btn[aria-expanded=true]{background:var(--soft)}@media(max-width:700px){html body .top{padding-bottom:10px}}
