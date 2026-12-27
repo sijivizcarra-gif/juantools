@@ -7,9 +7,10 @@ import Maker from '../math/MakerDialog';
 import { dismiss, retry, useMaker } from '../math/maker';
 import Icon from '../math/icons';
 import { drawPage } from '../math/draw';
-import { exportPdf, exportPng, forgetImage, image, importPdf, photoPage } from '../math/files';
+import { exportPdf, exportPng, forgetImage, image, importPdf, loadPhotos, photoPage } from '../math/files';
+import Crop from '../math/Crop';
 import Formulas from '../math/Formulas';
-import { extent, newNote, newPage, nextPaper, uid, unused, type Item, type Note, type Page, type Problem, type Paper, type ShapeKind } from '../math/model';
+import { asBackground, assets, cropPhoto, extent, newNote, newPage, nextPaper, resizePhoto, uid, unused, type Item, type Note, type Page, type Photo, type Problem, type Paper, type ShapeKind } from '../math/model';
 import { deleteAsset, deleteNote, listNotes, saveNote } from '../math/store';
 import '../styles/math.css';
 
@@ -25,7 +26,7 @@ function Thumb({ page }: { page: Page }) {
   const [x1, y1, x2, y2] = extent(page), scale = Math.min(120 / (x2 - x1), 220 / (y2 - y1));
   useEffect(() => {
     let live = true;
-    void (page.bg ? image(page.bg) : Promise.resolve(undefined)).then(bg => {
+    void Promise.all([page.bg ? image(page.bg) : undefined, loadPhotos(page)]).then(([bg]) => {
       const c = ref.current?.getContext('2d');
       if (!live || !c) return;
       c.setTransform(scale, 0, 0, scale, -x1 * scale, -y1 * scale);
@@ -75,7 +76,9 @@ export default function MathSpace() {
 
   // Run only after a save. Backgrounds of pages that can still be restored are kept.
   const sweep = async () => {
-    const keep = new Set(trash.map(t => t.page.bg));
+    // Pictures that Undo, Redo or Restore can still bring back are kept.
+    const undoable = [...logs.values()].flatMap(l => [...l.undo, ...l.redo].flat());
+    const keep = new Set([...trash.flatMap(t => assets(t.page)), ...undoable.flatMap(i => (i.t === 'photo' ? [i.id] : []))]);
     const ids = doomedIds().filter(id => !keep.has(id));
     if (!ids.length) return;
     try {
@@ -131,6 +134,7 @@ export default function MathSpace() {
 
   const [making, setMaking] = useState(false);
   const [formulas, setFormulas] = useState(false);
+  const [cropping, setCropping] = useState(false);
   const [picked, setPicked] = useState<{ page: string; k: number } | null>(null);
   const { job } = useMaker();
   const placing = useRef(false);
@@ -187,6 +191,13 @@ export default function MathSpace() {
   // `via` is the original stroke of an auto-shape: one Undo brings it back.
   const chosen = picked?.page === page.id ? page.items[picked.k] : undefined;
   const card = chosen?.t === 'problem' ? chosen : undefined;
+  const photo = chosen?.t === 'photo' ? chosen : undefined;
+  // Keeps a changed photo on the paper.
+  const setPhoto = (next: Photo) => {
+    const [x1, y1, x2, y2] = extent(page);
+    const fixed: Photo = { ...next, pts: [Math.max(x1, Math.min(next.pts[0]!, x2 - next.w)), Math.max(y1, Math.min(next.pts[1]!, y2 - next.h))] };
+    change(page.items.map((x, j) => (j === picked!.k ? fixed : x)));
+  };
   const resize = () => {
     if (!card || !picked) return;
     const [x1, y1, x2, y2] = extent(page), w = card.w > 560 ? 520 : 752, h = layout({ ...card, w }).h;
@@ -220,7 +231,7 @@ export default function MathSpace() {
     setPages([...note.pages.slice(0, at), deleted.page, ...note.pages.slice(at)]);
     setIndex(at); void flush();
   };
-  const change = (items: Item[], via?: Item[]) => { log.undo.push(page.items); if (via) log.undo.push(via); log.undo.splice(0, log.undo.length - 100); log.redo = []; setItems(items); setTick(t => t + 1); };
+  const change = (items: Item[], via?: Item[]) => { for (const i of page.items) if (i.t === 'photo' && !items.some(x => x.t === 'photo' && x.id === i.id)) doom(i.id); log.undo.push(page.items); if (via) log.undo.push(via); log.undo.splice(0, log.undo.length - 100); log.redo = []; setItems(items); setTick(t => t + 1); };
   const undo = () => { const items = log.undo.pop(); if (items) { log.redo.push(page.items); setItems(items); } };
   const redo = () => { const items = log.redo.pop(); if (items) { log.undo.push(page.items); setItems(items); } };
   const shift = (i: number, by: number) => {
@@ -238,7 +249,7 @@ export default function MathSpace() {
     const noteId = note.id, after = page.id;
     const made = await photoPage(file);
     const target = latest.current.note?.id === noteId ? latest.current.note : latest.current.notes.find(n => n.id === noteId);
-    if (!target) { doom(made.bg!); return; }
+    if (!target) { assets(made).forEach(doom); return; }
     const at = target.pages.findIndex(p => p.id === after) + 1 || target.pages.length;
     const next = { ...target, pages: [...target.pages.slice(0, at), made, ...target.pages.slice(at)], updated: Date.now() };
     if (latest.current.note?.id === noteId) { update(next); setIndex(at); }
@@ -249,7 +260,7 @@ export default function MathSpace() {
     clearTimeout(timer.current); pending.current = null;
     try {
       await deleteNote(note.id);
-      for (const p of note.pages) { if (p.bg) doom(p.bg); logs.delete(p.id); }
+      for (const p of note.pages) { assets(p).forEach(doom); logs.delete(p.id); }
       trash = trash.filter(t => t.noteId !== note.id);
       await sweep();
     } catch { setError('Could not delete the note.'); return; }
@@ -299,7 +310,7 @@ export default function MathSpace() {
           </div>
           <label className="mw-switch">Erase highlighter only<input type="checkbox" role="switch" checked={eraser.hiOnly} onChange={e => tune({ hiOnly: e.target.checked })} /></label>
           <button type="button" onClick={() => {
-            const rest = page.items.filter(i => (eraser.hiOnly ? !(i.t === 'stroke' && i.hi) : i.t === 'problem'));
+            const rest = page.items.filter(i => (eraser.hiOnly ? !(i.t === 'stroke' && i.hi) : i.t === 'problem' || i.t === 'photo'));
             if (rest.length !== page.items.length && confirm(eraser.hiOnly ? 'Erase all highlighter on this page?' : 'Erase all handwriting on this page?')) change(rest);
             setEraserOpen(false);
           }}>{eraser.hiOnly ? 'Erase all highlighter' : 'Erase all handwriting'}</button>
@@ -309,6 +320,14 @@ export default function MathSpace() {
           <button type="button" onClick={() => send(1)}>Next page</button>
           <button type="button" onClick={resize}>{card.w > 560 ? 'Narrower' : 'Wider'}</button>
           <button type="button" aria-label="Close card options" onClick={() => setPicked(null)}>×</button>
+        </div>}
+        {photo && <div className="mw-cardbar" role="group" aria-label="Photo options">
+          <button type="button" onClick={() => setCropping(true)}>Crop</button>
+          <button type="button" onClick={() => { change(page.items.map((x, j) => (j === picked!.k ? asBackground(photo) : x))); setPicked(null); setTool('pen'); setNotice('Photo is now the background. Undo, or the ⋮ menu, brings it back.'); }}>Background</button>
+          <button type="button" aria-label="Smaller photo" onClick={() => setPhoto(resizePhoto(photo, photo.w / 1.2))}>Smaller</button>
+          <button type="button" aria-label="Bigger photo" onClick={() => setPhoto(resizePhoto(photo, Math.min(752, photo.w * 1.2, 1074 * photo.w / photo.h)))}>Bigger</button>
+          <button type="button" onClick={() => { change(page.items.filter((_, j) => j !== picked!.k)); setPicked(null); }}>Delete</button>
+          <button type="button" aria-label="Close photo options" onClick={() => setPicked(null)}>×</button>
         </div>}
         {calc && <Calculator onClose={() => setCalc(false)} />}
       </main>
@@ -328,6 +347,7 @@ export default function MathSpace() {
         </div>
       </footer>
 
+      {cropping && photo && <Crop photo={photo} onClose={() => setCropping(false)} onDone={(crop, ratio) => { setPhoto(cropPhoto(photo, crop, ratio)); setCropping(false); }} />}
       {formulas && <Formulas onClose={() => setFormulas(false)} />}
       {making && <Maker noteId={note.id} onClose={() => setMaking(false)} />}
       {panel && <div className="mw-shade" onClick={() => setPanel(null)} />}
@@ -340,7 +360,7 @@ export default function MathSpace() {
             <button type="button" aria-label="Move up" disabled={!i} onClick={() => shift(i, -1)}><Icon name="up" /></button>
             <button type="button" aria-label="Move down" disabled={i === note.pages.length - 1} onClick={() => shift(i, 1)}><Icon name="down" /></button>
             <button type="button" aria-label="Duplicate page" onClick={() => { setPages([...note.pages.slice(0, i + 1), { ...p, id: uid() }, ...note.pages.slice(i + 1)]); setIndex(i + 1); }}><Icon name="copy" /></button>
-            <button type="button" aria-label="Delete page" disabled={note.pages.length === 1} onClick={() => { if (confirm(`Delete page ${i + 1}?`)) { if (p.bg) doom(p.bg); trash = [...trash, { noteId: note.id, page: p, at: i }].slice(-20); setPages(note.pages.filter(x => x.id !== p.id)); setIndex(Math.max(0, i - 1)); void flush(); } }}><Icon name="trash" /></button>
+            <button type="button" aria-label="Delete page" disabled={note.pages.length === 1} onClick={() => { if (confirm(`Delete page ${i + 1}?`)) { assets(p).forEach(doom); trash = [...trash, { noteId: note.id, page: p, at: i }].slice(-20); setPages(note.pages.filter(x => x.id !== p.id)); setIndex(Math.max(0, i - 1)); void flush(); } }}><Icon name="trash" /></button>
           </div>
         </div>)}
         {deleted && <button type="button" onClick={restore}>Restore deleted page</button>}
@@ -348,9 +368,13 @@ export default function MathSpace() {
       </nav>}
       {panel === 'tools' && <nav className="mw-panel right" aria-label="Tools">
         <h2>Paper</h2>
-        <div className="mw-seg" role="group" aria-label="Paper style">{papers.map(k => <button type="button" key={k} aria-pressed={page.paper === k} disabled={!!page.bg && !page.bgBox} onClick={() => setPages(note.pages.map(p => (p.id === page.id ? { ...p, paper: k } : p)))}>{k[0]!.toUpperCase() + k.slice(1)}</button>)}</div>
+        <div className="mw-seg" role="group" aria-label="Paper style">{papers.map(k => <button type="button" key={k} aria-pressed={page.paper === k} disabled={!!page.bg} onClick={() => setPages(note.pages.map(p => (p.id === page.id ? { ...p, paper: k } : p)))}>{k[0]!.toUpperCase() + k.slice(1)}</button>)}</div>
         <label><input type="checkbox" checked={finger} onChange={e => { setFinger(e.target.checked); remember('finger', e.target.checked ? '1' : '0'); }} /> Draw with finger</label>
         <button type="button" onClick={() => { setPanel(null); setFormulas(true); }}>Formulas</button>
+        {page.items.some(i => i.t === 'photo' && i.locked) && <button type="button" onClick={() => {
+          // Back to a movable photo, a little smaller so its title bar is on the page.
+          change(page.items.map(i => (i.t === 'photo' && i.locked ? { ...resizePhoto(i, 752), pts: [24, 16], locked: false } : i))); setPanel(null);
+        }}>Unlock background photo</button>}
         <h2>Files</h2>
         <label className="mw-file">Insert photo<input type="file" accept="image/*" disabled={!!busy} onChange={e => {
           const file = e.target.files?.[0]; e.target.value = ''; setPanel(null);

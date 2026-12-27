@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { POST, splitReply, validateFormulas } from '../api/generate.ts';
 import { merge } from '../src/lib/formulas.ts';
-import { snapLine, photoBox } from '../src/math/model.ts';
+import { snapLine, newPhoto, resizePhoto, cropPhoto, asBackground, upgrade, unused, erase } from '../src/math/model.ts';
 
 const pages = [{ n: 1, text: 'Limits\nSine limit: lim x→0 sin x / x = 1\nArea of a circle: A = πr²' }];
 
@@ -50,11 +50,31 @@ test('merge groups by lesson and skips duplicates, even after an edit', () => {
   assert.equal(merge(two, [{ lesson: 'Other', name: '', tex: 'x=1' }]).length, 1);
 });
 
-test('line snapping and photo placement', () => {
+test('line snapping', () => {
   const box = [0, 0, 800, 1130];
   assert.ok(Math.abs(snapLine(100, 100, 300, 108, box)[1] - 100) < 1e-6);
   assert.deepEqual(snapLine(100, 100, 300, 130, box), [300, 130]); // 8.5 degrees: left alone
   const [x, y] = snapLine(700, 100, 800, 201, box);
   assert.ok(x <= 800 && Math.abs((x - 700) - (y - 100)) < 1e-6);
-  for (const [w, h] of [[4000, 3000], [3000, 4000], [100, 4000]]) { const b = photoBox(w, h); assert.ok(b[0] >= 0 && b[2] <= 752 && b[1] + b[3] <= 584); }
+});
+
+test('photos resize and crop without stretching, and are kept while used', () => {
+  const p = newPhoto('a', 1600, 1200);
+  const ratio = (x) => (x.h - 56) / x.w;
+  assert.ok(Math.abs(ratio(resizePhoto(p, 300)) - 0.75) < 0.01);
+  assert.equal(resizePhoto(p, 1).w, 160);
+  const c = cropPhoto(p, [0, 0, 0.5, 1], 0.75);
+  assert.ok(Math.abs(ratio(c) - 1.5) < 0.01 && c.w < p.w && p.crop[2] === 1);
+  const back = asBackground(p);
+  assert.ok(back.locked && back.w === 800 && back.pts[0] === 0 && back.pts[1] === -56 && Math.abs(ratio(back) - 0.75) < 0.01);
+  const page = { id: 'p', w: 800, h: 1130, paper: 'grid', items: [p] };
+  assert.deepEqual(unused(['a', 'b'], [{ pages: [page] }]), ['b']);
+  assert.equal(erase(page.items, [400, 200], [410, 200], 20, true, false), page.items);
+});
+
+test('a first-version photo page becomes movable and the picture does not shift', () => {
+  const old = { id: 'p', w: 800, h: 1130, paper: 'grid', bg: 'a', bgBox: [24, 24, 752, 501], items: [] };
+  const next = upgrade(old), photo = next.items[0];
+  assert.equal(next.bg, undefined);
+  assert.deepEqual([photo.pts[0], photo.pts[1] + 56, photo.w, photo.h - 56], old.bgBox);
 });

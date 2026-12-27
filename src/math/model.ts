@@ -4,18 +4,26 @@ export type Item =
   | { t: 'stroke'; hi: boolean; color: string; size: number; pts: number[] } // x, y, pressure
   | { t: 'shape'; kind: ShapeKind | 'poly'; color: string; size: number; pts: number[] } // x1, y1, x2, y2 ('poly': x, y per point)
   | { t: 'text'; color: string; size: number; pts: number[]; text: string } // x, y
-  | Problem;
+  | Problem
+  | Photo;
+/** An inserted photo. x, y is the top left of its title bar; h includes the bar. `crop` is [left, top, right, bottom] as parts of the picture. */
+export type Photo = { t: 'photo'; color: string; size: number; pts: number[]; w: number; h: number; id: string; crop: [number, number, number, number];
+  /** Set while the photo is a background: it cannot be moved, and the pen writes anywhere on it. */
+  locked?: boolean };
+export const BAR = 56, PHOTO_MIN = 160;
 /** An AI problem card. x, y is the top left corner. */
 export type Problem = { t: 'problem'; color: string; size: number; pts: number[]; w: number; h: number; n: number; q: string; a: string; steps: string; open: boolean };
 export type Page = { id: string; w: number; h: number; paper: Paper; items: Item[]; bg?: string;
-  /** Set for inserted photos: `bg` covers only this box [x, y, w, h] and the paper shows around it. */
-  bgBox?: [number, number, number, number] };
+  /** Only in notes saved by the first photo version; see upgrade(). */
+  bgBox?: [number, number, number, number];
+  /** Axes paper starts below this height. */
+  axesTop?: number };
 export type Note = { id: string; name: string; pages: Page[]; updated: number };
 
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 export const newPage = (paper: Paper = 'grid', w = 800, h = 1130): Page => ({ id: uid(), w, h, paper, items: [] });
 /** Paper for a new page that follows this one. A full-page PDF background is followed by a blank page. */
-export const nextPaper = (p: Page): Paper => (p.bg && !p.bgBox ? 'blank' : p.paper);
+export const nextPaper = (p: Page): Paper => (p.bg ? 'blank' : p.paper);
 export const newNote = (name: string): Note => ({ id: uid(), name, pages: [newPage()], updated: Date.now() });
 
 let ruler: CanvasRenderingContext2D | null | undefined;
@@ -27,7 +35,7 @@ function textWidth(line: string, size: number): number {
 }
 const step = (i: Item) => (i.t === 'stroke' ? 3 : 2);
 export function bounds(i: Item): [number, number, number, number] {
-  if (i.t === 'problem') return [i.pts[0]!, i.pts[1]!, i.pts[0]! + i.w, i.pts[1]! + i.h];
+  if (i.t === 'problem' || i.t === 'photo') return [i.pts[0]!, i.pts[1]!, i.pts[0]! + i.w, i.pts[1]! + i.h];
   if (i.t === 'text') {
     const lines = i.text.split('\n');
     return [i.pts[0]!, i.pts[1]!, i.pts[0]! + Math.max(...lines.map(l => textWidth(l, i.size))), i.pts[1]! + lines.length * i.size * 1.3];
@@ -43,7 +51,7 @@ export const move = (i: Item, dx: number, dy: number): Item =>
 export function outline(i: Item): [number, number][] {
   if (i.t === 'stroke') return Array.from({ length: i.pts.length / 3 }, (_, k) => [i.pts[k * 3]!, i.pts[k * 3 + 1]!]);
   if (i.t === 'shape' && i.kind === 'poly') return Array.from({ length: i.pts.length / 2 }, (_, k) => [i.pts[k * 2]!, i.pts[k * 2 + 1]!]);
-  const [x1, y1, x2, y2] = i.t === 'text' || i.t === 'problem' ? bounds(i) : (i.pts as [number, number, number, number]);
+  const [x1, y1, x2, y2] = i.t === 'text' || i.t === 'problem' || i.t === 'photo' ? bounds(i) : (i.pts as [number, number, number, number]);
   if (i.t === 'shape' && i.kind === 'line') return [[x1, y1], [x2, y2]];
   if (i.t === 'shape' && i.kind === 'ellipse') return Array.from({ length: 33 }, (_, k) =>
     [(x1 + x2) / 2 + Math.cos(k / 16 * Math.PI) * (x2 - x1) / 2, (y1 + y2) / 2 + Math.sin(k / 16 * Math.PI) * (y2 - y1) / 2]);
@@ -56,7 +64,7 @@ function segmentDistance(x: number, y: number, [ax, ay]: [number, number], [bx, 
   return Math.hypot(x - ax - t * dx, y - ay - t * dy);
 }
 export function hits(i: Item, x: number, y: number, r: number): boolean {
-  if (i.t === 'text' || i.t === 'problem') { const [a, b, c, d] = bounds(i); return x >= a - r && x <= c + r && y >= b - r && y <= d + r; }
+  if (i.t === 'text' || i.t === 'problem' || i.t === 'photo') { const [a, b, c, d] = bounds(i); return x >= a - r && x <= c + r && y >= b - r && y <= d + r; }
   const p = outline(i);
   return p.some((a, k) => segmentDistance(x, y, a, p[k + 1] ?? a) <= r + i.size / 2);
 }
@@ -78,7 +86,7 @@ export function extent(page: Page): [number, number, number, number] {
   for (const i of page.items) {
     const [a, b, c, d] = bounds(i);
     // Half of the widest the ink can be.
-    const r = i.t === 'problem' ? 0 : i.t === 'text' ? 2 : i.t === 'shape' ? i.size / 2 : i.hi ? i.size * 2.5 : i.size * 0.8;
+    const r = i.t === 'problem' || i.t === 'photo' ? 0 : i.t === 'text' ? 2 : i.t === 'shape' ? i.size / 2 : i.hi ? i.size * 2.5 : i.size * 0.8;
     if (a - r < x1) x1 = a - r - 16;
     if (b - r < y1) y1 = b - r - 16;
     if (c + r > x2) x2 = c + r + 16;
@@ -88,7 +96,7 @@ export function extent(page: Page): [number, number, number, number] {
 }
 /** Background images that no page of any note uses anymore. */
 export const unused = (ids: Iterable<string>, notes: Note[]): string[] => {
-  const used = new Set(notes.flatMap(n => n.pages.map(p => p.bg)));
+  const used = new Set(notes.flatMap(n => n.pages.flatMap(assets)));
   return [...ids].filter(id => !used.has(id));
 };
 
@@ -102,7 +110,7 @@ export function erase(items: Item[], a: [number, number], b: [number, number], r
   let changed = false;
   const out = items.flatMap((item): Item[] => {
     const hi = item.t === 'stroke' && item.hi;
-    if (item.t === 'problem' || (hiOnly && !hi)) return [item]; // cards are not handwriting
+    if (item.t === 'problem' || item.t === 'photo' || (hiOnly && !hi)) return [item]; // cards and photos are not handwriting
     const reach = hi ? r + item.size * 2 : r;
     if (!path.some(([x, y]) => hits(item, x, y, reach))) return [item];
     if (!area || item.t === 'text') { changed = true; return []; }
@@ -135,15 +143,42 @@ export const TEXT_MIN = 10, TEXT_MAX = 120;
 /** Makes an item bigger or smaller around the point (ox, oy). Problem cards keep their size. */
 export function scale(i: Item, f: number, ox: number, oy: number): Item {
   if (i.t === 'problem') return i;
+  if (i.t === 'photo') {
+    const k = Math.max(f, PHOTO_MIN / i.w);
+    return resizePhoto({ ...i, pts: [ox + (i.pts[0]! - ox) * k, oy + (i.pts[1]! - oy) * k] }, i.w * k);
+  }
   const step = i.t === 'stroke' ? 3 : 2;
   const pts = i.pts.map((v, k) => (k % step === 0 ? ox + (v - ox) * f : k % step === 1 ? oy + (v - oy) * f : v));
   return { ...i, pts, size: i.t === 'text' ? Math.max(TEXT_MIN, Math.min(TEXT_MAX, i.size * f)) : i.size * f };
 }
 
-/** Where a photo sits at the top of an 800 x 1130 page, leaving room to solve below. */
-export function photoBox(w: number, h: number): [number, number, number, number] {
-  const s = Math.min(752 / w, 560 / h, 2);
-  return [Math.round((800 - w * s) / 2), 24, Math.round(w * s), Math.round(h * s)];
+/** A new photo at the top of an 800 x 1130 page, leaving room to solve below. */
+export function newPhoto(id: string, w: number, h: number): Photo {
+  const s = Math.min(752 / w, 540 / h, 2), width = Math.round(Math.max(PHOTO_MIN, w * s));
+  return { t: 'photo', color: '#1e1b2e', size: 0, id, crop: [0, 0, 1, 1], pts: [Math.round((800 - width) / 2), 16], w: width, h: BAR + Math.round(h * width / w) };
+}
+/** Makes a photo wider or narrower without stretching it. */
+export function resizePhoto(p: Photo, width: number): Photo {
+  const w = Math.max(PHOTO_MIN, width);
+  return { ...p, w, h: BAR + (p.h - BAR) * w / p.w };
+}
+/** Shows another part of the picture at the same size on paper, never wider than 752 or taller than 1074. `ratio` is picture height / width. */
+export function cropPhoto(p: Photo, crop: Photo['crop'], ratio: number): Photo {
+  const tall = ratio * (crop[3] - crop[1]) / (crop[2] - crop[0]);
+  const w = Math.max(PHOTO_MIN, Math.min(752, 1074 / tall, p.w * (crop[2] - crop[0]) / (p.crop[2] - p.crop[0])));
+  return { ...p, crop, w, h: BAR + w * tall };
+}
+/** Fills the page width and locks the photo, like writing on the board itself. */
+export function asBackground(p: Photo): Photo {
+  return { ...resizePhoto(p, 800), pts: [0, -BAR], locked: true };
+}
+/** Stored pictures used by a page. */
+export const assets = (p: Page): string[] => [...(p.bg ? [p.bg] : []), ...p.items.flatMap(i => (i.t === 'photo' ? [i.id] : []))];
+/** Turns a photo page of the first version into a movable photo. The picture stays exactly where the ink expects it. */
+export function upgrade(p: Page): Page {
+  if (!p.bgBox || !p.bg) return p;
+  const { bg, bgBox: [x, y, w, h], ...rest } = p;
+  return { ...rest, axesTop: y + h, items: [{ t: 'photo', color: '#1e1b2e', size: 0, id: bg, crop: [0, 0, 1, 1], pts: [x, y - BAR], w, h: h + BAR }, ...p.items] };
 }
 
 /** End of a straight line: pulled to the nearest 15 degrees when within 4, and kept inside `box` without changing its angle. */

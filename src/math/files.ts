@@ -1,6 +1,6 @@
 import { clearCards, layout } from './card';
-import { drawPage } from './draw';
-import { extent, newPage, photoBox, uid, type Note, type Page } from './model';
+import { drawPage, pictures } from './draw';
+import { assets, extent, newPage, newPhoto, uid, type Note, type Page } from './model';
 import { loadAsset, saveAsset } from './store';
 
 const images = new Map<string, Promise<HTMLImageElement | undefined>>();
@@ -9,14 +9,16 @@ export function image(id: string) {
   if (!found) {
     found = loadAsset(id).then(blob => blob && new Promise<HTMLImageElement>((ok, no) => {
       const img = new Image(), url = URL.createObjectURL(blob);
-      img.onload = () => { URL.revokeObjectURL(url); ok(img); };
+      img.onload = () => { URL.revokeObjectURL(url); pictures.set(id, img); ok(img); };
       img.onerror = no; img.src = url;
     })).catch(() => { images.delete(id); return undefined; });
     images.set(id, found);
   }
   return found;
 }
-export const forgetImage = (id: string) => { images.delete(id); };
+export const forgetImage = (id: string) => { images.delete(id); pictures.delete(id); };
+/** Loads the photos of a page so they can be drawn. */
+export const loadPhotos = async (page: Page) => { await Promise.all(assets(page).filter(id => id !== page.bg).map(image)); };
 const toBlob = (c: HTMLCanvasElement, type: string) =>
   new Promise<Blob>((ok, no) => c.toBlob(b => (b ? ok(b) : no(new Error('Could not create the image.'))), type, 0.9));
 
@@ -30,11 +32,13 @@ async function paint(page: Page) {
   c.setTransform(scale, 0, 0, scale, -x1 * scale, -y1 * scale);
   const bg = page.bg ? await image(page.bg) : undefined;
   if (page.bg && !bg) throw new Error('A page background could not be loaded.');
+  await loadPhotos(page);
+  if (page.items.some(i => i.t === 'photo' && !pictures.has(i.id))) throw new Error('A photo could not be loaded.');
   // Make sure the math fonts of the cards are ready before copying them.
   page.items.forEach(i => { if (i.t === 'problem') layout(i); });
   await document.fonts.ready;
   clearCards();
-  drawPage(c, page, bg, [x1, y1, x2, y2]);
+  drawPage(c, page, bg, [x1, y1, x2, y2], false);
   return canvas;
 }
 function download(blob: Blob, name: string) {
@@ -95,6 +99,7 @@ export async function photoPage(file: File): Promise<Page> {
     c.drawImage(img, 0, 0, canvas.width, canvas.height);
     const id = uid();
     await saveAsset(id, await toBlob(canvas, 'image/jpeg'));
-    return { ...newPage('grid'), bg: id, bgBox: photoBox(canvas.width, canvas.height) };
+    const photo = newPhoto(id, canvas.width, canvas.height);
+    return { ...newPage('grid'), axesTop: photo.pts[1]! + photo.h, items: [photo] };
   } finally { URL.revokeObjectURL(url); }
 }

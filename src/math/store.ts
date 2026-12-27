@@ -1,4 +1,4 @@
-import type { Note } from './model';
+import { upgrade, type Note } from './model';
 
 async function run<T>(name: 'notes' | 'assets', mode: IDBTransactionMode, act: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
   const db = await new Promise<IDBDatabase>((ok, no) => {
@@ -16,7 +16,7 @@ async function run<T>(name: 'notes' | 'assets', mode: IDBTransactionMode, act: (
   } finally { db.close(); }
 }
 // Errors are NOT swallowed: the page must warn the user when saving fails.
-export const listNotes = () => run<Note[]>('notes', 'readonly', s => s.getAll());
+export const listNotes = async () => (await run<Note[]>('notes', 'readonly', s => s.getAll())).map(n => ({ ...n, pages: n.pages.map(upgrade) }));
 export const saveNote = (n: Note) => run('notes', 'readwrite', s => s.put(n));
 export const deleteNote = (id: string) => run('notes', 'readwrite', s => s.delete(id));
 export const saveAsset = (id: string, data: Blob) => run('assets', 'readwrite', s => s.put(data, id));

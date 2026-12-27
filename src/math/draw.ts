@@ -1,12 +1,37 @@
 import { layout } from './card';
-import { outline, type Item, type Page } from './model';
+import { BAR, outline, type Item, type Page, type Photo } from './model';
 
-export function drawItem(c: CanvasRenderingContext2D, i: Item) {
+/** Loaded photos by asset id, filled by image() in files.ts. */
+export const pictures = new Map<string, HTMLImageElement>();
+
+/** The title bar and resize corner are left out of exported files. */
+function drawPhoto(c: CanvasRenderingContext2D, p: Photo, chrome: boolean) {
+  const [x, y] = [p.pts[0]!, p.pts[1]!], top = y + BAR, h = p.h - BAR, img = pictures.get(p.id);
+  c.fillStyle = '#f1f0f8'; c.fillRect(x, top, p.w, h);
+  if (img) {
+    const [l, t, r, b] = p.crop, W = img.naturalWidth, H = img.naturalHeight;
+    c.drawImage(img, l * W, t * H, (r - l) * W, (b - t) * H, x, top, p.w, h);
+  }
+  if (!chrome || p.locked) return;
+  c.fillStyle = '#ffffff'; c.strokeStyle = '#c9c4f2'; c.lineWidth = 2;
+  c.beginPath(); c.rect(x, y, p.w, BAR); c.fill(); c.stroke(); c.strokeRect(x, top, p.w, h);
+  c.fillStyle = '#6353e5'; c.textBaseline = 'middle'; c.textAlign = 'left';
+  c.font = '800 22px Nunito, system-ui, sans-serif'; c.fillText('≡ Photo', x + 20, y + BAR / 2);
+  c.font = '800 32px Nunito, system-ui, sans-serif'; c.fillText('×', x + p.w - 40, y + BAR / 2);
+  const cx = x + p.w - 24, cy = y + p.h - 24;
+  c.beginPath(); c.arc(cx, cy, 20, 0, Math.PI * 2); c.fill();
+  c.strokeStyle = '#ffffff'; c.lineWidth = 3; c.lineCap = c.lineJoin = 'round';
+  c.beginPath(); c.moveTo(cx - 8, cy - 8); c.lineTo(cx + 8, cy + 8); c.moveTo(cx - 8, cy); c.lineTo(cx - 8, cy - 8); c.lineTo(cx, cy - 8);
+  c.moveTo(cx + 8, cy); c.lineTo(cx + 8, cy + 8); c.lineTo(cx, cy + 8); c.stroke();
+}
+
+export function drawItem(c: CanvasRenderingContext2D, i: Item, chrome = true) {
   c.save();
   c.strokeStyle = c.fillStyle = i.color;
   c.lineCap = c.lineJoin = 'round';
   c.lineWidth = i.size;
-  if (i.t === 'problem') { c.translate(i.pts[0]!, i.pts[1]!); layout(i).draw(c); }
+  if (i.t === 'photo') drawPhoto(c, i, chrome);
+  else if (i.t === 'problem') { c.translate(i.pts[0]!, i.pts[1]!); layout(i).draw(c); }
   else if (i.t === 'text') {
     c.font = `${i.size}px Nunito, system-ui, sans-serif`;
     c.textBaseline = 'top';
@@ -34,7 +59,7 @@ export function drawItem(c: CanvasRenderingContext2D, i: Item) {
 
 /** Labeled x and y axes through a grid point near the middle. Under a photo, they use the space below it. */
 function drawAxes(c: CanvasRenderingContext2D, page: Page) {
-  const top = page.bgBox ? page.bgBox[1] + page.bgBox[3] : 0;
+  const top = page.axesTop ?? 0;
   const snap = (v: number) => Math.round(v / 32) * 32;
   const ox = snap(page.w / 2), oy = snap((top + page.h) / 2);
   const left = 16, right = page.w - 16, up = top + 24, down = page.h - 24;
@@ -51,12 +76,11 @@ function drawAxes(c: CanvasRenderingContext2D, page: Page) {
 }
 
 /** Paper is always white, also in dark mode. `area` [x1, y1, x2, y2] lets the paper continue past the page. */
-export function drawPage(c: CanvasRenderingContext2D, page: Page, bg?: CanvasImageSource, area = [0, 0, page.w, page.h]) {
+export function drawPage(c: CanvasRenderingContext2D, page: Page, bg?: CanvasImageSource, area = [0, 0, page.w, page.h], chrome = true) {
   const [x1, y1, x2, y2] = area as [number, number, number, number];
   c.fillStyle = '#ffffff';
   c.fillRect(x1, y1, x2 - x1, y2 - y1);
-  const photo = page.bgBox;
-  if (bg && !photo) c.drawImage(bg, 0, 0, page.w, page.h);
+  if (bg) c.drawImage(bg, 0, 0, page.w, page.h);
   else if (page.paper !== 'blank') {
     c.strokeStyle = '#dbe3ee'; c.lineWidth = 1; c.beginPath();
     for (let y = Math.ceil(y1 / 32) * 32; y < y2; y += 32) { c.moveTo(x1, y); c.lineTo(x2, y); }
@@ -64,12 +88,8 @@ export function drawPage(c: CanvasRenderingContext2D, page: Page, bg?: CanvasIma
     c.stroke();
     if (page.paper === 'axes') drawAxes(c, page);
   }
-  if (photo) {
-    const [x, y, w, h] = photo;
-    c.fillStyle = '#ffffff'; c.fillRect(x, y, w, h);
-    if (bg) c.drawImage(bg, x, y, w, h);
-  }
   // Cards lie under the ink, so solutions can be written over them.
+  page.items.forEach(i => { if (i.t === 'photo') drawItem(c, i, chrome); });
   page.items.forEach(i => { if (i.t === 'problem') drawItem(c, i); });
-  page.items.forEach(i => { if (i.t !== 'problem') drawItem(c, i); });
+  page.items.forEach(i => { if (i.t !== 'problem' && i.t !== 'photo') drawItem(c, i); });
 }
