@@ -1,7 +1,7 @@
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import AppMenu from './components/AppMenu';
 import { useUser } from './components/Auth';
-import { greeting } from './lib/greeting';
+import { NameContext, firstName } from './lib/greeting';
 import IntroSplash from './components/IntroSplash';
 import FloatingTimer from './components/FloatingTimer';
 import Mascot from './components/Mascot';
@@ -41,12 +41,6 @@ export default function App() {
   const [moreOpen, setMoreOpen] = useState(false);
   const account = useUser();
   const displayName = typeof account.user?.user_metadata?.display_name === 'string' ? account.user.user_metadata.display_name : '';
-  // Para magbago ang greeting kahit nakabukas lang ang app.
-  const [, setMinute] = useState(0);
-  useEffect(() => {
-    const id = setInterval(() => setMinute(n => n + 1), 60_000);
-    return () => clearInterval(id);
-  }, []);
 
   const finishIntro = useCallback(() => {
     setShowIntro(false);
@@ -104,12 +98,12 @@ export default function App() {
         <main key={current.key} className="page-stage">
           <div className="heading wide">
             <div>
-              <h1>{current.key === 'home' ? greeting(displayName) : current.label}</h1>
+              <h1>{current.key === 'home' ? `Mabuhay, ${firstName(displayName)}!` : current.label}</h1>
               <p>{current.sub}</p>
             </div>
           </div>
           <Suspense fallback={<div className="spinner page" role="status" aria-label="Loading" />}>
-            <current.Page />
+            <NameContext.Provider value={displayName}><current.Page /></NameContext.Provider>
           </Suspense>
         </main>
       </div>

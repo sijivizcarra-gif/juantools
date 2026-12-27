@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
+import { NameContext, greeting } from '../lib/greeting';
 import CalendarCard from '../components/CalendarCard';
 import Card from '../components/Card';
 import Mascot from '../components/Mascot';
@@ -128,6 +129,7 @@ const tools = [
 
 export default function Home() {
   const [list, setList] = useState(load);
+  const name = useContext(NameContext);
   const { left } = baon.totals();
   const [ask, setAsk] = useState(0);
   const toDeadlines = () => {
@@ -148,7 +150,7 @@ export default function Home() {
     <>
       <div className="home-top wide">
         <section className="today">
-          <div className="who"><h2>Today</h2><Mascot size={82} mood={mood} interactive /></div>
+          <div className="who"><h2>Today</h2><Mascot size={82} mood={mood} interactive hello={greeting(name)} /></div>
           {!list.length && <button type="button" className="more" onClick={toDeadlines}>No deadlines yet. Add one →</button>}
           {sorted.slice(0, 3).map(x => {
             const d = daysLeft(x.date);

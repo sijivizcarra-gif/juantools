@@ -124,3 +124,8 @@ html body .today .more{display:block;width:100%;margin-bottom:8px;background:tra
 .fel-promo .fel-btn{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;white-space:nowrap;min-height:46px;padding:0 20px;border-radius:50px;background:var(--brand);color:var(--on);font-weight:800;box-shadow:0 6px 16px color-mix(in srgb,var(--brand) 28%,transparent)}
 @media(max-width:600px){.fel-promo{flex-wrap:wrap;padding:18px}.fel-promo .fel-btn{width:100%}}
 #deadlines>.card{height:100%}
+
+/* Slide ng text sa bubble ni Juan */
+.juan-slide{display:block;overflow:hidden}
+.juan-slide>span{display:block;animation:juan-slide-up 420ms ease both}
+@keyframes juan-slide-up{from{transform:translateY(100%);opacity:0}to{transform:none;opacity:1}}

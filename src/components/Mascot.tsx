@@ -14,6 +14,9 @@ const quotes = [
   'Wanna study Engineering? Try Fel Reviewers! ⚙️',
 ];
 
+// Isang beses lang ang intro bubble sa bawat bukas ng app.
+let introShown = false;
+
 const eyes = (y: number) => (
   <g className="juan-eyes">
     {[45, 75].map(x => (
@@ -50,7 +53,7 @@ function JuanSvg({ size, mood }: { size: number; mood: Mood }) {
   );
 }
 
-export default function Mascot({ size, mood = 'happy', interactive = false }: { size: number; mood?: Mood; interactive?: boolean }) {
+export default function Mascot({ size, mood = 'happy', interactive = false, hello }: { size: number; mood?: Mood; interactive?: boolean; hello?: string }) {
   const [pets, setPets] = useState(0);
   const [activeMood, setActiveMood] = useState<Mood | null>(null);
   const [quote, setQuote] = useState<string | null>(null);
@@ -64,8 +67,19 @@ export default function Mascot({ size, mood = 'happy', interactive = false }: { 
 
   useEffect(() => clearTimers, [clearTimers]);
 
+  // Bati muna, tapos magsa-slide sa motivation text.
+  const [intro, setIntro] = useState<'hello' | 'quote' | null>(() => (hello && !introShown ? 'hello' : null));
+  useEffect(() => {
+    if (intro !== 'hello') return;
+    const id = window.setTimeout(() => { introShown = true; setIntro('quote'); }, 6000); // lampas sa splash
+    return () => clearTimeout(id);
+  }, [intro]);
+  const text = quote ?? (intro === 'hello' ? hello : intro === 'quote' ? quotes[1] : null);
+
   const pet = useCallback(() => {
     clearTimers();
+    introShown = true;
+    setIntro(null);
     const nextPets = pets + 1;
     setPets(nextPets);
     setHopKey(k => k + 1);
@@ -88,9 +102,9 @@ export default function Mascot({ size, mood = 'happy', interactive = false }: { 
 
   return (
     <span className="juan-wrap">
-      {quote && (
-        <span key={`q-${hopKey}`} className="juan-bubble" role="status" aria-live="polite">
-          {quote}
+      {text && (
+        <span className="juan-bubble" role="status" aria-live="polite">
+          <span className="juan-slide"><span key={text}>{text}</span></span>
         </span>
       )}
       <button
