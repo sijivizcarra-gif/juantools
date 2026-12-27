@@ -88,3 +88,4 @@ html body .auth button.end{align-self:flex-end}
   .auth-hero{flex-direction:column-reverse;justify-content:center;text-align:center;min-height:440px}
   .auth-hero h1{font-size:36px}
 }
+#app-menu .menu-group>button{border-radius:0!important}
