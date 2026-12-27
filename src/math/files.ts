@@ -1,6 +1,6 @@
 import { clearCards, layout } from './card';
 import { drawPage } from './draw';
-import { extent, newPage, uid, type Note, type Page } from './model';
+import { extent, newPage, photoBox, uid, type Note, type Page } from './model';
 import { loadAsset, saveAsset } from './store';
 
 const images = new Map<string, Promise<HTMLImageElement | undefined>>();
@@ -29,7 +29,7 @@ async function paint(page: Page) {
   const c = canvas.getContext('2d')!;
   c.setTransform(scale, 0, 0, scale, -x1 * scale, -y1 * scale);
   const bg = page.bg ? await image(page.bg) : undefined;
-  if (page.bg && !bg) throw new Error('A PDF page background could not be loaded.');
+  if (page.bg && !bg) throw new Error('A page background could not be loaded.');
   // Make sure the math fonts of the cards are ready before copying them.
   page.items.forEach(i => { if (i.t === 'problem') layout(i); });
   await document.fonts.ready;
@@ -78,4 +78,23 @@ export async function importPdf(file: File, progress: (m: string) => void): Prom
     }
     return pages;
   } finally { await task.destroy(); }
+}
+/** A new grid page with the photo on top. The photo is shrunk and stored on this device. */
+export async function photoPage(file: File): Promise<Page> {
+  if (file.size > 20 * 1024 * 1024) throw new Error('The photo must be 20 MB or smaller.');
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode().catch(() => { throw new Error('This photo format cannot be opened. Try a JPG or PNG.'); });
+    const s = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(img.naturalWidth * s)); canvas.height = Math.max(1, Math.round(img.naturalHeight * s));
+    const c = canvas.getContext('2d')!;
+    c.fillStyle = '#ffffff'; c.fillRect(0, 0, canvas.width, canvas.height);
+    c.drawImage(img, 0, 0, canvas.width, canvas.height);
+    const id = uid();
+    await saveAsset(id, await toBlob(canvas, 'image/jpeg'));
+    return { ...newPage('grid'), bg: id, bgBox: photoBox(canvas.width, canvas.height) };
+  } finally { URL.revokeObjectURL(url); }
 }

@@ -1,4 +1,4 @@
-export type Paper = 'blank' | 'grid' | 'lined';
+export type Paper = 'blank' | 'grid' | 'lined' | 'axes';
 export type ShapeKind = 'line' | 'rect' | 'ellipse' | 'triangle';
 export type Item =
   | { t: 'stroke'; hi: boolean; color: string; size: number; pts: number[] } // x, y, pressure
@@ -7,11 +7,15 @@ export type Item =
   | Problem;
 /** An AI problem card. x, y is the top left corner. */
 export type Problem = { t: 'problem'; color: string; size: number; pts: number[]; w: number; h: number; n: number; q: string; a: string; steps: string; open: boolean };
-export type Page = { id: string; w: number; h: number; paper: Paper; items: Item[]; bg?: string };
+export type Page = { id: string; w: number; h: number; paper: Paper; items: Item[]; bg?: string;
+  /** Set for inserted photos: `bg` covers only this box [x, y, w, h] and the paper shows around it. */
+  bgBox?: [number, number, number, number] };
 export type Note = { id: string; name: string; pages: Page[]; updated: number };
 
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 export const newPage = (paper: Paper = 'grid', w = 800, h = 1130): Page => ({ id: uid(), w, h, paper, items: [] });
+/** Paper for a new page that follows this one. A full-page PDF background is followed by a blank page. */
+export const nextPaper = (p: Page): Paper => (p.bg && !p.bgBox ? 'blank' : p.paper);
 export const newNote = (name: string): Note => ({ id: uid(), name, pages: [newPage()], updated: Date.now() });
 
 let ruler: CanvasRenderingContext2D | null | undefined;
@@ -134,4 +138,20 @@ export function scale(i: Item, f: number, ox: number, oy: number): Item {
   const step = i.t === 'stroke' ? 3 : 2;
   const pts = i.pts.map((v, k) => (k % step === 0 ? ox + (v - ox) * f : k % step === 1 ? oy + (v - oy) * f : v));
   return { ...i, pts, size: i.t === 'text' ? Math.max(TEXT_MIN, Math.min(TEXT_MAX, i.size * f)) : i.size * f };
+}
+
+/** Where a photo sits at the top of an 800 x 1130 page, leaving room to solve below. */
+export function photoBox(w: number, h: number): [number, number, number, number] {
+  const s = Math.min(752 / w, 560 / h, 2);
+  return [Math.round((800 - w * s) / 2), 24, Math.round(w * s), Math.round(h * s)];
+}
+
+/** End of a straight line: pulled to the nearest 15 degrees when within 4, and kept inside `box` without changing its angle. */
+export function snapLine(x1: number, y1: number, x2: number, y2: number, box: [number, number, number, number]): [number, number] {
+  const angle = Math.atan2(y2 - y1, x2 - x1), step = Math.PI / 12, near = Math.round(angle / step) * step;
+  if (Math.abs(angle - near) > Math.PI / 45) return [x2, y2];
+  const length = Math.hypot(x2 - x1, y2 - y1), dx = Math.cos(near) * length, dy = Math.sin(near) * length;
+  const room = (from: number, by: number, lo: number, hi: number) => (Math.abs(by) < 1e-9 ? 1 : Math.max(0, ((by > 0 ? hi : lo) - from) / by));
+  const f = Math.min(1, room(x1, dx, box[0], box[2]), room(y1, dy, box[1], box[3]));
+  return [x1 + dx * f, y1 + dy * f];
 }

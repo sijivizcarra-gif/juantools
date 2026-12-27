@@ -1,5 +1,6 @@
 import type { Item } from '../../api/generate';
 import type { Doc } from './documents';
+import { addFormulas } from './formulas';
 
 const SIZE = 12_000;
 /** Hinahati ang BUONG lesson sa magkakasunod na bahagi, para may tanong mula simula hanggang dulo. */
@@ -43,10 +44,12 @@ export async function generate(doc: Doc, count: number, language: string, progre
       };
       const saved = done.get(key);
       if (saved) return take(saved);
-      const res = await fetch('/api/generate', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pages, count: share, language, difficulty: 'Normal', kind, avoid: [...(more?.avoid ?? []), ...found.keys()].slice(-30), style: more?.style }) });
+      const res = await fetch('/api/generate', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pages, count: share, language, difficulty: 'Normal', kind, formulas: true, avoid: [...(more?.avoid ?? []), ...found.keys()].slice(-30), style: more?.style }) });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.items) throw new Error(data.error ?? 'Could not reach the AI server.');
       done.set(key, data.items);
+      // Personal formulas are a bonus: a problem here must never stop the questions.
+      try { if (Array.isArray(data.formulas)) addFormulas(data.formulas); } catch { /* skipped */ }
       return take(data.items as Item[]);
     }));
     if (!more) for (const r of results) if (r.status === 'fulfilled') for (const x of r.value) if (found.size < count) found.set(x.q.toLowerCase(), x);

@@ -7,14 +7,15 @@ import Maker from '../math/MakerDialog';
 import { dismiss, retry, useMaker } from '../math/maker';
 import Icon from '../math/icons';
 import { drawPage } from '../math/draw';
-import { exportPdf, exportPng, forgetImage, image, importPdf } from '../math/files';
-import { extent, newNote, newPage, uid, unused, type Item, type Note, type Page, type Problem, type Paper, type ShapeKind } from '../math/model';
+import { exportPdf, exportPng, forgetImage, image, importPdf, photoPage } from '../math/files';
+import Formulas from '../math/Formulas';
+import { extent, newNote, newPage, nextPaper, uid, unused, type Item, type Note, type Page, type Problem, type Paper, type ShapeKind } from '../math/model';
 import { deleteAsset, deleteNote, listNotes, saveNote } from '../math/store';
 import '../styles/math.css';
 
 const tools: [Tool, string][] = [['pen', 'Pen'], ['hi', 'Highlighter'], ['eraser', 'Eraser'], ['lasso', 'Lasso'], ['text', 'Text'], ['shape', 'Shape'], ['hand', 'Move']];
 const shapes: ShapeKind[] = ['line', 'rect', 'ellipse', 'triangle'];
-const papers: Paper[] = ['blank', 'grid', 'lined'];
+const papers: Paper[] = ['blank', 'grid', 'lined', 'axes'];
 const colors = ['#1e1b2e', '#1d63b8', '#d0312d', '#0f766e', '#f5b700'];
 const pref = (key: string) => { try { return localStorage.getItem('juantools-math-' + key); } catch { return null; } };
 const remember = (key: string, v: string) => { try { localStorage.setItem('juantools-math-' + key, v); } catch { /* preference only */ } };
@@ -129,6 +130,7 @@ export default function MathSpace() {
   }, [!note]);
 
   const [making, setMaking] = useState(false);
+  const [formulas, setFormulas] = useState(false);
   const [picked, setPicked] = useState<{ page: string; k: number } | null>(null);
   const { job } = useMaker();
   const placing = useRef(false);
@@ -154,7 +156,7 @@ export default function MathSpace() {
         let k = pages.findIndex(p => p.id === mine.pages[mine.pages.length - 1]);
         if (k < 0 || mine.slots >= 3) {
           const only = !mine.pages.length && pages.length === 1 && !pages[0]!.items.length && !pages[0]!.bg;
-          if (!only) pages.push(newPage(pages[0]!.bg ? 'blank' : pages[0]!.paper));
+          if (!only) pages.push(newPage(nextPaper(pages[0]!)));
           k = pages.length - 1; mine.pages.push(pages[k]!.id); mine.slots = 0;
         }
         const old = pages[k]!, log = logs.get(old.id) ?? { undo: [], redo: [] };
@@ -197,7 +199,7 @@ export default function MathSpace() {
     const at = index + dir;
     if (at < 0) return;
     const pages = [...note.pages];
-    if (at >= pages.length) pages.push(newPage(page.bg ? 'blank' : page.paper));
+    if (at >= pages.length) pages.push(newPage(nextPaper(page)));
     const to = pages[at]!, [, , x2, y2] = extent(to);
     const below = Math.max(0, ...to.items.map(x => (x.t === 'problem' ? x.pts[1]! + x.h + 24 : 0)));
     const overlaps = to.items.some(x => x.t === 'problem' && card.pts[1]! < x.pts[1]! + x.h && card.pts[1]! + card.h > x.pts[1]!);
@@ -231,6 +233,17 @@ export default function MathSpace() {
     try { await job(); } catch (e) { setError(e instanceof Error && e.message ? e.message : 'Something went wrong. Your notes are safe.'); }
     setBusy('');
   };
+  // Adds the photo page after the current one, even if more was drawn while the photo was loading.
+  const addPhoto = (file: File) => run('Adding photo', async () => {
+    const noteId = note.id, after = page.id;
+    const made = await photoPage(file);
+    const target = latest.current.note?.id === noteId ? latest.current.note : latest.current.notes.find(n => n.id === noteId);
+    if (!target) { doom(made.bg!); return; }
+    const at = target.pages.findIndex(p => p.id === after) + 1 || target.pages.length;
+    const next = { ...target, pages: [...target.pages.slice(0, at), made, ...target.pages.slice(at)], updated: Date.now() };
+    if (latest.current.note?.id === noteId) { update(next); setIndex(at); }
+    else { await saveNote(next); setNotes(all => all.map(n => (n.id === noteId ? next : n))); }
+  });
   const removeNote = async () => {
     if (!confirm(`Delete “${note.name}” and all its pages?`)) return;
     clearTimeout(timer.current); pending.current = null;
@@ -315,6 +328,7 @@ export default function MathSpace() {
         </div>
       </footer>
 
+      {formulas && <Formulas onClose={() => setFormulas(false)} />}
       {making && <Maker noteId={note.id} onClose={() => setMaking(false)} />}
       {panel && <div className="mw-shade" onClick={() => setPanel(null)} />}
       {panel === 'pages' && <nav className="mw-panel left" aria-label="Pages">
@@ -330,13 +344,18 @@ export default function MathSpace() {
           </div>
         </div>)}
         {deleted && <button type="button" onClick={restore}>Restore deleted page</button>}
-          <button type="button" className="main" onClick={() => { setPages([...note.pages, newPage(page.bg ? 'blank' : page.paper)]); setIndex(note.pages.length); setPanel(null); }}>+ Add page</button>
+          <button type="button" className="main" onClick={() => { setPages([...note.pages, newPage(nextPaper(page))]); setIndex(note.pages.length); setPanel(null); }}>+ Add page</button>
       </nav>}
       {panel === 'tools' && <nav className="mw-panel right" aria-label="Tools">
         <h2>Paper</h2>
-        <div className="mw-seg" role="group" aria-label="Paper style">{papers.map(k => <button type="button" key={k} aria-pressed={page.paper === k} disabled={!!page.bg} onClick={() => setPages(note.pages.map(p => (p.id === page.id ? { ...p, paper: k } : p)))}>{k[0]!.toUpperCase() + k.slice(1)}</button>)}</div>
+        <div className="mw-seg" role="group" aria-label="Paper style">{papers.map(k => <button type="button" key={k} aria-pressed={page.paper === k} disabled={!!page.bg && !page.bgBox} onClick={() => setPages(note.pages.map(p => (p.id === page.id ? { ...p, paper: k } : p)))}>{k[0]!.toUpperCase() + k.slice(1)}</button>)}</div>
         <label><input type="checkbox" checked={finger} onChange={e => { setFinger(e.target.checked); remember('finger', e.target.checked ? '1' : '0'); }} /> Draw with finger</label>
+        <button type="button" onClick={() => { setPanel(null); setFormulas(true); }}>Formulas</button>
         <h2>Files</h2>
+        <label className="mw-file">Insert photo<input type="file" accept="image/*" disabled={!!busy} onChange={e => {
+          const file = e.target.files?.[0]; e.target.value = ''; setPanel(null);
+          if (file) void addPhoto(file);
+        }} /></label>
         <button type="button" disabled={!!job?.busy} onClick={() => { setPanel(null); setMaking(true); }}>Make problems (AI)</button>
         <label className="mw-file">Write on a PDF<input type="file" accept="application/pdf" disabled={!!busy} onChange={e => {
           const file = e.target.files?.[0]; e.target.value = ''; setPanel(null);

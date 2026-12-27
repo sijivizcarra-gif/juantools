@@ -4,7 +4,7 @@ import { drawItem, drawPage } from './draw';
 import { image } from './files';
 import Icon from './icons';
 import { recognize, type Snap } from './shape';
-import { bounds, erase, extent, hits, inkHalf, inside, lassoed, move, scale, TEXT_MAX, TEXT_MIN, type Item, type Page, type ShapeKind } from './model';
+import { bounds, erase, extent, hits, inkHalf, inside, lassoed, move, scale, snapLine, TEXT_MAX, TEXT_MIN, type Item, type Page, type ShapeKind } from './model';
 
 export type Eraser = { area: boolean; size: number; hiOnly: boolean };
 export type Tool = 'pen' | 'hi' | 'eraser' | 'lasso' | 'text' | 'shape' | 'hand';
@@ -270,7 +270,12 @@ export default function Board(props: Props) {
       g.items = erase(g.items!, [g.x, g.y], [x, y], reach(props.eraser) / view.current.s, props.eraser.area, props.eraser.hiOnly);
       g.x = x; g.y = y;
     }
-    else if (g.item?.t === 'shape') g.item.pts = [g.x, g.y, ...clamp(x, y, inkHalf(g.item.size, false) + 0.01)];
+    else if (g.item?.t === 'shape') {
+      const r = inkHalf(g.item.size, false) + 0.01;
+      let end = clamp(x, y, r);
+      if (g.item.kind === 'line') { const [a, b, c, d] = extent(page); end = snapLine(g.x, g.y, ...end, [a + r, b + r, c - r, d - r]); }
+      g.item.pts = [g.x, g.y, ...end];
+    }
     else if (g.item?.t === 'stroke') {
       // All in-between pen samples, so fast writing stays smooth.
       const all = e.nativeEvent.getCoalescedEvents?.() ?? [];
@@ -298,7 +303,7 @@ export default function Board(props: Props) {
       // Right after Undo, a quick finger tap is taken as an accident, so Redo is not lost.
       const accident = props.canRedo && g.finger && g.item?.t === 'stroke' && !g.moved && e.timeStamp - g.at! < 200;
       if (g.kind === 'erase' && g.items === page.items) {
-        const why = g.card_hit ? 'Problem cards are removed with their × button.' : props.eraser.hiOnly ? '"Erase highlighter only" is on.' : page.bg ? 'The PDF page itself cannot be erased.' : '';
+        const why = g.card_hit ? 'Problem cards are removed with their × button.' : props.eraser.hiOnly ? '"Erase highlighter only" is on.' : page.bg ? (page.bgBox ? 'The photo itself cannot be erased.' : 'The PDF page itself cannot be erased.') : '';
         if (why) props.onNotice(why);
       }
       if (accident) { /* ignored */ }
