@@ -2,10 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Board, { type Eraser, type Tool } from '../math/Board';
 import Calculator from '../math/Calculator';
+import { clearCards, layout } from '../math/card';
+import Maker from '../math/Maker';
+import { dismiss, retry, useMaker } from '../math/maker';
 import Icon from '../math/icons';
 import { drawPage } from '../math/draw';
 import { exportPdf, exportPng, forgetImage, image, importPdf } from '../math/files';
-import { extent, newNote, newPage, uid, unused, type Item, type Note, type Page, type Paper, type ShapeKind } from '../math/model';
+import { extent, newNote, newPage, uid, unused, type Item, type Note, type Page, type Problem, type Paper, type ShapeKind } from '../math/model';
 import { deleteAsset, deleteNote, listNotes, saveNote } from '../math/store';
 import '../styles/math.css';
 
@@ -111,6 +114,53 @@ export default function MathSpace() {
     return () => { watch.disconnect(); root.style.removeProperty('--mw-foot'); };
   }, [!note]);
 
+  const [making, setMaking] = useState(false);
+  const { job } = useMaker();
+  const placing = useRef(false);
+  const latest = useRef({ note, notes });
+  latest.current = { note, notes };
+  // Puts newly received problems on their own pages, three per page, without touching other work.
+  const place = async () => {
+    const mine = job;
+    if (!mine || placing.current || mine.placed >= mine.got.length || !latest.current.notes.length) return;
+    placing.current = true;
+    try {
+    await document.fonts.ready; // also leaves React's commit, where cards cannot be measured
+    const fresh = mine.got.slice(mine.placed);
+    const cards: Problem[] = fresh.map(p => ({ t: 'problem', color: '#1e1b2e', size: 0, pts: [24, 24], w: 752, h: 0, open: false, ...p }));
+    cards.forEach(c => layout(c));
+    await document.fonts.ready;
+    clearCards();
+    // Read the note only now, so strokes drawn while waiting are kept.
+    const target = latest.current.note?.id === mine.noteId ? latest.current.note : latest.current.notes.find(n => n.id === mine.noteId);
+    if (target) {
+      const pages = [...target.pages];
+      for (const card of cards) {
+        let k = pages.findIndex(p => p.id === mine.pages[mine.pages.length - 1]);
+        if (k < 0 || mine.slots >= 3) {
+          const only = !mine.pages.length && pages.length === 1 && !pages[0]!.items.length && !pages[0]!.bg;
+          if (!only) pages.push(newPage(pages[0]!.bg ? 'blank' : pages[0]!.paper));
+          k = pages.length - 1; mine.pages.push(pages[k]!.id); mine.slots = 0;
+        }
+        const old = pages[k]!, log = history.current.get(old.id) ?? { undo: [], redo: [] };
+        history.current.set(old.id, log);
+        log.undo.push(old.items); log.redo = [];
+        pages[k] = { ...old, items: [...old.items, { ...card, h: layout(card).h, pts: [24, 24 + mine.slots * 368] }] };
+        mine.slots++;
+      }
+      const next = { ...target, pages, updated: Date.now() };
+      latest.current = { note: latest.current.note?.id === next.id ? next : latest.current.note, notes: latest.current.notes.map(n => (n.id === next.id ? next : n)) };
+      setNotes(all => all.map(n => (n.id === next.id ? next : n)));
+      setNote(cur => (cur?.id === next.id ? next : cur));
+      if (pending.current && pending.current.id !== next.id) await flush();
+      pending.current = next; await flush();
+    }
+    mine.placed += fresh.length;
+    } finally { placing.current = false; }
+    setTick(t => t + 1);
+  };
+  useEffect(() => { void place(); });
+
   if (!note) return <div className="spinner page" role="status" aria-label="Loading" />;
   const page = note.pages[Math.min(index, note.pages.length - 1)]!;
   const log = history.current.get(page.id) ?? { undo: [], redo: [] };
@@ -162,6 +212,12 @@ export default function MathSpace() {
         <button type="button" aria-label="Tools" onClick={() => setPanel('tools')}><Icon name="more" /></button>
       </header>
       {error && <p className="mw-error" role="alert">{error}<button type="button" onClick={() => setError('')}>OK</button></p>}
+      {job && <div className="mw-error mw-job" role={job.error ? 'alert' : 'status'}>
+        <span>{job.busy || job.error || `${job.got.length} problems added.`}</span>
+        {!job.busy && job.error && <button type="button" onClick={retry}>Retry</button>}
+        {job.noteId === note.id && note.pages.some(p => p.id === job.pages[0]) && <button type="button" onClick={() => setIndex(note.pages.findIndex(p => p.id === job.pages[0]))}>View</button>}
+        {!job.busy && <button type="button" onClick={dismiss}>OK</button>}
+      </div>}
       <main>
         <Board page={page} eraser={eraser} onStart={() => setEraserOpen(false)} tool={tool} color={color} size={size} shape={shape} finger={finger} onChange={change}
           onPen={() => { if (pref('finger') === null) { setFinger(false); remember('finger', '0'); } }} />
@@ -178,7 +234,7 @@ export default function MathSpace() {
           </div>
           <label className="mw-switch">Erase highlighter only<input type="checkbox" role="switch" checked={eraser.hiOnly} onChange={e => tune({ hiOnly: e.target.checked })} /></label>
           <button type="button" onClick={() => {
-            const rest = eraser.hiOnly ? page.items.filter(i => !(i.t === 'stroke' && i.hi)) : [];
+            const rest = page.items.filter(i => (eraser.hiOnly ? !(i.t === 'stroke' && i.hi) : i.t === 'problem'));
             if (rest.length !== page.items.length && confirm(eraser.hiOnly ? 'Erase all highlighter on this page?' : 'Erase all handwriting on this page?')) change(rest);
             setEraserOpen(false);
           }}>{eraser.hiOnly ? 'Erase all highlighter' : 'Erase all handwriting'}</button>
@@ -201,6 +257,7 @@ export default function MathSpace() {
         </div>
       </footer>
 
+      {making && <Maker noteId={note.id} onClose={() => setMaking(false)} />}
       {panel && <div className="mw-shade" onClick={() => setPanel(null)} />}
       {panel === 'pages' && <nav className="mw-panel left" aria-label="Pages">
         <h2>Pages</h2>
@@ -221,6 +278,7 @@ export default function MathSpace() {
         <div className="mw-seg" role="group" aria-label="Paper style">{papers.map(k => <button type="button" key={k} aria-pressed={page.paper === k} disabled={!!page.bg} onClick={() => setPages(note.pages.map(p => (p.id === page.id ? { ...p, paper: k } : p)))}>{k[0]!.toUpperCase() + k.slice(1)}</button>)}</div>
         <label><input type="checkbox" checked={finger} onChange={e => { setFinger(e.target.checked); remember('finger', e.target.checked ? '1' : '0'); }} /> Draw with finger</label>
         <h2>Files</h2>
+        <button type="button" disabled={!!job?.busy} onClick={() => { setPanel(null); setMaking(true); }}>Make problems (AI)</button>
         <label className="mw-file">Write on a PDF<input type="file" accept="application/pdf" disabled={!!busy} onChange={e => {
           const file = e.target.files?.[0]; e.target.value = ''; setPanel(null);
           if (file) void run('Opening PDF', async () => {

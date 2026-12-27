@@ -1,3 +1,4 @@
+import { layout } from './card';
 import { outline, type Item, type Page } from './model';
 
 export function drawItem(c: CanvasRenderingContext2D, i: Item) {
@@ -5,7 +6,8 @@ export function drawItem(c: CanvasRenderingContext2D, i: Item) {
   c.strokeStyle = c.fillStyle = i.color;
   c.lineCap = c.lineJoin = 'round';
   c.lineWidth = i.size;
-  if (i.t === 'text') {
+  if (i.t === 'problem') { c.translate(i.pts[0]!, i.pts[1]!); layout(i).draw(c); }
+  else if (i.t === 'text') {
     c.font = `${i.size}px Nunito, system-ui, sans-serif`;
     c.textBaseline = 'top';
     i.text.split('\n').forEach((l, k) => c.fillText(l, i.pts[0]!, i.pts[1]! + k * i.size * 1.3));
@@ -42,5 +44,7 @@ export function drawPage(c: CanvasRenderingContext2D, page: Page, bg?: CanvasIma
     if (page.paper === 'grid') for (let x = Math.ceil(x1 / 32) * 32; x < x2; x += 32) { c.moveTo(x, y1); c.lineTo(x, y2); }
     c.stroke();
   }
-  page.items.forEach(i => drawItem(c, i));
+  // Cards lie under the ink, so solutions can be written over them.
+  page.items.forEach(i => { if (i.t === 'problem') drawItem(c, i); });
+  page.items.forEach(i => { if (i.t !== 'problem') drawItem(c, i); });
 }

@@ -1,3 +1,4 @@
+import { clearCards, layout } from './card';
 import { drawPage } from './draw';
 import { extent, newPage, uid, type Note, type Page } from './model';
 import { loadAsset, saveAsset } from './store';
@@ -29,6 +30,10 @@ async function paint(page: Page) {
   c.setTransform(scale, 0, 0, scale, -x1 * scale, -y1 * scale);
   const bg = page.bg ? await image(page.bg) : undefined;
   if (page.bg && !bg) throw new Error('A PDF page background could not be loaded.');
+  // Make sure the math fonts of the cards are ready before copying them.
+  page.items.forEach(i => { if (i.t === 'problem') layout(i); });
+  await document.fonts.ready;
+  clearCards();
   drawPage(c, page, bg, [x1, y1, x2, y2]);
   return canvas;
 }

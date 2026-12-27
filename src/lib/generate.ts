@@ -22,7 +22,9 @@ export function split(doc: Doc, count: number) {
 
 const done = new Map<string, Item[]>(); // tapos na parts, para hindi ulit bayaran sa retry
 
-export async function generate(doc: Doc, count: number, language: string, progress: (m: string) => void, kind: 'choice' | 'identification' | 'solve' | 'explain' = 'choice') {
+export async function generate(doc: Doc, count: number, language: string, progress: (m: string) => void, kind: 'choice' | 'identification' | 'solve' | 'explain' = 'choice',
+  // Used by the Math Workspace only: a problem style, questions to skip, and each batch as soon as it arrives.
+  more?: { style: string; avoid: string[]; onItems: (items: Item[]) => void }) {
   const all = split(doc, count), parts = all.length;
   const found = new Map<string, Item>();
   // Dagdag na rounds kapag kulang: may mga item na hindi pumapasa sa check.
@@ -32,16 +34,22 @@ export async function generate(doc: Doc, count: number, language: string, progre
     const results = await Promise.allSettled(Array.from({ length: calls }, async (_, i) => {
       const pages = all[(Math.floor(i * all.length / calls) + round) % all.length];
       const share = Math.floor(need / calls) + (i < need % calls ? 1 : 0);
-      const key = [doc.hash, count, language, round, i, kind].join();
+      const key = [doc.hash, count, language, round, i, kind, ...(more ? [more.style, more.avoid.length] : [])].join();
+      const take = (items: Item[]) => {
+        if (!more) return items;
+        const fresh = items.filter(x => found.size < count && !found.has(x.q.toLowerCase()) && !more.avoid.includes(x.q) && found.set(x.q.toLowerCase(), x));
+        if (fresh.length) more.onItems(fresh);
+        return items;
+      };
       const saved = done.get(key);
-      if (saved) return saved;
-      const res = await fetch('/api/generate', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pages, count: share, language, difficulty: 'Normal', kind, avoid: [...found.keys()] }) });
+      if (saved) return take(saved);
+      const res = await fetch('/api/generate', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pages, count: share, language, difficulty: 'Normal', kind, avoid: [...(more?.avoid ?? []), ...found.keys()].slice(-30), style: more?.style }) });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.items) throw new Error(data.error ?? 'Could not reach the AI server.');
       done.set(key, data.items);
-      return data.items as Item[];
+      return take(data.items as Item[]);
     }));
-    for (const r of results) if (r.status === 'fulfilled') for (const x of r.value) if (found.size < count) found.set(x.q.toLowerCase(), x);
+    if (!more) for (const r of results) if (r.status === 'fulfilled') for (const x of r.value) if (found.size < count) found.set(x.q.toLowerCase(), x);
     if (!found.size) { const bad = results.find(r => r.status === 'rejected'); if (bad?.status === 'rejected') throw bad.reason; }
   }
   if (!found.size) throw new Error('The lesson does not have enough content to make questions.');

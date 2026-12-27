@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent as RPointer } from 'react';
+import { HEAD, layout, onFonts } from './card';
 import { drawItem, drawPage } from './draw';
 import { image } from './files';
 import Icon from './icons';
@@ -8,7 +9,7 @@ import { bounds, erase, extent, hits, inkHalf, inside, lassoed, move, type Item,
 export type Eraser = { area: boolean; size: number; hiOnly: boolean };
 export type Tool = 'pen' | 'hi' | 'eraser' | 'lasso' | 'text' | 'shape' | 'hand';
 type Props = { page: Page; tool: Tool; color: string; size: number; shape: ShapeKind; finger: boolean; eraser: Eraser; onStart: () => void; onPen: () => void; onChange: (items: Item[], via?: Item[]) => void };
-type Gesture = { id: number; kind: 'draw' | 'erase' | 'lasso' | 'move' | 'pan' | 'text'; x: number; y: number; sx: number; sy: number; item?: Item; poly?: number[]; items?: Item[]; dx: number; dy: number; snap?: Snap };
+type Gesture = { id: number; kind: 'draw' | 'erase' | 'lasso' | 'move' | 'pan' | 'text' | 'card'; card?: { k: number; zone: 'head' | 'close' | 'button' }; x: number; y: number; sx: number; sy: number; item?: Item; poly?: number[]; items?: Item[]; dx: number; dy: number; snap?: Snap };
 const reach = (e: Eraser) => 5 + e.size * 3; // eraser radius on screen
 
 export default function Board(props: Props) {
@@ -50,8 +51,9 @@ export default function Board(props: Props) {
     }
     const under = base.current!.getContext('2d')!, over = top.current!.getContext('2d')!;
     const moving = g?.kind === 'move';
+    const dragged = g?.kind === 'card' && g.card!.zone === 'head' ? g.card!.k : -1;
     const items = g?.kind === 'erase' ? g.items! : g?.snap ? page.items.slice(0, page.items.length - g.snap.used)
-      : page.items.map((i, k) => (moving && selected.includes(k) ? move(i, g.dx, g.dy) : i));
+      : page.items.map((i, k) => ((moving && selected.includes(k)) || k === dragged ? move(i, g!.dx, g!.dy) : i));
     if (label.current) label.current.textContent = `${Math.round(s * 100)}%`;
     const sheet = extent(page);
     drawPage(under, { ...page, items }, bg.current, sheet);
@@ -86,6 +88,19 @@ export default function Board(props: Props) {
       g.snap = recognize(g.item, latest.current.props.page.items, view.current.s) ?? undefined;
       if (g.snap) { navigator.vibrate?.(15); redraw(); }
     }, 600);
+  };
+  useEffect(() => onFonts(redraw), []);
+  /** The header, close or answer button of a card under the point. */
+  const cardAt = (x: number, y: number): Gesture['card'] => {
+    for (let k = page.items.length - 1; k >= 0; k--) {
+      const i = page.items[k]!;
+      if (i.t !== 'problem') continue;
+      const [a, b, c, d] = bounds(i);
+      if (x < a || x > c || y < b || y > d) continue;
+      const [top, bottom] = layout(i).button;
+      if (y < b + HEAD) return { k, zone: x > c - 80 ? 'close' : 'head' };
+      return y > b + top - 8 && y < b + bottom + 8 && x < a + 260 ? { k, zone: 'button' } : undefined;
+    }
   };
   useEffect(() => {
     const el = box.current!;
@@ -155,6 +170,8 @@ export default function Board(props: Props) {
     props.onStart();
     e.currentTarget.setPointerCapture(e.pointerId);
     const g: Gesture = { id: e.pointerId, kind: 'pan', x, y, sx, sy, dx: 0, dy: 0 };
+    const card = tool === 'lasso' || tool === 'eraser' || e.button === 1 ? undefined : cardAt(x, y);
+    if (card) { gesture.current = { ...g, kind: 'card', card }; redraw(); return; }
     const [x1, y1, x2, y2] = extent(page), off = x < x1 || x > x2 || y < y1 || y > y2;
     const panOnly = off || tool === 'hand' || e.button === 1 || (e.pointerType === 'touch' && !finger);
     if (!panOnly) {
@@ -192,6 +209,7 @@ export default function Board(props: Props) {
     const [x, y] = world(sx, sy);
     if (g.kind === 'pan') { view.current.x += sx - g.sx; view.current.y += sy - g.sy; g.sx = sx; g.sy = sy; }
     else if (g.kind === 'move') [g.dx, g.dy] = slide(selected, x - g.x, y - g.y);
+    else if (g.kind === 'card') { if (g.card!.zone === 'head') [g.dx, g.dy] = slide([g.card!.k], x - g.x, y - g.y); }
     else if (g.kind === 'lasso') g.poly!.push(x, y);
     else if (g.kind === 'erase') {
       g.items = erase(g.items!, [g.x, g.y], [x, y], reach(props.eraser) / view.current.s, props.eraser.area, props.eraser.hiOnly);
@@ -221,6 +239,18 @@ export default function Board(props: Props) {
       if (g.kind === 'erase' && g.items !== page.items) props.onChange(g.items!);
       if (g.kind === 'lasso') setSelected(lassoed(page.items, g.poly!));
       if (g.kind === 'move' && (g.dx || g.dy)) props.onChange(page.items.map((i, k) => (selected.includes(k) ? move(i, g.dx, g.dy) : i)));
+      if (g.kind === 'card') {
+        const { k, zone } = g.card!, item = page.items[k], [ex, ey] = local(e), still = Math.hypot(ex - g.sx, ey - g.sy) < 10;
+        const set = (next: Item[]) => props.onChange(next);
+        if (item?.t !== 'problem') { /* gone */ }
+        else if (zone === 'head') { if (g.dx || g.dy) set(page.items.map((i, j) => (j === k ? move(i, g.dx, g.dy) : i))); }
+        else if (still && zone === 'close') set(page.items.filter((_, j) => j !== k));
+        else if (still) {
+          const open = !item.open, h = layout({ ...item, open }).h, [, y1, , y2] = extent(page);
+          const next = { ...item, open, h, pts: [item.pts[0]!, Math.max(y1, Math.min(item.pts[1]!, y2 - h))] };
+          set(page.items.map((i, j) => (j === k ? next : i)));
+        }
+      }
       if (g.kind === 'text') {
         const index = page.items.findIndex(i => i.t === 'text' && hits(i, g.x, g.y, 4)), old = page.items[index];
         setTyping(old?.t === 'text' ? { x: old.pts[0]!, y: old.pts[1]!, value: old.text, index } : { x: g.x, y: g.y, value: '', index: -1 });

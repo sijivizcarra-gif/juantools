@@ -78,3 +78,12 @@ test('eraser: stroke, area and highlighter only', async () => {
   assert.ok(cut.every(s => s.pts.every((v, k) => k % 3 !== 0 || Math.abs(v - 100) > 10)));
   assert.deepEqual(erase(items, [100, 100], [100, 100], 10, false, true), [pen]);
 });
+
+test('problem cards: bounds, eraser and style rules', async () => {
+  const { erase, bounds, hits } = await import('../src/math/model.ts');
+  const card = { t: 'problem', color: '#000', size: 0, pts: [24, 24], w: 752, h: 150, n: 1, q: 'q', a: 'a', steps: 's', open: false };
+  assert.deepEqual(bounds(card), [24, 24, 776, 174]);
+  assert.ok(hits(card, 100, 100, 1));
+  assert.equal(erase([card], [100, 100], [100, 100], 10, false, false)[0], card);
+  assert.deepEqual(extent({ w: 800, h: 1130, items: [card] }), [0, 0, 800, 1130]);
+});

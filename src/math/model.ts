@@ -3,7 +3,10 @@ export type ShapeKind = 'line' | 'rect' | 'ellipse' | 'triangle';
 export type Item =
   | { t: 'stroke'; hi: boolean; color: string; size: number; pts: number[] } // x, y, pressure
   | { t: 'shape'; kind: ShapeKind | 'poly'; color: string; size: number; pts: number[] } // x1, y1, x2, y2 ('poly': x, y per point)
-  | { t: 'text'; color: string; size: number; pts: number[]; text: string }; // x, y
+  | { t: 'text'; color: string; size: number; pts: number[]; text: string } // x, y
+  | Problem;
+/** An AI problem card. x, y is the top left corner. */
+export type Problem = { t: 'problem'; color: string; size: number; pts: number[]; w: number; h: number; n: number; q: string; a: string; steps: string; open: boolean };
 export type Page = { id: string; w: number; h: number; paper: Paper; items: Item[]; bg?: string };
 export type Note = { id: string; name: string; pages: Page[]; updated: number };
 
@@ -20,6 +23,7 @@ function textWidth(line: string, size: number): number {
 }
 const step = (i: Item) => (i.t === 'stroke' ? 3 : 2);
 export function bounds(i: Item): [number, number, number, number] {
+  if (i.t === 'problem') return [i.pts[0]!, i.pts[1]!, i.pts[0]! + i.w, i.pts[1]! + i.h];
   if (i.t === 'text') {
     const lines = i.text.split('\n');
     return [i.pts[0]!, i.pts[1]!, i.pts[0]! + Math.max(...lines.map(l => textWidth(l, i.size))), i.pts[1]! + lines.length * i.size * 1.3];
@@ -35,7 +39,7 @@ export const move = (i: Item, dx: number, dy: number): Item =>
 export function outline(i: Item): [number, number][] {
   if (i.t === 'stroke') return Array.from({ length: i.pts.length / 3 }, (_, k) => [i.pts[k * 3]!, i.pts[k * 3 + 1]!]);
   if (i.t === 'shape' && i.kind === 'poly') return Array.from({ length: i.pts.length / 2 }, (_, k) => [i.pts[k * 2]!, i.pts[k * 2 + 1]!]);
-  const [x1, y1, x2, y2] = i.t === 'text' ? bounds(i) : (i.pts as [number, number, number, number]);
+  const [x1, y1, x2, y2] = i.t === 'text' || i.t === 'problem' ? bounds(i) : (i.pts as [number, number, number, number]);
   if (i.t === 'shape' && i.kind === 'line') return [[x1, y1], [x2, y2]];
   if (i.t === 'shape' && i.kind === 'ellipse') return Array.from({ length: 33 }, (_, k) =>
     [(x1 + x2) / 2 + Math.cos(k / 16 * Math.PI) * (x2 - x1) / 2, (y1 + y2) / 2 + Math.sin(k / 16 * Math.PI) * (y2 - y1) / 2]);
@@ -48,7 +52,7 @@ function segmentDistance(x: number, y: number, [ax, ay]: [number, number], [bx, 
   return Math.hypot(x - ax - t * dx, y - ay - t * dy);
 }
 export function hits(i: Item, x: number, y: number, r: number): boolean {
-  if (i.t === 'text') { const [a, b, c, d] = bounds(i); return x >= a - r && x <= c + r && y >= b - r && y <= d + r; }
+  if (i.t === 'text' || i.t === 'problem') { const [a, b, c, d] = bounds(i); return x >= a - r && x <= c + r && y >= b - r && y <= d + r; }
   const p = outline(i);
   return p.some((a, k) => segmentDistance(x, y, a, p[k + 1] ?? a) <= r + i.size / 2);
 }
@@ -70,7 +74,7 @@ export function extent(page: Page): [number, number, number, number] {
   for (const i of page.items) {
     const [a, b, c, d] = bounds(i);
     // Half of the widest the ink can be.
-    const r = i.t === 'text' ? 2 : i.t === 'shape' ? i.size / 2 : i.hi ? i.size * 2.5 : i.size * 0.8;
+    const r = i.t === 'problem' ? 0 : i.t === 'text' ? 2 : i.t === 'shape' ? i.size / 2 : i.hi ? i.size * 2.5 : i.size * 0.8;
     if (a - r < x1) x1 = a - r - 16;
     if (b - r < y1) y1 = b - r - 16;
     if (c + r > x2) x2 = c + r + 16;
@@ -94,7 +98,7 @@ export function erase(items: Item[], a: [number, number], b: [number, number], r
   let changed = false;
   const out = items.flatMap((item): Item[] => {
     const hi = item.t === 'stroke' && item.hi;
-    if (hiOnly && !hi) return [item];
+    if (item.t === 'problem' || (hiOnly && !hi)) return [item]; // cards are not handwriting
     const reach = hi ? r + item.size * 2 : r;
     if (!path.some(([x, y]) => hits(item, x, y, reach))) return [item];
     if (!area || item.t === 'text') { changed = true; return []; }
