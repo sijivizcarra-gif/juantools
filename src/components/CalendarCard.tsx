@@ -145,7 +145,7 @@ export default function CalendarCard({ deadlines }: { deadlines: Deadline[] }) {
                 <button
                   key={key}
                   type="button"
-                  className={`cal-cell${isToday ? ' today' : ''}${isSel ? ' sel' : ''}${note ? ' has-note' : ''}${items.length ? ' has-due' : ''}`}
+                  className={`cal-cell${isToday ? ' is-today' : ''}${isSel ? ' sel' : ''}${note ? ' has-note' : ''}${items.length ? ' has-due' : ''}`}
                   aria-pressed={isSel}
                   aria-label={`${key}${items.length ? `, ${items.length} deadline${items.length > 1 ? 's' : ''}` : ''}${note ? `, note: ${note}` : ''}`}
                   onClick={() => setSelected(key)}
