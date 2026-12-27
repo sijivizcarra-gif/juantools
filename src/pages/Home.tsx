@@ -7,9 +7,7 @@ import { GooeyText } from '../components/ui/gooey-text-morphing';
 import { baon, peso } from '../data/baon';
 import {
   deadlineDaysLeft as daysLeft,
-  downloadIcs,
   getNotifyEnabled,
-  googleCalendarUrl,
   isNotifySupported,
   notifyDueDeadlines,
   setNotifyEnabled,
@@ -65,7 +63,7 @@ function Deadlines({ list, setList, ask }: { list: Deadline[]; setList: (l: Dead
       setNotifyMsg('Reminders paused.');
       return;
     }
-    if (!isNotifySupported()) { setNotifyMsg('Notifications are not supported here. Use .ics or GCal instead.'); return; }
+    if (!isNotifySupported()) { setNotifyMsg('Notifications are not supported here.'); return; }
     // Hindi pa pinapayagan: sariling pop-up muna bago ang tanong ng browser.
     if (Notification.permission !== 'granted') { dispatchEvent(new Event('juantools-ask-perms')); return; }
     setNotifyEnabled(true);
@@ -84,11 +82,6 @@ function Deadlines({ list, setList, ask }: { list: Deadline[]; setList: (l: Dead
               {notifyOn ? 'Reminders on' : 'Reminders'}
             </button>
           )}
-          {list.length > 0 && (
-            <button type="button" className="dl-chip-btn" onClick={() => downloadIcs(list)}>
-              Export .ics
-            </button>
-          )}
           <button type="button" className="icon-btn" aria-label={open ? 'Close' : 'Add deadline'} aria-expanded={open} style={{ fontSize: 22, background: 'transparent', border: 0 }} onClick={() => (open ? reset() : setOpen(true))}>{open ? '✕' : '+'}</button>
         </div>
       </div>
@@ -101,8 +94,6 @@ function Deadlines({ list, setList, ask }: { list: Deadline[]; setList: (l: Dead
             <b className={'days' + (n < 0 ? ' overdue' : n <= 1 ? ' soon' : '')}>{n === 0 ? '!' : Math.abs(n)}<small>{n < 0 ? 'overdue' : n === 0 ? 'today' : n === 1 ? 'day' : 'days'}</small></b>
             <span style={{ flex: 1, minWidth: 120 }}>{x.name}</span>
             <div className="dl-item-actions">
-              <button type="button" className="dl-mini" title="Download .ics for Apple/Android/Outlook calendar" onClick={() => downloadIcs([x], `${x.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'deadline'}.ics`)}>.ics</button>
-              <a className="dl-mini" href={googleCalendarUrl(x)} target="_blank" rel="noopener noreferrer" title="Add to Google Calendar">GCal</a>
               <button type="button" className="dl-mini" onClick={() => { setEditing(x.id); setName(x.name); setDate(x.date); setOpen(true); }}>Edit</button>
               <button type="button" className="icon-btn" aria-label={'Delete ' + x.name} onClick={() => { save(list.filter(y => y.id !== x.id)); if (editing === x.id) reset(); }}>✕</button>
             </div>
