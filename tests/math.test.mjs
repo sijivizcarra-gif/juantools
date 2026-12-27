@@ -1,19 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { evaluate } from '../src/math/calc.ts';
+import handle from '../src/math/juancalc/engine.js';
 import { recognize } from '../src/math/shape.ts';
 import { extent, unused, move } from '../src/math/model.ts';
 
-test('calculator: precedence and functions', () => {
-  const cases = { '2+3*4': 14, '(2+3)*4': 20, '-2^2': -4, '(-2)^2': 4, '2^3^2': 512, '2^-1': 0.5, '10-4-3': 3, '8/4/2': 1,
-    '2π': 6.28318530718, '3(4)': 12, 'sin(30)': 0.5, 'cos(90)': 0, 'asin(1)': 90, '√(16)': 4, '√9+1': 4, '5!': 120, '50%': 0.5,
-    'log(1000)': 3, 'ln(e)': 1, '6÷2×3−1': 8, 'Ans+1': 6 };
-  for (const [q, a] of Object.entries(cases)) assert.equal(evaluate(q, 'DEG', 5), a, q);
-  assert.equal(evaluate('sin(π/2)', 'RAD'), 1);
-});
-test('calculator: clear errors', () => {
-  for (const q of ['', '1/0', '2+', '(2', '2)', '2 3', '1..2', 'sqrt(-1)', 'ln(0)', 'asin(2)', 'tan(90)', '2.5!', '171!', 'alert(1)', 'constructor', '(-8)^0.5', '10^400', '-'.repeat(5000) + '1'])
-    assert.throws(() => evaluate(q), e => e instanceof Error && !(e instanceof RangeError) && e.message.length > 3, q);
+const T = [['25+75','100'],['sin(90)','1'],['asin(1)','90'],['ln(e)','1'],['log10(1000)','3'],['log(8,2)','3'],['sqrt(16)','4'],['nthRoot(27,3)','3'],['5!','120'],
+['combinations(5,2)','10'],['permutations(5,2)','20'],['gcd(12,18)','6'],['lcm(4,6)','12'],['7 mod 3','1'],['mean(1,2,3)','2'],['median(1,5,9)','5'],
+['det([1,2;3,4])','-2'],['rank([1,2;2,4])','1'],['trace([1,2;3,4])','5'],['transpose([1,2;3,4])','[[1, 3], [2, 4]]'],['[1,2;3,4]^(-1)','[[-2, 1], [1.5, -0.5]]'],
+['eigen([2,0;0,3])','[2, 3]'],['dot([1,2,3],[4,5,6])','32'],['cross([1,0,0],[0,1,0])','[0, 0, 1]'],['norm([3,4])','5'],
+['integral("x^2",0,3)','9'],['diff("x^2",3)','6'],['sigma("x",1,10)','55'],['product("x",1,5)','120'],['limit("sin(x)/x",0)','1','RAD'],['solve("x^2-4",-100,100)','[-2, 2]'],
+['derivative("x^2","x")','2 * x'],['simplify("2x+3x")','5 * x'],['(1+i)*(1-i)','2'],['5 inch to cm','12.7 cm']];
+test('JuanCalc engine', () => {
+  for (const [expr, want, angle = 'DEG'] of T) assert.equal(handle({ expr, angle }).result, want, expr);
+  assert.throws(() => handle({ expr: 'import("x")' }));
 });
 
 let seed = 1;

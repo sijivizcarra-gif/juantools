@@ -58,16 +58,6 @@ html body .mw .mw-list button[aria-pressed=true]{background:var(--soft);color:va
 .mw header b{margin-right:0}
 .mw header small{white-space:nowrap;color:var(--mute)}
 .mw footer>.mw-options{padding:5px 4px 8px}
-.mw-calc{position:absolute;z-index:1;width:min(272px,100%);max-height:100%;overflow-y:auto;display:flex;flex-direction:column;gap:4px;padding:6px;background:var(--card);border:1px solid var(--line);border-radius:14px}
-.mw-calc-bar{display:flex;align-items:center;gap:4px;cursor:move;touch-action:none}
-.mw-calc-bar b{flex:1;font-size:14px}
-html body .mw .mw-calc button{min-width:0;min-height:32px;padding:0 6px;border-radius:8px;font-size:13px}
-html body .mw .mw-calc input{margin:0;width:100%;min-height:36px;font:inherit;font-size:18px;text-align:right;user-select:text;-webkit-user-select:text}
-.mw-calc output{display:block;min-height:22px;text-align:right;font-weight:700}
-.mw-calc output.bad{font-size:13px;color:#d0312d}
-.mw-calc-keys{display:grid;grid-template-columns:repeat(5,1fr);gap:3px}
-html body .mw .mw-calc-keys button.eq{background:var(--brand);color:var(--on)}
-.mw-calc-history{display:flex;flex-direction:column;gap:3px;max-height:220px;overflow-y:auto}
 html.mw-open .ft-toggle{touch-action:none;cursor:grab}
 html.mw-open:has(.mw-calc,.mw-eraser) .ft{bottom:calc(100% - 118px)}
 .mw-eraser{position:absolute;z-index:1;left:0;right:0;bottom:8px;margin:auto;width:min(290px,calc(100% - 24px));max-height:calc(100% - 16px);overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:12px 16px;background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:0 6px 24px #0003}
@@ -91,3 +81,10 @@ html body .mw .mw-maker button.main{background:var(--brand);color:var(--on)}
 .mw-cardbar{position:absolute;z-index:1;left:8px;right:8px;bottom:8px;display:flex;justify-content:center;gap:4px;padding:6px;margin:auto;max-width:420px;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 6px 24px #0003}
 html body .mw .mw-cardbar button{min-width:0;padding:0 10px;font-size:13px}
 html.mw-open:has(.mw-cardbar) .ft{bottom:calc(100% - 118px)}
+.mw-calc{position:absolute;z-index:1;background:#161a22;border-radius:18px;overflow:hidden;box-shadow:0 8px 28px #0006;color:#eee}
+.mw-calc-bar{display:flex;align-items:center;justify-content:space-between;height:34px;padding:0 6px 0 14px;cursor:move;touch-action:none}
+.mw-calc-bar b{font-size:13px;color:#8b93a7}
+html body .mw .mw-calc-bar button{min-width:34px;min-height:30px;padding:0;border:0;background:none;color:#eee;font-size:20px}
+.mw-calc p{margin:0;padding:12px}
+body{--keyboard-zindex:200}
+html.mw-open:has(.mw-calc) .ft{right:4px}
