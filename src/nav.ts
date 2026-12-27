@@ -7,6 +7,7 @@ import Baon from './pages/Baon';
 const Recall = lazy(() => import('./pages/Recall'));
 const PdfTools = lazy(() => import('./pages/PdfTools'));
 const MathSpace = lazy(() => import('./pages/MathSpace'));
+const CompanionGoals = lazy(() => import('./pages/CompanionGoals'));
 
 export const pages = [
   { key: 'home', label: 'Home', short: 'Home', icon: 'M3 11l9-7 9 7v9H3z', sub: 'Ready to study today?', Page: Home },
@@ -19,3 +20,4 @@ export const pages = [
 
 // Opened from Home and the sidebar; not in the bottom tabs, so they stay as they are.
 export const mathPage = { key: 'math', label: 'Math Workspace', short: 'Math', icon: 'M5 12h14M12 5v14M4 4h16v16H4z', sub: 'Write and solve on paper.', Page: MathSpace };
+export const companionPage = { key: 'companion', label: 'Companion & Goals', short: 'Goals', icon: 'M12 3l2.6 5.3L20 9.1l-4 3.9.9 5.5L12 16l-4.9 2.5.9-5.5-4-3.9 5.4-.8z', sub: 'Puzzle goals, journal notes, and your study pet.', Page: CompanionGoals };

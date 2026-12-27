@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import Board, { type Eraser, type Tool } from '../math/Board';
 import Calculator from '../math/Calculator';
 import { clearCards, layout } from '../math/card';
-import Maker from '../math/Maker';
+import Maker from '../math/MakerDialog';
 import { dismiss, retry, useMaker } from '../math/maker';
 import Icon from '../math/icons';
 import { drawPage } from '../math/draw';

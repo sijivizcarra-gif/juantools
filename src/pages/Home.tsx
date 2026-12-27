@@ -1,17 +1,25 @@
 import { useEffect, useState } from 'react';
+import CalendarCard from '../components/CalendarCard';
 import Card from '../components/Card';
 import Mascot from '../components/Mascot';
 import { baon, peso } from '../data/baon';
+import {
+  deadlineDaysLeft as daysLeft,
+  downloadIcs,
+  getNotifyEnabled,
+  googleCalendarUrl,
+  isNotifySupported,
+  notifyDueDeadlines,
+  requestNotifyPermission,
+  setNotifyEnabled,
+  type Deadline,
+} from '../lib/deadlines';
 import '../styles/home.css';
+import '../styles/companion.css';
 
-type Deadline = { id: number; name: string; date: string };
 const KEY = 'juantools-deadlines';
 const load = (): Deadline[] => {
   try { return JSON.parse(localStorage.getItem(KEY) ?? '[]'); } catch { return []; }
-};
-const daysLeft = (date: string) => {
-  const [y, m, d] = date.split('-').map(Number);
-  return Math.round((new Date(y, m - 1, d).getTime() - new Date().setHours(0, 0, 0, 0)) / 86400000);
 };
 
 function Deadlines({ list, setList, ask }: { list: Deadline[]; setList: (l: Deadline[]) => void; ask: number }) {
@@ -19,7 +27,14 @@ function Deadlines({ list, setList, ask }: { list: Deadline[]; setList: (l: Dead
   const [date, setDate] = useState('');
   const [editing, setEditing] = useState(0);
   const [open, setOpen] = useState(false);
+  const [notifyOn, setNotifyOn] = useState(getNotifyEnabled);
+  const [notifyMsg, setNotifyMsg] = useState('');
+
   useEffect(() => { if (ask) setOpen(true); }, [ask]);
+  useEffect(() => {
+    if (notifyOn) notifyDueDeadlines(list);
+  }, []);
+
   const save = (next: Deadline[]) => {
     setList(next);
     try { localStorage.setItem(KEY, JSON.stringify(next)); } catch { /* hindi ma-save */ }
@@ -31,21 +46,60 @@ function Deadlines({ list, setList, ask }: { list: Deadline[]; setList: (l: Dead
     save([...list.filter(x => x.id !== item.id), item].sort((a, b) => a.date.localeCompare(b.date)));
     reset();
   };
+
+  const toggleNotify = async () => {
+    setNotifyMsg('');
+    if (notifyOn) {
+      setNotifyEnabled(false);
+      setNotifyOn(false);
+      setNotifyMsg('Reminders paused.');
+      return;
+    }
+    const perm = await requestNotifyPermission();
+    if (perm === 'granted') {
+      setNotifyEnabled(true);
+      setNotifyOn(true);
+      notifyDueDeadlines(list, true);
+      setNotifyMsg('Reminders enabled!');
+    } else if (perm === 'unsupported') {
+      setNotifyMsg('Notifications are not supported here. Use .ics or GCal instead.');
+    } else {
+      setNotifyMsg('Permission blocked. Allow notifications in browser settings or use .ics/GCal.');
+    }
+  };
+
   return (
     <Card>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <div className="dl-head">
         <h2>Deadlines</h2>
-        <button type="button" aria-label={open ? 'Close' : 'Add deadline'} aria-expanded={open} style={{ width: 44, height: 44, padding: 0, fontSize: 28, background: 'transparent', border: 0, boxShadow: 'none' }} onClick={() => (open ? reset() : setOpen(true))}>{open ? '✕' : '+'}</button>
+        <div className="dl-actions">
+          {isNotifySupported() && (
+            <button type="button" className="dl-chip-btn" aria-pressed={notifyOn} onClick={toggleNotify}>
+              {notifyOn ? '🔔 Reminders on' : '🔕 Reminders'}
+            </button>
+          )}
+          {list.length > 0 && (
+            <button type="button" className="dl-chip-btn" onClick={() => downloadIcs(list)}>
+              📅 Export .ics
+            </button>
+          )}
+          <button type="button" aria-label={open ? 'Close' : 'Add deadline'} aria-expanded={open} style={{ width: 44, height: 44, padding: 0, fontSize: 28, background: 'transparent', border: 0, boxShadow: 'none' }} onClick={() => (open ? reset() : setOpen(true))}>{open ? '✕' : '+'}</button>
+        </div>
       </div>
+      {notifyMsg && <p className="muted" role="status" style={{ textAlign: 'left', fontSize: 12.5 }}>{notifyMsg}</p>}
       {list.length === 0 && !open && <button type="button" onClick={() => setOpen(true)}>No deadlines yet. Add one</button>}
       {list.map(x => {
         const n = daysLeft(x.date);
         return (
-          <div className="item" key={x.id}>
+          <div className="item" key={x.id} style={{ flexWrap: 'wrap' }}>
             <b className={'days' + (n < 0 ? ' overdue' : n <= 1 ? ' soon' : '')}>{n === 0 ? '!' : Math.abs(n)}<small>{n < 0 ? 'overdue' : n === 0 ? 'today' : n === 1 ? 'day' : 'days'}</small></b>
-            <span style={{ flex: 1 }}>{x.name}</span>
-            <button type="button" onClick={() => { setEditing(x.id); setName(x.name); setDate(x.date); setOpen(true); }}>Edit</button>
-            <button type="button" aria-label={'Delete ' + x.name} onClick={() => { save(list.filter(y => y.id !== x.id)); if (editing === x.id) reset(); }}>✕</button>
+            <span style={{ flex: 1, minWidth: 120 }}>{x.name}</span>
+            <div className="dl-item-actions">
+              <button type="button" className="dl-mini" title="Download .ics for Apple/Android/Outlook calendar" onClick={() => downloadIcs([x], `${x.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'deadline'}.ics`)}>.ics</button>
+              <a className="dl-mini" href={googleCalendarUrl(x)} target="_blank" rel="noopener noreferrer" title="Add to Google Calendar">GCal</a>
+              <button type="button" onClick={() => { setEditing(x.id); setName(x.name); setDate(x.date); setOpen(true); }}>Edit</button>
+              <button type="button" aria-label={'Delete ' + x.name} onClick={() => { save(list.filter(y => y.id !== x.id)); if (editing === x.id) reset(); }}>✕</button>
+            </div>
           </div>
         );
       })}
@@ -68,6 +122,7 @@ const tools = [
   ['baon', 'Allowance', 'Add an expense'],
   ['grades', 'GWA', 'Check your grades'],
   ['math', 'Math Workspace', 'Write and solve'],
+  ['companion', 'Companion & Goals', 'Goal puzzle, notes & custom pet'],
 ];
 
 export default function Home() {
@@ -112,6 +167,7 @@ export default function Home() {
         </div>
         <a className="cta fel-btn" href="https://fel-reviewers.web.app/" target="_blank" rel="noopener noreferrer">Try Fel Reviewers ↗</a>
       </section>
+      <div className="wide"><CalendarCard deadlines={list} /></div>
       <div id="deadlines" className="wide"><Deadlines list={list} setList={setList} ask={ask} /></div>
     </>
   );
