@@ -26,22 +26,22 @@
 }
 
 :root[data-theme=dark]{
-  --ink:#f5f3ff;
-  --mute:#a8a3c2;
-  --brand:#a799ff;
-  --on:#161326;
-  --soft:#282342;
-  --bg:#12101e;
-  --card:#1a172b;
-  --line:#2e2947;
-  --line-soft:#242038;
-  --block-lime:#283619;
-  --block-lilac:#2d2547;
-  --block-cream:#363022;
-  --block-pink:#3a2429;
-  --block-mint:#1d3424;
-  --block-coral:#3b271f;
-  --block-navy:#1f1d3d;
+  --ink:#f8f7ff;
+  --mute:#c4c0dc;
+  --brand:#b5a8ff;
+  --on:#1e1b2e;
+  --soft:#383454;
+  --bg:#222034;
+  --card:#2c2942;
+  --line:#494469;
+  --line-soft:#3d3859;
+  --block-lime:#3d5228;
+  --block-lilac:#453a6b;
+  --block-cream:#544a34;
+  --block-pink:#593841;
+  --block-mint:#2c4e38;
+  --block-coral:#5c3d32;
+  --block-navy:#302d54;
   color-scheme:dark;
 }
 
