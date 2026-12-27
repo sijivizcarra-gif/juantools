@@ -52,6 +52,7 @@ export default function Auth({ onDone, onClose }: { onDone: (user: User) => void
   const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
+  const [show, setShow] = useState(false);
   const [note, setNote] = useState('');
 
   useEffect(() => {
@@ -97,7 +98,10 @@ export default function Auth({ onDone, onClose }: { onDone: (user: User) => void
           {!isCode && <label>Email<input type="email" required value={email} autoComplete="email" onChange={e => setEmail(e.target.value)} /></label>}
           {isCode && <label>6-digit code<input required value={code} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} onChange={e => setCode(e.target.value)} /></label>}
           {(mode === 'login' || mode === 'signup' || mode === 'recovery-code') && (
-            <label>{mode === 'recovery-code' ? 'New password' : 'Password'}<input type="password" required minLength={mode === 'login' ? undefined : 8} maxLength={72} value={password} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} onChange={e => setPassword(e.target.value)} /></label>
+            <label>{mode === 'recovery-code' ? 'New password' : 'Password'}<span className="pw"><input type={show ? 'text' : 'password'} required minLength={mode === 'login' ? undefined : 8} maxLength={72} value={password} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} onChange={e => setPassword(e.target.value)} />
+              <button type="button" aria-label={show ? 'Hide password' : 'Show password'} aria-pressed={show} onClick={() => setShow(!show)}>
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" />{show && <path d="M4 4l16 16" />}</svg>
+              </button></span></label>
           )}
           {mode === 'login' && <button type="button" className="link end" onClick={() => go('forgot')}>Forgot password?</button>}
           {note && <p role="status">{note}</p>}

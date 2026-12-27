@@ -89,3 +89,8 @@ html body .auth button.end{align-self:flex-end}
   .auth-hero h1{font-size:36px}
 }
 #app-menu .menu-group>button{border-radius:0!important}
+
+/* Show/hide password */
+.auth .pw{position:relative;display:block}
+html body .auth .pw input{padding-right:52px}
+html body .auth .pw button{position:absolute;right:4px;top:3px;width:40px;height:40px;min-height:40px;padding:0;display:grid;place-items:center;border:0;background:none;box-shadow:none;color:var(--ink);transform:none!important}
