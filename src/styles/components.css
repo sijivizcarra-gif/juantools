@@ -42,3 +42,14 @@ body:has(.modal) .ft{display:none}
 html body textarea{resize:none;max-width:100%;box-sizing:border-box}
 
 html:is([data-page=home],[data-page=companion]) body textarea{field-sizing:content;min-height:96px;max-height:40vh;overflow-y:auto}
+
+/* Permission pop-up */
+dialog.perm{width:min(92vw,400px);max-height:88vh;overflow:auto;margin:auto;padding:22px;border:1px solid var(--line);border-radius:24px;background:var(--card);color:var(--ink)}
+dialog.perm[open]{display:flex;flex-direction:column;gap:12px}
+dialog.perm::backdrop{background:#0008}
+.perm-row{display:flex;gap:12px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:16px}
+.perm-row>span:nth-child(2){flex:1;display:flex;flex-direction:column}
+.perm-row small,.perm>small{color:var(--mute)}
+.perm-row input{width:24px;height:24px;min-height:0;flex:none}
+.perm-blocked{font-size:.9rem}
+.perm{margin:auto}.perm.install{text-align:center;justify-items:stretch}.perm.install img{justify-self:center;border-radius:20px}

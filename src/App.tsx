@@ -3,6 +3,9 @@ import AppMenu from './components/AppMenu';
 import { useUser } from './components/Auth';
 import { NameContext, firstName } from './lib/greeting';
 import IntroSplash from './components/IntroSplash';
+import './lib/pwa';
+import InstallDialog from './components/InstallDialog';
+import PermissionDialog from './components/PermissionDialog';
 import FloatingTimer from './components/FloatingTimer';
 import Mascot from './components/Mascot';
 import { companionPage, mathPage, pages } from './nav';
@@ -39,6 +42,7 @@ export default function App() {
   const [dark, setDark] = useState(loadTheme);
   const [showIntro, setShowIntro] = useState(shouldShowIntro);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [installDone, setInstallDone] = useState(false);
   const account = useUser();
   const displayName = typeof account.user?.user_metadata?.display_name === 'string' ? account.user.user_metadata.display_name : '';
 
@@ -92,6 +96,8 @@ export default function App() {
   return (
     <>
       {showIntro && <IntroSplash onDone={finishIntro} />}
+      <InstallDialog ready={!showIntro} onDone={() => setInstallDone(true)} />
+      <PermissionDialog ready={!showIntro && installDone} />
       <aside>{brand}<nav className="menu" aria-label="Primary navigation">{allPages.map(p => renderLink(p, false))}</nav></aside>
       <div className="shell">
         <header className="top">{brand}<div className="actions"><AppMenu dark={dark} onDark={() => setDark(!dark)} {...account} /></div></header>

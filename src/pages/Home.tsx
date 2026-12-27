@@ -12,7 +12,6 @@ import {
   googleCalendarUrl,
   isNotifySupported,
   notifyDueDeadlines,
-  requestNotifyPermission,
   setNotifyEnabled,
   type Deadline,
 } from '../lib/deadlines';
@@ -49,7 +48,16 @@ function Deadlines({ list, setList, ask }: { list: Deadline[]; setList: (l: Dead
     reset();
   };
 
-  const toggleNotify = async () => {
+  useEffect(() => {
+    const sync = () => {
+      setNotifyOn(getNotifyEnabled());
+      if (getNotifyEnabled()) { setNotifyMsg('Reminders enabled!'); notifyDueDeadlines(list, true); }
+    };
+    addEventListener('juantools-perms', sync);
+    return () => removeEventListener('juantools-perms', sync);
+  }, [list]);
+
+  const toggleNotify = () => {
     setNotifyMsg('');
     if (notifyOn) {
       setNotifyEnabled(false);
@@ -57,17 +65,13 @@ function Deadlines({ list, setList, ask }: { list: Deadline[]; setList: (l: Dead
       setNotifyMsg('Reminders paused.');
       return;
     }
-    const perm = await requestNotifyPermission();
-    if (perm === 'granted') {
-      setNotifyEnabled(true);
-      setNotifyOn(true);
-      notifyDueDeadlines(list, true);
-      setNotifyMsg('Reminders enabled!');
-    } else if (perm === 'unsupported') {
-      setNotifyMsg('Notifications are not supported here. Use .ics or GCal instead.');
-    } else {
-      setNotifyMsg('Permission blocked. Allow notifications in browser settings or use .ics/GCal.');
-    }
+    if (!isNotifySupported()) { setNotifyMsg('Notifications are not supported here. Use .ics or GCal instead.'); return; }
+    // Hindi pa pinapayagan: sariling pop-up muna bago ang tanong ng browser.
+    if (Notification.permission !== 'granted') { dispatchEvent(new Event('juantools-ask-perms')); return; }
+    setNotifyEnabled(true);
+    setNotifyOn(true);
+    notifyDueDeadlines(list, true);
+    setNotifyMsg('Reminders enabled!');
   };
 
   return (

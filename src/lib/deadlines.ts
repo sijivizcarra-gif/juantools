@@ -86,6 +86,16 @@ export function googleCalendarUrl(item: Deadline): string {
   return `https://calendar.google.com/calendar/render?${params.toString()}`;
 }
 
+/** Sa Android, bawal ang `new Notification`; kailangan dumaan sa service worker. */
+async function show(title: string, body: string) {
+  try {
+    if ('serviceWorker' in navigator) {
+      await navigator.serviceWorker.register('/sw.js');
+      await (await navigator.serviceWorker.ready).showNotification(title, { body });
+    } else new Notification(title, { body });
+  } catch { /* hindi suportado sa browser na ito */ }
+}
+
 export const isNotifySupported = () => typeof window !== 'undefined' && 'Notification' in window;
 
 export const getNotifyEnabled = () => {
@@ -129,11 +139,9 @@ export function notifyDueDeadlines(list: Deadline[], force = false): boolean {
 
   if (!urgent.length) {
     if (force) {
-      new Notification('JuanTools reminders are on!', {
-        body: list.length
-          ? 'No deadlines due within 2 days. We will remind you as they get closer.'
-          : 'Add a deadline to receive reminders when it is coming up.',
-      });
+      void show('JuanTools reminders are on!', list.length
+        ? 'No deadlines due within 2 days. We will remind you as they get closer.'
+        : 'Add a deadline to receive reminders when it is coming up.');
       return true;
     }
     return false;
@@ -142,9 +150,7 @@ export function notifyDueDeadlines(list: Deadline[], force = false): boolean {
   const top = urgent[0];
   const when = top.days < 0 ? 'overdue' : top.days === 0 ? 'due today' : top.days === 1 ? 'due tomorrow' : `due in ${top.days} days`;
   const extra = urgent.length > 1 ? ` (+${urgent.length - 1} more upcoming)` : '';
-  new Notification(`JuanTools: ${top.item.name}`, {
-    body: `${top.item.name} is ${when}${extra}. Kaya mo 'yan!`,
-  });
+  void show(`JuanTools: ${top.item.name}`, `${top.item.name} is ${when}${extra}. Kaya mo 'yan!`);
 
   try { localStorage.setItem(NOTIFIED_DAY_KEY, todayKey); } catch { /* ignore */ }
   return true;
