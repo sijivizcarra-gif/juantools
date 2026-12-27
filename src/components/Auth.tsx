@@ -104,7 +104,7 @@ export default function Auth({ onDone, onClose }: { onDone: (user: User) => void
           <button type="submit" className="go" disabled={busy}>{busy ? 'Please wait…' : mode === 'login' ? 'Log in' : mode === 'signup' ? 'Create account' : mode === 'forgot' ? 'Send code' : 'Confirm'}</button>
           {isCode && <button type="button" className="link" disabled={busy} onClick={resend}>Resend code</button>}
           {mode === 'login'
-            ? <button type="button" className="link" onClick={() => go('signup')}>No account yet? Create one</button>
+            ? <p>No account yet? <button type="button" className="link" onClick={() => go('signup')}>Create one</button></p>
             : <button type="button" className="link" onClick={() => go('login')}>Back to log in</button>}
           <button type="button" className="link" onClick={onClose}>Continue as guest</button>
         </form>
