@@ -446,21 +446,48 @@ html body button.juan-btn:active{
   opacity:0;
   animation:jt-item-in 320ms var(--jt-ease) 360ms forwards;
 }
+@keyframes jt-letter-in{
+  0%{opacity:0;transform:translateY(28px) rotateX(-55deg) scale(0.76);filter:blur(4px)}
+  65%{opacity:1;transform:translateY(-4px) rotateX(8deg) scale(1.06);filter:blur(0)}
+  100%{opacity:1;transform:translateY(0) rotateX(0) scale(1);filter:blur(0)}
+}
+@keyframes jt-word-in{
+  0%{opacity:0;transform:translateY(10px);filter:blur(3px)}
+  100%{opacity:1;transform:translateY(0);filter:blur(0)}
+}
 .intro-title{
+  display:inline-flex;
+  align-items:baseline;
+  justify-content:center;
+  perspective:600px;
   font-family:'Bricolage Grotesque',Nunito,sans-serif;
   font-size:clamp(42px,8vw,68px);
   font-weight:800;
   line-height:1.02;
   letter-spacing:-0.035em;
+}
+.intro-char{
+  display:inline-block;
   opacity:0;
-  animation:jt-page-in 360ms var(--jt-ease) 440ms forwards;
+  transform-origin:center bottom;
+  animation:jt-letter-in 520ms var(--jt-spring) calc(320ms + var(--c) * 42ms) forwards;
+}
+.intro-char.accent{
+  color:var(--brand);
 }
 .intro-sub{
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  gap:0.32em;
   font-size:clamp(15px,2.5vw,18px);
   color:var(--mute);
   font-weight:600;
+}
+.intro-word{
+  display:inline-block;
   opacity:0;
-  animation:jt-item-in 320ms var(--jt-ease) 540ms forwards;
+  animation:jt-word-in 360ms var(--jt-ease) calc(820ms + var(--w) * 45ms) forwards;
 }
 .intro-pills{
   display:flex;
@@ -476,7 +503,7 @@ html body button.juan-btn:active{
   font-weight:800;
   color:var(--ink);
   opacity:0;
-  animation:jt-item-in 280ms var(--jt-ease) calc(640ms + var(--i) * 55ms) forwards;
+  animation:jt-item-in 280ms var(--jt-ease) calc(1020ms + var(--i) * 55ms) forwards;
 }
 
 /* Fel Reviewers engineering promo card motion */
@@ -502,7 +529,7 @@ html body button.juan-btn:active{
   align-items:center;
   justify-content:center;
   opacity:0;
-  animation:jt-item-in 320ms var(--jt-ease) 500ms forwards;
+  animation:jt-item-in 320ms var(--jt-ease) 720ms forwards;
 }
 .intro-gooey-text{
   font-family:'Bricolage Grotesque',Nunito,sans-serif;

@@ -2,6 +2,10 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from 're
 import Mascot from './Mascot';
 import { GooeyText } from './ui/gooey-text-morphing';
 
+const titleChars = 'JuanTools'.split('');
+const tagline = 'Lahat ng kailangan mo sa pag-aaral.';
+const taglineWords = tagline.split(' ');
+
 const pills = [
   { label: 'Recall', bg: 'var(--block-lilac)' },
   { label: 'Focus', bg: 'var(--block-coral)' },
@@ -37,13 +41,13 @@ export default function IntroSplash({ onDone }: { onDone: () => void }) {
 
   useEffect(() => {
     timers.current.push(
-      window.setTimeout(() => setExiting(true), 1700),
+      window.setTimeout(() => setExiting(true), 2500),
       window.setTimeout(() => {
         if (!finished.current) {
           finished.current = true;
           doneRef.current();
         }
-      }, 2150),
+      }, 2950),
     );
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') skip();
@@ -78,15 +82,37 @@ export default function IntroSplash({ onDone }: { onDone: () => void }) {
           <Mascot size={112} mood="excited" />
         </div>
         <span className="intro-eyebrow">Tara, aral na!</span>
-        <h1 className="intro-title">JuanTools</h1>
+        <h1 className="intro-title" aria-label="JuanTools">
+          {titleChars.map((ch, i) => (
+            <span
+              key={`${ch}-${i}`}
+              className={`intro-char${i >= 4 ? ' accent' : ''}`}
+              style={{ '--c': i } as CSSProperties}
+              aria-hidden="true"
+            >
+              {ch}
+            </span>
+          ))}
+        </h1>
         <GooeyText
           texts={['Focus', 'Recall', 'Create', 'Achieve']}
-          morphTime={0.65}
-          cooldownTime={0.2}
+          morphTime={0.75}
+          cooldownTime={0.25}
           className="intro-gooey"
           textClassName="intro-gooey-text"
         />
-        <p className="intro-sub">Lahat ng kailangan mo sa pag-aaral.</p>
+        <p className="intro-sub" aria-label={tagline}>
+          {taglineWords.map((word, i) => (
+            <span
+              key={`${word}-${i}`}
+              className="intro-word"
+              style={{ '--w': i } as CSSProperties}
+              aria-hidden="true"
+            >
+              {word}
+            </span>
+          ))}
+        </p>
         <div className="intro-pills">
           {pills.map((p, i) => (
             <span
