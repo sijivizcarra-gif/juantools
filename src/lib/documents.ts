@@ -69,7 +69,7 @@ async function readPdf(data: Uint8Array, progress: (m: string) => void): Promise
   }
 }
 
-export async function processDocument(file: File, progress: (m: string) => void): Promise<Doc> {
+export async function processDocument(file: File, progress: (m: string) => void, save = true): Promise<Doc> {
   const ext = file.name.split('.').pop()?.toLowerCase();
   if (ext === 'ppt') throw new Error('Old .ppt files are not supported. Save it as .pptx first.');
   if (ext !== 'pdf' && ext !== 'pptx') throw new Error('Only PDF or PPTX files are allowed.');
@@ -85,8 +85,8 @@ export async function processDocument(file: File, progress: (m: string) => void)
     : (await readPptx(buf, LIMITS.pages)).map((t, i) => ({ n: i + 1, text: clean(t), status: t.trim() ? 'text' : 'unreadable' }));
   if (!pages.some(p => p.text)) throw new Error('No readable text found in this file.');
   const doc: Doc = { hash, name: file.name, kind: ext, pages };
-  // Naka-save agad ang lesson para lumabas sa listahan.
-  await store('readwrite', s => s.put(doc));
+  // Naka-save agad ang lesson para lumabas sa listahan ng Recall (hindi ang galing sa Math).
+  if (save) await store('readwrite', s => s.put(doc));
   return doc;
 }
 export const listDocuments = async () => (await store<Doc[]>('readonly', s => s.getAll())) ?? [];

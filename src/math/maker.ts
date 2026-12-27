@@ -18,7 +18,7 @@ async function run(mine: Job) {
   const need = mine.want - mine.got.length;
   set({ busy: 'Reading the lesson', error: '' });
   try {
-    mine.doc ??= await (await import('../lib/documents')).processDocument(mine.file, m => set({ busy: m }));
+    mine.doc ??= await (await import('../lib/documents')).processDocument(mine.file, m => set({ busy: m }), false);
     const { generate } = await import('../lib/generate');
     await generate(mine.doc, need, 'English', m => set({ busy: m }), 'solve', {
       style: mine.style, avoid: mine.got.map(p => p.q),
