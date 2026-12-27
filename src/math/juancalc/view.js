@@ -35,6 +35,10 @@ button{background:#262c38;box-shadow:none;border-radius:10px;height:36px}.n butt
 .g{gap:2px 6px}.g.n{margin-top:4px}.k small{height:12px;font-size:9px}button{height:28px;font-size:12px;font-family:system-ui;cursor:pointer}.n button{height:36px;font-size:17px}
 dialog button{min-height:34px}
 .body{height:580px;overflow-y:auto}
+#app select{flex:1;min-height:32px;border:1px solid #c3ccdc;border-radius:8px;background:#fff;color:#111827;font-size:15px}
+.mat{margin:6px 0;text-align:center;overflow-x:auto;white-space:nowrap}#app .mat input{width:52px;margin:2px}
+#app input.eq{width:100%;margin:0;font-size:16px}.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}#app .chips button{min-width:38px;padding:0 6px}
+#app p{margin:6px 0 0;font:12px system-ui;color:#4b5563}
 `;
 export const markup = String.raw`<div class="body">
 <header><b class="logo">JuanCalc</b><div class="solar"></div></header>

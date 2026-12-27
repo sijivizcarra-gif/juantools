@@ -1,5 +1,6 @@
-// JuanCalc (from the juancalc project). Generated from its public/index.html; styles live in a shadow root.
+// JuanCalc (from the juancalc project, public/index.html). Styles live in a shadow root.
 import handle from './engine.js';
+import { solveMatrix, vector } from './matrix.js';
 
 export default function start(root) {
 const $=i=>root.getElementById(i),box=$('in');
@@ -26,7 +27,7 @@ const NUM=[
 ['1','1','STAT','@stat'],['2','2','CMPLX','@cplx'],['3','3','SIMP','simplify("|")'],['+','+','Pol','@pol','ceil','ceil('],['−','-','Rec','@rec','floor','floor('],
 ['0','0','Rnd','round('],['.','.','Ran#','random()','RanInt','randomInt(1,|)'],['×10ˣ','*10^','π','pi','e','e'],['Ans','Ans'],['=','@eq','HIST','@up']];
 let sh=0,al=0,hyp=0,sto=0,angle='DEG',ans=0,mem=0,last=null,hi=-1;
-let vars={},M={MatA:'[1,0;0,1]',MatB:'[1,0;0,1]',VctA:'[1,0,0]',VctB:'[0,1,0]'},hist=[];
+let vars={},M={MatA:'[1,0;0,1]',MatB:'[1,0;0,1]',MatC:'[1,0;0,1]',MatD:'[1,0;0,1]',VctA:'[1,0,0]',VctB:'[0,1,0]',VctC:'[0,0,1]',VctD:'[1,1,1]'},hist=[];
 try{Object.assign(M,JSON.parse(localStorage.tm||'{}'));vars=JSON.parse(localStorage.tv||'{}');hist=JSON.parse(localStorage.th||'[]')}catch(e){}
 const save=()=>{try{localStorage.tm=JSON.stringify(M);localStorage.tv=JSON.stringify(vars);localStorage.th=JSON.stringify(hist)}catch(e){}};
 const st=()=>$('st').textContent=[sh&&'S',al&&'A',hyp&&'HYP',sto&&(sto>0?'STO':'RCL'),angle,mem&&'M'].filter(Boolean).join('  ');
@@ -40,11 +41,11 @@ function ins(t){t=t.replace(/^([\d.]+)e(-?\d+)$/,'$1\\times10^{$2}');if(t==='\\a
  if(!x){if((m=t.match(/^(a?)(sin|cos|tan)(h?)\($/)))x=par('\\'+m[2]+m[3]+(m[1]?'^{-1}':''));
   else if((m=t.match(/^(\w+)\((\)|1,\|\))?$/)))x=m[2]===')'?'\\operatorname{'+m[1]+'}\\left(\\right)':m[2]?'\\operatorname{randomInt}\\left(1,#?\\right)':par('\\operatorname{'+m[1]+'}');
   else if(/^ .* to /.test(t))x='\\text{'+t+'}';
-  else if(/^(Ans|Mat[AB]|Vct[AB])/.test(t))x=t.replace(/(Ans|Mat[AB]|Vct[AB])/g,'\\operatorname{$1}').replace(/dot\(|norm\(/,'');
+  else if(/^(Ans|Mat[ABCD]|Vct[ABCD])/.test(t))x=t.replace(/(Ans|Mat[ABCD]|Vct[ABCD])/g,'\\operatorname{$1}').replace(/dot\(|norm\(/,'');
   else x=t}
  if(/^(dot|cross|acos|VctA\/)/.test(t))x='\\text{'+t+'}';
  box.insert(x,{selectionMode:'placeholder'});box.focus()}
-const full=s=>s.split('"').map((q,n)=>n%2?q:q.replace(/\bx\b/g,'X')).join('"').replace(/\b(Mat[AB]|Vct[AB])\b/g,n=>M[n]).replace(/\b[ABCDFXY]\b/g,v=>'('+(vars[v]||0)+')');
+const full=s=>s.split('"').map((q,n)=>n%2?q:q.replace(/\bx\b/g,'X')).join('"').replace(/\b(Mat[ABCD]|Vct[ABCD])\b/g,n=>M[n]).replace(/\b[ABCDFXY]\b/g,v=>'('+(vars[v]||0)+')');
 function tex(src){
  const t=src.match(/\\[a-zA-Z]+|\\.|[0-9.]+|\S/g)||[];let i=0;
  const skip=()=>{while(/^\\([,;:! ]|left|right|mleft|mright|placeholder)$/.test(t[i]))i++};
@@ -97,11 +98,6 @@ async function eq(expr,latex=box.value){try{const x=expr??tex(latex),pr=x.match(
 function menu(title,items){const d=$('dlg');d.replaceChildren(title,document.createElement('br'));
  [...items,['Close',()=>{}]].forEach(([l,f])=>{const b=document.createElement('button');b.textContent=l;b.onclick=()=>{d.close();f()};d.append(b)});d.showModal()}
 const list=(t,a)=>menu(t,a.map(([l,v])=>[l,()=>ins(v)]));
-function edit(n){const vec=n[0]==='V';const size=prompt(vec?'Ilang elements? (2 o 3)':'Size, hal. 2x3 (max 4x4)',vec?'3':'2x2');if(!size)return;
- const[r,c]=vec?[1,+size]:size.split('x').map(Number);if(!(r>0&&r<5&&c>0&&c<5))return alert('Invalid size');
- const d=$('dlg'),rows=[];d.replaceChildren(n);
- for(let i=0;i<r;i++){const row=document.createElement('div');rows.push([...Array(c)].map(()=>{const x=document.createElement('input');x.inputMode='text';x.value=0;row.append(x);return x}));d.append(row)}
- const ok=document.createElement('button');ok.textContent='Save';ok.onclick=()=>{M[n]='['+rows.map(a=>a.map(x=>x.value||0).join(',')).join(';')+']';save();d.close();ins(n)};d.append(ok);d.showModal()}
 const A={
 shift(){sh=!sh;al=0},alpha(){al=!al;sh=0},hyp(){hyp=!hyp},
 left(){box.executeCommand('moveToPreviousChar');box.focus()},right(){box.executeCommand('moveToNextChar');box.focus()},
@@ -124,10 +120,10 @@ const(){list('Constants',[['c','299792458'],['g','9.80665'],['G','6.6743e-11'],[
 conv(){list('Convert (type value first)',[['in→cm',' inch to cm'],['ft→m',' ft to m'],['mi→km',' mile to km'],['lb→kg',' lbm to kg'],['°C→°F',' degC to degF'],['°F→°C',' degF to degC'],['km/h→m/s',' km/h to m/s']])},
 mat(){const g=(r,c)=>()=>put('\\begin{bmatrix}'+Array(r).fill(Array(c).fill('#?').join('&')).join('\\\\')+'\\end{bmatrix}');
  const cmd=c=>()=>{box.executeCommand(c);box.focus()},fn=n=>()=>put('\\operatorname{'+n+'}\\left(#?\\right)');
- menu('Matrix',[['2×2',g(2,2)],['3×3',g(3,3)],['2×3',g(2,3)],['3×2',g(3,2)],['+ row',cmd('addRowAfter')],['+ col',cmd('addColumnAfter')],['− row',cmd('removeRow')],['− col',cmd('removeColumn')],
+ menu('Matrix',[['MatVar',matVar],['Equation',matEq],['2×2',g(2,2)],['3×3',g(3,3)],['2×3',g(2,3)],['3×2',g(3,2)],['+ row',cmd('addRowAfter')],['+ col',cmd('addColumnAfter')],['− row',cmd('removeRow')],['− col',cmd('removeColumn')],
  ['det',fn('det')],['A⁻¹',()=>put('^{-1}')],['transpose',fn('transpose')],['trace',fn('trace')],['rank',fn('rank')],['eigen',fn('eigen')]])},
 vec(){const v=n=>'\\begin{bmatrix}'+Array(n).fill('#?').join('&')+'\\end{bmatrix}',f=(n,k)=>'\\operatorname{'+n+'}\\left('+Array(k).fill('#?').join(',')+'\\right)';
- menu('Vector',[['2D',()=>put(v(2))],['3D',()=>put(v(3))],['dot',()=>put(f('dot',2))],['cross',()=>put(f('cross',2))],['magnitude',()=>put(f('norm',1))]])},
+ menu('Vector',[['MatVar',matVar],['Operations',vecOps],['2D',()=>put(v(2))],['3D',()=>put(v(3))],['dot',()=>put(f('dot',2))],['cross',()=>put(f('cross',2))],['magnitude',()=>put(f('norm',1))]])},
 stat(){list('Stats: i-type ang data na may comma',['mean','median','mode','std','variance','sum','min','max'].map(f=>[f,f+'(']))},
 pol(){put('\\operatorname{Pol}\\left(#?,#?\\right)')},rec(){put('\\operatorname{Rec}\\left(#?,#?\\right)')},
 cplx(){list('Complex',[['r∠θ','\\angle'],['i','i'],['abs','abs('],['arg','arg('],['conj','conj('],['Re','re('],['Im','im(']])}};
@@ -221,7 +217,27 @@ function baseN(){simple('Base-N',apps,['base: 2, 8, 10, 16','number','AND / OR /
  let x=fromBase(v[1],b);const o=v[2].trim().toUpperCase();if(o){const y=BigInt(fromBase(v[3],b)),X=BigInt(x);if(!['AND','OR','XOR'].includes(o))throw Error('AND, OR o XOR lang');x=Number(o==='AND'?X&y:o==='OR'?X|y:X^y)}
  ans=last=x;return`DEC ${x}\nBIN ${x.toString(2)}\nOCT ${x.toString(8)}\nHEX ${x.toString(16).toUpperCase()}`},true)}
 const onScreen=f=>async()=>{closeApp();try{out.textContent=await f()}catch(e){out.textContent=e.message}};
-function apps(){tiles('Apps',closeApp,[['Graph',graph],['Equation',eqMenu],
+// Stored matrices and vectors (MatVar), vector operations and the matrix equation solver.
+const pick=(value,names,label)=>{const s=h('select',{ariaLabel:label},...names.map(n=>h('option',{textContent:n,value:n})));s.value=value;return s};
+const shape=n=>M[n].replace(/[\[\]]/g,'').split(';').map(r=>r.split(','));
+const NAMES=['MatA','MatB','MatC','MatD','VctA','VctB','VctC','VctD'];
+function matVar(){tiles('MatVar',apps,NAMES.map(n=>{const c=shape(n);return[n+'  '+(n[0]==='V'?c[0].length+'D':c.length+'×'+c[0].length),()=>editVar(n)]}))}
+function editVar(n,size){const vec=n[0]==='V',old=shape(n),[rows,cols]=size||[old.length,old[0].length];
+ const cells=[...Array(rows)].map((_,r)=>[...Array(cols)].map((_,c)=>h('input',{value:old[r]?.[c]??'0',ariaLabel:n+' row '+(r+1)+' column '+(c+1),autocapitalize:'off',onfocus:e=>e.target.select()})));
+ const sizes=vec?['2','3','4']:['1×1','1×2','1×3','2×1','2×2','2×3','3×1','3×2','3×3','4×4'];
+ const sel=pick(vec?String(cols):rows+'×'+cols,sizes,'Size');sel.onchange=()=>{const p=sel.value.split('×').map(Number);editVar(n,vec?[1,p[0]]:p)};
+ const save_=()=>{M[n]='['+cells.map(r=>r.map(x=>x.value.trim().replace(/[\[\];,]/g,'').replace(/−/g,'-')||'0').join(',')).join(';')+']';save()};
+ form=null;panel(n,matVar,h('label',{className:'row'},h('span',{textContent:'Size'}),sel),h('div',{className:'mat'},...cells.map(r=>h('div',{},...r))),
+  btn('Store',()=>{save_();matVar()},'go'),btn('Store and put on screen',()=>{save_();closeApp();ins(n)},'go'))}
+function vecOps(){const a=pick('VctA',NAMES.slice(4),'First vector'),b=pick('VctB',NAMES.slice(4),'Second vector'),res=h('div',{className:'res'});
+ const go=op=>()=>{try{res.textContent=vector(op,M[a.value],M[b.value])}catch(e){res.textContent=e.message}};
+ form=null;panel('Vector operations',apps,h('div',{className:'row'},a,b),h('div',{className:'tiles'},...[['dot A·B','dot'],['cross A×B','cross'],['A + B','add'],['A − B','sub'],['|A|','norm'],['unit of A','unit'],['angle','angle']].map(([l,op])=>btn(l,go(op)))),btn('Edit vectors',matVar),res)}
+function matEq(){const q=h('input',{value:matEq.last||'MatA+MatB=MatC',ariaLabel:'Matrix equation',className:'eq',autocapitalize:'off'}),res=h('div',{className:'res'});
+ const add=t=>()=>{const i=q.selectionStart??q.value.length;q.value=q.value.slice(0,i)+t+q.value.slice(q.selectionEnd??i);q.focus();q.setSelectionRange(i+t.length,i+t.length)};
+ form=null;panel('Matrix equation',apps,q,h('div',{className:'chips'},...[...NAMES,'+','-','*','=','x','y','z'].map(t=>btn(t,add(t)))),
+  btn('Solve',()=>{matEq.last=q.value;try{res.textContent=solveMatrix(q.value,M)}catch(e){res.textContent=e.message}},'go'),btn('Edit MatVar',()=>{matEq.last=q.value;matVar()},'go'),
+  h('p',{textContent:'Put x, y or z inside a matrix in MatVar, then solve.'}),res)}
+function apps(){tiles('Apps',closeApp,[['MatVar',matVar],['Matrix Equation',matEq],['Vector Ops',vecOps],['Graph',graph],['Equation',eqMenu],
  ['Table',()=>simple('Table of f(x) on screen',apps,['start','end','step'],async v=>{const e=exprX(),[a,b,s]=v.map(num);if(!(s>0&&b>=a&&(b-a)/s<=40))throw Error('Hanggang 41 rows lang');const r=[];for(let i=0;a+i*s<=b+1e-9;i++){const x=R(a+i*s);r.push(x+'  →  '+R(await at(e,x)))}return r.join('\n')})],
  ['Regression',regMenu],['Distribution',distMenu],
  ['Result → ° ′ ″',onScreen(()=>{if(last===null)throw Error('Mag-compute muna');return dms(last)})],
