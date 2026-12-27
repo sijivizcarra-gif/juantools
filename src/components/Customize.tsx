@@ -1,6 +1,6 @@
 import { createPortal } from 'react-dom';
 import { useEffect, useState } from 'react';
-import { DOWNLOAD, isAndroid, widgetLink } from '../lib/widget';
+import { addWidget, isAndroid, showWidgetPage } from '../lib/widget';
 import { play, timer, tones, useTimer, type Tone } from '../lib/timer';
 
 const colors = [['', 'Default'], ['#1d63b8', 'Blue'], ['#0f766e', 'Green'], ['#b0306a', 'Pink'], ['#a8431a', 'Orange']];
@@ -35,17 +35,10 @@ export default function Customize() {
             <div className="row">{colors.map(([c, name]) => <button type="button" key={name} aria-pressed={draft.color === c} onClick={() => setDraft({ ...draft, color: c })}>{c && <span className="dot" style={{ background: c }} />}{name}</button>)}</div>
             <h2>Timer sound</h2>
             <div className="row">{(Object.keys(tones) as Tone[]).map(k => <button type="button" key={k} aria-pressed={sound === k} onClick={() => { setSound(k); play(k); }}>{k[0].toUpperCase() + k.slice(1)}</button>)}</div>
-            <h2>Preview</h2>
-            <div className="preview" inert>
-              <div className="card"><b>Sample question?</b>
-                <div className="recall"><button type="button" className="opt"><i>A</i><span>First choice</span></button><button type="button" className="opt"><i>B</i><span>Second choice</span></button></div>
-                <button type="button" className="main">Next</button>
-              </div>
-            </div>
             {isAndroid() && <>
               <h2>Home screen widget</h2>
-              <div className="row"><button type="button" onClick={() => { location.href = widgetLink(); }}>Update widget</button></div>
-              <p>Shows deadlines, tasks and goals. <a href={DOWNLOAD} target="_blank" rel="noreferrer">Get the widget app</a></p>
+              <div className="row"><button type="button" onClick={() => addWidget()}>Update widget</button></div>
+              <p>Shows deadlines, tasks and goals. <button type="button" onClick={() => showWidgetPage()}>How to get the widget</button></p>
             </>}
             <div className="row">
               <button type="button" className="main" onClick={apply}>Apply</button>

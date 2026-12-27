@@ -4,8 +4,6 @@
 .custom>section.card{width:100%;max-width:520px;max-height:100%;overflow:auto;color:var(--ink)}
 .custom button[aria-pressed=true]{background:var(--brand);color:var(--on);border-color:var(--brand)}
 .custom .dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
-.preview{padding:14px;background:var(--bg);border:1px solid var(--line);border-radius:16px}
-.preview .opt{display:flex;gap:12px;align-items:center;width:100%;margin:6px 0;text-align:left;border-radius:12px}
 .qbar{display:none;height:8px;background:var(--line);border-radius:9px;overflow:hidden}
 .qbar i{display:block;height:100%;background:var(--brand)}
 :root[data-accent]{--brand:var(--accent);--on:#ffffff;--soft:color-mix(in srgb,var(--accent) 12%,var(--card))}
@@ -97,3 +95,28 @@ html body .auth .pw button{position:absolute;right:4px;top:3px;width:40px;height
 html body .top .menu-btn{background:transparent;border-color:transparent}html body .top .menu-btn[aria-expanded=true]{background:var(--soft)}@media(max-width:700px){html body .top{padding-bottom:10px}}
 
 html body button.widget-btn{align-self:flex-end;margin-left:auto;display:block;font-size:12px;min-height:34px;padding:4px 12px;color:var(--brand)}
+
+/* Widget explainer page */
+.wpage{position:fixed;inset:0;z-index:1200;display:flex;flex-direction:column;background:var(--bg);color:var(--ink)}
+.wpage-body{position:relative;flex:1;overflow-y:auto;padding:calc(14px + env(safe-area-inset-top,0px)) 16px 16px}
+.wpage-body,.wpage-actions{width:100%;max-width:480px;margin:0 auto;box-sizing:border-box}
+html body .wpage button.wpage-close{position:absolute;top:calc(22px + env(safe-area-inset-top,0px));right:24px;width:40px;min-height:40px;padding:0;border-radius:50%}
+.wpage-hero{background:var(--block-lime);border-radius:28px;padding:14px 18px 16px;text-align:center}
+.wpage-hero h1{margin:6px 0 4px;font-size:22px;line-height:1.15}
+.wpage-hero p{margin:0;font-size:14px}
+.wpage-demo{margin:12px auto 0;max-width:240px;background:var(--card);border-radius:20px;padding:12px;text-align:left;font-size:13px;box-shadow:0 12px 28px rgba(30,27,46,.16)}
+.wpage-demo b span{color:var(--brand)}
+.wpage-due{margin:8px 0;padding:6px 10px;border-radius:12px;background:var(--block-pink)}
+.wpage-due strong{font-size:18px}
+.wpage-task{display:flex;align-items:center;gap:8px;padding:3px 0}
+.wpage-task::before{content:"";width:11px;height:11px;border:2px solid var(--brand);border-radius:50%}
+.wpage-steps{list-style:none;counter-reset:s;margin:14px 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.wpage-steps li{counter-increment:s;display:grid;grid-template-columns:32px 1fr;column-gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px}
+.wpage-steps li::before{content:counter(s);grid-row:span 2;width:32px;height:32px;border-radius:50%;background:var(--block-lilac);display:flex;align-items:center;justify-content:center;font-weight:800}
+.wpage-steps b{font-size:15px}
+.wpage-steps span{font-size:13px;opacity:.8}
+.wpage-note{margin:0;font-size:12px;text-align:center;opacity:.7}
+.wpage-actions{display:flex;flex-direction:column;gap:8px;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line)}
+.wpage-go{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:50px;background:var(--brand);color:var(--on);font-weight:800;text-decoration:none}
+html body .wpage .wpage-actions button{min-height:46px}
+html body .wpage button.wpage-later{background:none;border:0;box-shadow:none;min-height:36px}
