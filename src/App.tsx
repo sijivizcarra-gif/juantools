@@ -1,5 +1,7 @@
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import AppMenu from './components/AppMenu';
+import { useUser } from './components/Auth';
+import { greeting } from './lib/greeting';
 import IntroSplash from './components/IntroSplash';
 import FloatingTimer from './components/FloatingTimer';
 import Mascot from './components/Mascot';
@@ -37,6 +39,14 @@ export default function App() {
   const [dark, setDark] = useState(loadTheme);
   const [showIntro, setShowIntro] = useState(shouldShowIntro);
   const [moreOpen, setMoreOpen] = useState(false);
+  const account = useUser();
+  const displayName = typeof account.user?.user_metadata?.display_name === 'string' ? account.user.user_metadata.display_name : '';
+  // Para magbago ang greeting kahit nakabukas lang ang app.
+  const [, setMinute] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => setMinute(n => n + 1), 60_000);
+    return () => clearInterval(id);
+  }, []);
 
   const finishIntro = useCallback(() => {
     setShowIntro(false);
@@ -90,11 +100,11 @@ export default function App() {
       {showIntro && <IntroSplash onDone={finishIntro} />}
       <aside>{brand}<nav className="menu" aria-label="Primary navigation">{allPages.map(p => renderLink(p, false))}</nav></aside>
       <div className="shell">
-        <header className="top">{brand}<div className="actions"><AppMenu dark={dark} onDark={() => setDark(!dark)} /></div></header>
+        <header className="top">{brand}<div className="actions"><AppMenu dark={dark} onDark={() => setDark(!dark)} {...account} /></div></header>
         <main key={current.key} className="page-stage">
           <div className="heading wide">
             <div>
-              <h1>{current.key === 'home' ? 'Mabuhay, Juan!' : current.label}</h1>
+              <h1>{current.key === 'home' ? greeting(displayName) : current.label}</h1>
               <p>{current.sub}</p>
             </div>
           </div>

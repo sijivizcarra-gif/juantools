@@ -14,7 +14,7 @@ async function call(path: string, body?: object): Promise<Reply & { ok: boolean 
     const data = (await res.json()) as Reply;
     return { ...data, ok: res.ok };
   } catch {
-    return { ok: false, error: 'Hindi maabot ang server. Subukan ulit.' };
+    return { ok: false, error: 'Cannot reach the server. Please try again.' };
   }
 }
 
@@ -37,12 +37,12 @@ export function useUser() {
 }
 
 const heads: Record<Mode, [string, string, string]> = {
-  login: ['Welcome back!', 'Tara, aral na!', 'var(--block-mint)'],
-  signup: ['Create account', 'Libre para sa mga estudyante.', 'var(--block-lilac)'],
-  forgot: ['Forgot password?', 'Padadalhan ka namin ng code.', 'var(--block-pink)'],
-  'signup-code': ['Check your email', 'Ilagay ang 6-digit code.', 'var(--block-lilac)'],
-  'device-code': ['Bagong device', 'Ilagay ang code na nasa email mo.', 'var(--block-mint)'],
-  'recovery-code': ['New password', 'Ilagay ang code at bagong password.', 'var(--block-pink)'],
+  login: ['Welcome back!', 'Ready to study?', 'var(--block-mint)'],
+  signup: ['Create account', 'Free for students.', 'var(--block-lilac)'],
+  forgot: ['Forgot password?', 'We will email you a code.', 'var(--block-pink)'],
+  'signup-code': ['Check your email', 'Enter the 6-digit code.', 'var(--block-lilac)'],
+  'device-code': ['New device', 'Enter the code from your email.', 'var(--block-mint)'],
+  'recovery-code': ['New password', 'Enter the code and a new password.', 'var(--block-pink)'],
 };
 
 export default function Auth({ onDone, onClose }: { onDone: (user: User) => void; onClose: () => void }) {
@@ -75,13 +75,13 @@ export default function Auth({ onDone, onClose }: { onDone: (user: User) => void
     setBusy(false);
     if (r.needsCode) go(`${r.needsCode}-code`);
     else if (r.ok && r.user) onDone(r.user);
-    else setNote(r.error ?? 'May mali. Subukan ulit.');
+    else setNote(r.error ?? 'Something went wrong. Please try again.');
   };
   const resend = async () => {
     setBusy(true);
     const r = await call('code', { action: 'resend', type, email });
     setBusy(false);
-    setNote(r.ok ? 'Nagpadala ulit ng code.' : r.error ?? 'Hindi naipadala.');
+    setNote(r.ok ? 'We sent a new code.' : r.error ?? 'The code was not sent.');
   };
 
   const [title, sub, color] = heads[mode];
@@ -101,10 +101,10 @@ export default function Auth({ onDone, onClose }: { onDone: (user: User) => void
           )}
           {mode === 'login' && <button type="button" className="link end" onClick={() => go('forgot')}>Forgot password?</button>}
           {note && <p role="status">{note}</p>}
-          <button type="submit" className="go" disabled={busy}>{busy ? 'Sandali…' : mode === 'login' ? 'Log in' : mode === 'signup' ? 'Create account' : mode === 'forgot' ? 'Send code' : 'Confirm'}</button>
+          <button type="submit" className="go" disabled={busy}>{busy ? 'Please wait…' : mode === 'login' ? 'Log in' : mode === 'signup' ? 'Create account' : mode === 'forgot' ? 'Send code' : 'Confirm'}</button>
           {isCode && <button type="button" className="link" disabled={busy} onClick={resend}>Resend code</button>}
           {mode === 'login'
-            ? <button type="button" className="link" onClick={() => go('signup')}>Wala pang account? Create account</button>
+            ? <button type="button" className="link" onClick={() => go('signup')}>No account yet? Create one</button>
             : <button type="button" className="link" onClick={() => go('login')}>Back to log in</button>}
           <button type="button" className="link" onClick={onClose}>Continue as guest</button>
         </form>

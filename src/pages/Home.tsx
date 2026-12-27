@@ -107,7 +107,7 @@ function Deadlines({ list, setList, ask }: { list: Deadline[]; setList: (l: Dead
       {open && (
         <>
           <input autoFocus aria-label="Deadline name" placeholder="What is the deadline?" value={name} onChange={e => setName(e.target.value)} />
-          <input type="date" aria-label="Petsa" value={date} onChange={e => setDate(e.target.value)} />
+          <input type="date" aria-label="Date" value={date} onChange={e => setDate(e.target.value)} />
           <button type="button" className="main" onClick={submit} disabled={!name.trim() || !date}>{editing ? 'Save' : 'Add deadline'}</button>
         </>
       )}

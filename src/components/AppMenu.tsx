@@ -2,14 +2,14 @@ import { useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Customize from './Customize';
 import Auth, { useUser } from './Auth';
+import Mascot from './Mascot';
 
-type Props = { dark: boolean; onDark: () => void };
+type Props = { dark: boolean; onDark: () => void } & ReturnType<typeof useUser>;
 
 /** Iisang menu para sa settings, privacy at info. */
-export default function AppMenu({ dark, onDark }: Props) {
+export default function AppMenu({ dark, onDark, user, setUser, logout }: Props) {
   const [open, setOpen] = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
-  const { user, setUser, logout } = useUser();
   const [failed, setFailed] = useState(false);
   const closeAuth = useCallback(() => setAuthOpen(false), []);
   const name = typeof user?.user_metadata?.display_name === 'string' ? user.user_metadata.display_name : '';
@@ -34,21 +34,31 @@ export default function AppMenu({ dark, onDark }: Props) {
               <h2>Menu</h2>
               <button type="button" className="icon-btn" aria-label="Close menu" onClick={() => setOpen(false)}>✕</button>
             </div>
-            {user
-              ? <p className="drawer-user"><b>{name || 'Naka-log in'}</b><br />{user.email}</p>
-              : <button type="button" onClick={() => { setOpen(false); setAuthOpen(true); }}>Log in / Create account</button>}
-            <Customize />
-            <button type="button" aria-pressed={dark} onClick={onDark}>{dark ? 'Light mode' : 'Dark mode'}</button>
-            <details>
-              <summary>Privacy</summary>
-              <p>Sa device at browser na ito naka-save ang study data mo. Kapag gumawa ka ng account, naka-save sa server ang email at pangalan mo. Kapag gumawa ka ng quiz o math problems gamit ang AI, ipinapadala sa AI server ang text mula sa file mo.</p>
-            </details>
-            <details>
-              <summary>About</summary>
-              <p>JuanTools: toolkit para sa mga estudyanteng Pilipino.</p>
-            </details>
-            {user && <button type="button" onClick={async () => setFailed(!(await logout()))}>Log out</button>}
-            {failed && <p role="status">Hindi nakapag-log out. Subukan ulit.</p>}
+            <div className="menu-profile">
+              <Mascot size={56} />
+              {user
+                ? <p><b>{name || 'Signed in'}</b><span>{user.email}</span></p>
+                : <p><b>Guest</b><span>Sign in to use your account.</span></p>}
+            </div>
+            {!user && <button type="button" className="menu-login" onClick={() => { setOpen(false); setAuthOpen(true); }}>Log in / Create account</button>}
+            <h3>Settings</h3>
+            <div className="menu-group">
+              <Customize />
+              <button type="button" aria-pressed={dark} onClick={onDark}>{dark ? 'Light mode' : 'Dark mode'}</button>
+            </div>
+            <h3>Info</h3>
+            <div className="menu-group">
+              <details>
+                <summary>Privacy</summary>
+                <p>Your study data is saved on this device and browser. If you create an account, your email and name are saved on our server. When you make AI quizzes or math problems, text from your file is sent to an AI server.</p>
+              </details>
+              <details>
+                <summary>About</summary>
+                <p>JuanTools is a study toolkit for Filipino students.</p>
+              </details>
+            </div>
+            {user && <button type="button" className="menu-logout" onClick={async () => setFailed(!(await logout()))}>Log out</button>}
+            {failed && <p role="status">Could not log out. Please try again.</p>}
           </section>
         </div>, document.body
       )}
