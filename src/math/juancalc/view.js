@@ -18,7 +18,7 @@ dialog{background:#20272d;color:#eee;border-radius:12px;width:92%;max-width:360p
 .lcd{background:#f4f7fb;color:#111827;border:0;border-radius:14px;box-shadow:none;padding:10px 12px}math-field{color:#111827}
 button{background:#262c38;box-shadow:none;border-radius:10px;height:36px}.n button{background:#323a49;color:#fff;height:46px}.n button.o{background:#e5653a}
 .n .k:last-child button{background:#4f7cff}button:active{filter:brightness(1.4)}dialog{border:1px solid #2a303c;background:#161a22}dialog button{min-width:64px}
-#res{width:fit-content;min-width:1ch;max-width:100%;margin-left:auto}#msg{text-align:right}
+math-field[hidden]{display:none}#res{width:fit-content;min-width:1ch;max-width:100%;margin-left:auto}#msg{text-align:right}
 #msg{white-space:pre-line}#out{max-height:220px}#apps{font-size:11px}
 #apps{font-size:14px;letter-spacing:1px;margin-bottom:4px}.open #in,.open #out{display:none}#app{font-family:system-ui}#app button{background:#e2e8f3;color:#111827}
 .bar{display:flex;align-items:center;gap:8px;margin:4px 0 8px}.bar b{flex:1;text-align:center}.bar button{width:36px}
@@ -43,7 +43,7 @@ dialog button{min-height:34px}
 export const markup = String.raw`<div class="body">
 <header><b class="logo">JuanCalc</b><div class="solar"></div></header>
 <div class="lcd" id="lcd"><div id="st"></div><div id="app"></div><math-field id="in" math-virtual-keyboard-policy="manual" aria-label="Expression"></math-field><div id="out"><math-field id="res" read-only>0</math-field><div id="msg"></div></div></div>
-<div style="display:flex;gap:6px"><button id="apps" style="flex:1">☰ APPS</button><button id="graphbtn" style="flex:1">📈 GRAPH</button></div><div class="g" id="top"></div><div class="g n" id="num"></div>
+<div style="display:flex;gap:6px"><button id="apps" style="flex:1">☰ APPS</button><button id="graphbtn" style="flex:1"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px;margin-right:6px"><path d="M4 3v17h17"/><path d="M6 17c3 0 3-9 6-9s3 6 8-2"/></svg>GRAPH</button></div><div class="g" id="top"></div><div class="g n" id="num"></div>
 </div>
 <dialog id="dlg"></dialog>
 <dialog id="gd"><div class="gr"><b>Graph: y =</b><button id="gclose">✕</button></div><div class="gr"><input id="gin" placeholder="hal. x^2-4"></div>

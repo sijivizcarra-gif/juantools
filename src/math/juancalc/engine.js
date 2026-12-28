@@ -93,7 +93,9 @@ function handle(body) {
       return [x, Number.isFinite(y) ? y : null];
     }) };
   }
-  const value = safe(body.expr).evaluate(scope);
+  let value = safe(body.expr).evaluate(scope);
+  // Derivative at iba pang expression ang sagot: laging pinasimple.
+  if (value?.isNode) value = math.simplify(value);
   if (typeof value === 'function') throw Error('Add parentheses and a value');
   return {
     result: typeof value === 'string' ? value : math.format(value, { precision: 12 }),

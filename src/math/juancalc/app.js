@@ -1,19 +1,12 @@
 // JuanCalc (from the juancalc project, public/index.html). Styles live in a shadow root.
 import handle from './engine.js';
+import { toTex } from './tex.js';
 import { solveMatrix, vector } from './matrix.js';
 
 export default function start(root) {
 const $=i=>root.getElementById(i),box=$('in');
-const row=a=>a.replace(/[\[\]]/g,'').split(',').join('&');
-function toTex(v){v=String(v);let m;
- if(/^\[\[.*\]\]$/.test(v))return'\\begin{bmatrix}'+v.slice(2,-2).split(/\], *\[/).map(row).join('\\\\')+'\\end{bmatrix}';
- if(/^\[[^\[]*\]$/.test(v))return'\\begin{bmatrix}'+row(v)+'\\end{bmatrix}';
- if((m=v.match(/^(-?)(\d+)\/(\d+)$/)))return m[1]+'\\frac{'+m[2]+'}{'+m[3]+'}';
- if((m=v.match(/^(.+)×10\^(-?\d+)$/)))return m[1]+'\\times10^{'+m[2]+'}';
- if(/^[-+*\/^ ().\dxie]+$/.test(v))return v.replace(/\^ *\(([^()]*)\)|\^ *(\w+)/g,'^{$1$2}').replace(/\*/g,'\\cdot ');
- return null}
-let shown='0';const out={get textContent(){return shown},set textContent(v){shown=String(v);const t=/^(r=|x=)/.test(shown)?shown.replace('θ','\\theta ').replace(', ',',\\quad '):toTex(shown);
- $('res').hidden=t===null;$('msg').textContent=t===null?shown:'';if(t!==null)$('res').value=t}};
+let shown='0';const out={get textContent(){return shown},set textContent(v){shown=String(v);const t=shown?toTex(shown):'';
+ $('res').hidden=t===null;$('msg').textContent=t===null?shown:'';$('res').value=t??''}};
 // label,insert, shiftLabel,shift, alphaLabel,alpha   (@name = action)
 const TOP=[
 ['SHIFT','@shift'],['ALPHA','@alpha'],['◀','@left'],['▶','@right'],['MODE','@mode','SETUP','@mode'],['ON','@on','OFF','@off'],
