@@ -22,6 +22,25 @@ const colors = ['#1e1b2e', '#1d63b8', '#d0312d', '#0f766e', '#f5b700'];
 const pref = (key: string) => { try { return localStorage.getItem('juantools-math-' + key); } catch { return null; } };
 const remember = (key: string, v: string) => { try { localStorage.setItem('juantools-math-' + key, v); } catch { /* preference only */ } };
 
+// Isang tap = isang hakbang; pindot nang matagal = tuloy-tuloy.
+const repeat: Record<'undo' | 'redo', () => boolean> = { undo: () => false, redo: () => false };
+function hold(which: 'undo' | 'redo') {
+  return {
+    onPointerDown: (e: { button: number }) => {
+      if (e.button) return;
+      let timer = 0;
+      const ends = ['pointerup', 'pointercancel', 'blur'];
+      const stop = () => { clearTimeout(timer); ends.forEach(t => removeEventListener(t, stop)); };
+      ends.forEach(t => addEventListener(t, stop));
+      const run = (wait: number) => { if (repeat[which]()) timer = window.setTimeout(() => run(90), wait); else stop(); };
+      run(400);
+    },
+    onClick: (e: { detail: number }) => { if (!e.detail) repeat[which](); }, // keyboard
+    onContextMenu: (e: { preventDefault: () => void }) => e.preventDefault(),
+    style: { touchAction: 'none' as const },
+  };
+}
+
 function Thumb({ page }: { page: Page }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const [x1, y1, x2, y2] = extent(page), scale = Math.min(120 / (x2 - x1), 220 / (y2 - y1));
@@ -233,8 +252,9 @@ export default function MathSpace() {
     setIndex(at); void flush();
   };
   const change = (items: Item[], via?: Item[]) => { for (const i of page.items) if (i.t === 'photo' && !items.some(x => x.t === 'photo' && x.id === i.id)) doom(i.id); log.undo.push(page.items); if (via) log.undo.push(via); log.undo.splice(0, log.undo.length - 100); log.redo = []; setItems(items); setTick(t => t + 1); };
-  const undo = () => { const items = log.undo.pop(); if (items) { log.redo.push(page.items); setItems(items); } };
-  const redo = () => { const items = log.redo.pop(); if (items) { log.undo.push(page.items); setItems(items); } };
+  const undo = () => { const items = log.undo.pop(); if (items) { log.redo.push(page.items); setItems(items); } return !!items; };
+  const redo = () => { const items = log.redo.pop(); if (items) { log.undo.push(page.items); setItems(items); } return !!items; };
+  repeat.undo = undo; repeat.redo = redo;
   const shift = (i: number, by: number) => {
     const pages = [...note.pages];
     [pages[i], pages[i + by]] = [pages[i + by]!, pages[i]!];
@@ -343,8 +363,8 @@ export default function MathSpace() {
         <div className="mw-tools">
           {tools.map(([t, name]) => <button type="button" key={t} aria-label={name} title={name} aria-pressed={tool === t} onClick={() => { setTool(t); setEraserOpen(t === 'eraser' && !(tool === 'eraser' && eraserOpen)); }}><Icon name={t} /></button>)}
           <span className="mw-gap" />
-          <button type="button" aria-label="Undo" disabled={!log.undo.length} onClick={undo}><Icon name="undo" /></button>
-          <button type="button" aria-label="Redo" disabled={!log.redo.length} onClick={redo}><Icon name="redo" /></button>
+          <button type="button" aria-label="Undo" disabled={!log.undo.length} {...hold('undo')}><Icon name="undo" /></button>
+          <button type="button" aria-label="Redo" disabled={!log.redo.length} {...hold('redo')}><Icon name="redo" /></button>
         </div>
       </footer>
 
