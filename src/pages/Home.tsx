@@ -3,6 +3,7 @@ import { NameContext, greeting } from '../lib/greeting';
 import CalendarCard from '../components/CalendarCard';
 import WidgetButton from '../components/WidgetButton';
 import Card from '../components/Card';
+import { askDelete } from '../lib/confirm';
 import Mascot from '../components/Mascot';
 import { GooeyText } from '../components/ui/gooey-text-morphing';
 import { baon, peso } from '../data/baon';
@@ -97,7 +98,7 @@ function Deadlines({ list, setList, ask }: { list: Deadline[]; setList: (l: Dead
             <span style={{ flex: 1, minWidth: 120 }}>{x.name}</span>
             <div className="dl-item-actions">
               <button type="button" className="dl-mini" onClick={() => { setEditing(x.id); setName(x.name); setDate(x.date); setOpen(true); }}>Edit</button>
-              <button type="button" className="icon-btn" aria-label={'Delete ' + x.name} onClick={() => { save(list.filter(y => y.id !== x.id)); if (editing === x.id) reset(); }}>✕</button>
+              <button type="button" className="icon-btn" aria-label={'Delete ' + x.name} onClick={async () => { if (!(await askDelete('Delete this deadline?', x.name))) return; save(list.filter(y => y.id !== x.id)); if (editing === x.id) reset(); }}>✕</button>
             </div>
           </div>
         );

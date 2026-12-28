@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import WidgetButton from './WidgetButton';
 import Card from './Card';
+import { askDelete } from '../lib/confirm';
 
 type Task = { id: number; text: string; done: boolean };
 const KEY = 'juantools-tasks';
@@ -53,7 +54,7 @@ export default function TaskCard() {
             <span style={{ textDecoration: t.done ? 'line-through' : 'none' }}>{t.text}</span>
           </label>
           <button type="button" className="icon-btn" aria-label={`Edit ${t.text}`} onClick={() => setEdit({ id: t.id, text: t.text })}>✎</button>
-          <button type="button" className="icon-btn" aria-label={`Delete ${t.text}`} onClick={() => { if (confirm(`Delete "${t.text}"?`)) setTasks(tasks.filter(x => x.id !== t.id)); }}>✕</button>
+          <button type="button" className="icon-btn" aria-label={`Delete ${t.text}`} onClick={async () => { if (await askDelete('Delete this task?', t.text)) setTasks(tasks.filter(x => x.id !== t.id)); }}>✕</button>
         </div>
       ))}
       <form onSubmit={add} style={{ display: 'flex', gap: 8 }}>
