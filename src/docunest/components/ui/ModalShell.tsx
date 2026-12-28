@@ -21,7 +21,7 @@ export type ModalShellProps = {
   onEscape?: () => void;
   /** Extra classes for the window (for example a pop animation or spacing). */
   className?: string;
-  /** Stacking class for the overlay. Default "z-50". */
+  /** Stacking class for the overlay. Default "z-[120]", above the bottom nav (100) and Math Workspace (110). */
   zClass?: string;
 };
 
@@ -51,7 +51,7 @@ export default function ModalShell({
   size = "md",
   ariaLabel,
   className = "",
-  zClass = "z-50",
+  zClass = "z-[120]",
   onEscape,
 }: ModalShellProps) {
   const ref = useRef<HTMLDivElement>(null);

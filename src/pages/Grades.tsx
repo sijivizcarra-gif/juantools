@@ -5,12 +5,14 @@ import Card from '../components/Card';
 export default function Grades() {
   const [subjects, setSubjects] = useState<{ name: string; units: number; grade: number }[]>([]);
   const [f, setF] = useState<Record<string, string>>({});
-  const field = (key: string, label: string) => <input inputMode={key === 'name' ? 'text' : 'decimal'} aria-label={label} placeholder={label} value={f[key] ?? ''} onChange={e => setF({ ...f, [key]: e.target.value })} />;
+  const [error, setError] = useState('');
+  const field = (key: string, label: string) => <input inputMode={key === 'name' ? 'text' : 'decimal'} aria-label={label} placeholder={label} value={f[key] ?? ''} onChange={e => { setF({ ...f, [key]: e.target.value }); setError(''); }} />;
   const units = subjects.reduce((n, s) => n + s.units, 0);
   const gwa = units ? (subjects.reduce((n, s) => n + s.units * s.grade, 0) / units).toFixed(2) : '—';
   const add = () => {
     const u = Number(f.units), g = Number(f.grade);
-    if (!(u > 0 && g > 0)) return;
+    if (!(u > 0 && u <= 30)) { setError('Units must be a number above 0, up to 30.'); return; }
+    if (!(g > 0 && g <= 100)) { setError('Grade must be a number above 0, up to 100.'); return; }
     setSubjects([...subjects, { name: f.name?.trim() || 'Subject', units: u, grade: g }]);
     setF({ ...f, name: '', units: '', grade: '' });
   };
@@ -26,6 +28,7 @@ export default function Grades() {
         ))}
         {field('name', 'Subject')}{field('units', 'Units')}{field('grade', 'Grade (e.g. 1.50)')}
         <button type="button" className="main" onClick={add}>Add subject</button>
+        {error && <p className="muted" role="alert">{error}</p>}
       </Card>
       <Card title="Target finals score">
         {field('cs', 'Class standing (%)')}{field('weight', 'Finals weight (%)')}{field('target', 'Target grade (%)')}
