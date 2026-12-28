@@ -10,7 +10,7 @@ import FloatingTimer from './components/FloatingTimer';
 import WidgetPage from './components/WidgetPage';
 import WidgetAsk from './components/WidgetAsk';
 import Mascot from './components/Mascot';
-import { companionPage, mathPage, pages } from './nav';
+import { coffeePage, companionPage, mathPage, pages } from './nav';
 
 const THEME_KEY = 'juantools-theme';
 const INTRO_KEY = 'juantools-intro-seen';
@@ -73,7 +73,7 @@ export default function App() {
   const allPages = [...pages, ...extraPages];
   const dockPages = pages.slice(0, 4);
   const morePages = [pages[4], pages[5], mathPage, companionPage];
-  const current = allPages.find(p => '#' + p.key === hash) ?? pages[0];
+  const current = [...allPages, coffeePage].find(p => '#' + p.key === hash) ?? pages[0];
   const isMoreActive = morePages.some(p => p.key === current.key);
   useEffect(() => { document.documentElement.dataset.page = current.key; }, [current.key]);
 
@@ -102,7 +102,7 @@ export default function App() {
       <PermissionDialog ready={!showIntro && installDone} />
       <aside>{brand}<nav className="menu" aria-label="Primary navigation">{allPages.map(p => renderLink(p, false))}</nav></aside>
       <div className="shell">
-        <header className="top">{brand}<div className="actions"><AppMenu dark={dark} onDark={() => setDark(!dark)} {...account} /></div></header>
+        <header className="top">{brand}<div className="actions"><a className="coffee-btn" href="#coffee" aria-label="Buy Juan a coffee" title="Buy Juan a coffee"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={coffeePage.icon} /></svg></a><AppMenu dark={dark} onDark={() => setDark(!dark)} {...account} /></div></header>
         <main key={current.key} className="page-stage">
           <div className="heading wide">
             <div>

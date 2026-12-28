@@ -131,3 +131,21 @@ html body .wpage button.wpage-later{background:none;border:0;box-shadow:none;min
 .jt-actions{display:flex;gap:10px}
 html body .jt-actions button{flex:1;min-height:48px;border-radius:999px;font-weight:800;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
 html body .jt-actions button.jt-yes{background:#c0362c;border-color:#c0362c;color:#fff}
+
+.coffee-btn{width:40px;height:40px;display:grid;place-items:center;border-radius:14px;background:var(--block-lilac);color:var(--ink)}
+.coffee{align-items:stretch;text-align:center;max-width:460px;margin:0 auto;width:100%}
+.coffee>svg{align-self:center}
+.coffee-qr{width:min(100%,260px);border-radius:16px;border:1px solid var(--line)}
+html body .coffee button.coffee-link{background:none;border-color:transparent;color:var(--mute);text-decoration:underline;font-size:13px}
+.coffee-sum{font:800 34px 'Bricolage Grotesque',sans-serif}
+.coffee-chips{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+html body .coffee-chips button[aria-pressed=true]{border:2px solid var(--brand);background:var(--soft)}
+.coffee label{display:flex;flex-direction:column;gap:6px;text-align:left;font-weight:800}
+.tired-juan{max-width:300px;align-self:center}
+.tj-head{animation:tj-sigh 4.5s ease-in-out infinite}
+.tj-tear{animation:tj-tear 3s ease-in infinite}
+.tj-low{animation:tj-blink 1.4s steps(2,jump-none) infinite}
+@keyframes tj-sigh{0%,100%{transform:translateY(0)}55%{transform:translateY(5px)}}
+@keyframes tj-tear{0%,35%{transform:translateY(0);opacity:1}90%,100%{transform:translateY(14px);opacity:0}}
+@keyframes tj-blink{50%{opacity:.2}}
+@media(prefers-reduced-motion:reduce){.tj-head,.tj-tear,.tj-low{animation:none}}
