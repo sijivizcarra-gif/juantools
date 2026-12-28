@@ -295,7 +295,7 @@ export default function MathSpace() {
       </div>}
       <main>
         {notice && <div className="mw-notice" role="status">{notice}</div>}
-        <Board page={page} eraser={eraser} onStart={() => { setEraserOpen(false); setPicked(null); }} canRedo={log.redo.length > 0} onNotice={setNotice} onCard={k => setPicked({ page: page.id, k })} tool={tool} color={color} size={size} shape={shape} finger={finger} onChange={change}
+        <Board page={page} eraser={eraser} onStart={() => { setEraserOpen(false); setPicked(null); }} onNotice={setNotice} onCard={k => setPicked({ page: page.id, k })} tool={tool} color={color} size={size} shape={shape} finger={finger} onChange={change}
           onPen={() => { if (pref('finger') === null) { setFinger(false); remember('finger', '0'); } }} />
         {edge('pages')}{edge('tools')}
         {tool === 'eraser' && eraserOpen && <section className="mw-eraser" aria-label="Eraser settings">

@@ -38,7 +38,7 @@ export function drawItem(c: CanvasRenderingContext2D, i: Item, chrome = true) {
     i.text.split('\n').forEach((l, k) => c.fillText(l, i.pts[0]!, i.pts[1]! + k * i.size * 1.3));
   } else if (i.t === 'stroke' && !i.hi) {
     const p = i.pts;
-    if (p.length === 3) { c.beginPath(); c.arc(p[0]!, p[1]!, i.size / 2, 0, Math.PI * 2); c.fill(); }
+    if (p.length === 3) { c.beginPath(); c.arc(p[0]!, p[1]!, i.size * 0.8, 0, Math.PI * 2); c.fill(); }
     // Smooth curve through midpoints; width follows stylus pressure.
     let x = p[0]!, y = p[1]!;
     for (let k = 3; k < p.length; k += 3) {

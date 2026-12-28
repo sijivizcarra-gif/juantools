@@ -8,8 +8,8 @@ import { BAR, bounds, erase, extent, hits, inkHalf, inside, lassoed, move, resiz
 
 export type Eraser = { area: boolean; size: number; hiOnly: boolean };
 export type Tool = 'pen' | 'hi' | 'eraser' | 'lasso' | 'text' | 'shape' | 'hand';
-type Props = { page: Page; tool: Tool; color: string; size: number; shape: ShapeKind; finger: boolean; eraser: Eraser; onStart: () => void; canRedo: boolean; onCard: (k: number) => void; onNotice: (text: string) => void; onPen: () => void; onChange: (items: Item[], via?: Item[]) => void };
-type Gesture = { id: number; kind: 'draw' | 'erase' | 'lasso' | 'move' | 'pan' | 'text' | 'card'; card?: { k: number; zone: 'head' | 'close' | 'button' | 'size' }; x: number; y: number; sx: number; sy: number; item?: Item; poly?: number[]; items?: Item[]; dx: number; dy: number; snap?: Snap; at?: number; moved?: boolean; finger?: boolean; card_hit?: boolean; hit?: number };
+type Props = { page: Page; tool: Tool; color: string; size: number; shape: ShapeKind; finger: boolean; eraser: Eraser; onStart: () => void; onCard: (k: number) => void; onNotice: (text: string) => void; onPen: () => void; onChange: (items: Item[], via?: Item[]) => void };
+type Gesture = { id: number; kind: 'draw' | 'erase' | 'lasso' | 'move' | 'pan' | 'text' | 'card'; card?: { k: number; zone: 'head' | 'close' | 'button' | 'size' }; x: number; y: number; sx: number; sy: number; item?: Item; poly?: number[]; items?: Item[]; dx: number; dy: number; snap?: Snap; moved?: boolean; card_hit?: boolean; hit?: number };
 const reach = (e: Eraser) => 5 + e.size * 3; // eraser radius on screen
 
 export default function Board(props: Props) {
@@ -245,7 +245,6 @@ export default function Board(props: Props) {
         if (box) g.kind = 'move'; else { g.kind = 'lasso'; g.poly = [x, y]; setSelected([]); }
       }
     }
-    g.at = e.timeStamp; g.finger = e.pointerType === 'touch';
     if (g.kind === 'erase') g.card_hit = !!cardAt(x, y) || page.items.some(i => (i.t === 'problem' || i.t === 'photo') && hits(i, x, y, 1));
     gesture.current = g;
     if (tool === 'pen' && g.kind === 'draw') { g.sx = sx; g.sy = sy; wait(); }
@@ -316,14 +315,11 @@ export default function Board(props: Props) {
     clearTimeout(hold.current);
     const cancelled = e.type === 'pointercancel';
     if (!cancelled) {
-      // Right after Undo, a quick finger tap is taken as an accident, so Redo is not lost.
-      const accident = props.canRedo && g.finger && g.item?.t === 'stroke' && !g.moved && e.timeStamp - g.at! < 200;
       if (g.kind === 'erase' && g.items === page.items) {
         const why = g.card_hit ? 'Cards and photos are removed with their × button.' : props.eraser.hiOnly ? '"Erase highlighter only" is on.' : page.bg ? 'The PDF page itself cannot be erased.' : '';
         if (why) props.onNotice(why);
       }
-      if (accident) { /* ignored */ }
-      else if (g.snap) props.onChange([...page.items.slice(0, page.items.length - g.snap.used), ...g.snap.items], [...page.items, g.item!]);
+      if (g.snap) props.onChange([...page.items.slice(0, page.items.length - g.snap.used), ...g.snap.items], [...page.items, g.item!]);
       else if (g.kind === 'draw' && !(g.item!.t === 'shape' && Math.hypot(g.item!.pts[2]! - g.x, g.item!.pts[3]! - g.y) < 4)) props.onChange([...page.items, g.item!]);
       if (g.kind === 'erase' && g.items !== page.items) props.onChange(g.items!);
       if (g.kind === 'lasso') setSelected(lassoed(page.items, g.poly!));
