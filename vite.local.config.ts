@@ -4,6 +4,7 @@ import base from './vite.config';
 export default mergeConfig(base, defineConfig({ plugins: [{ name: 'local-api', configureServer(server) {
   const env = loadEnv('development', server.config.root, '');
   process.env.AI_KEY ||= env.AI_KEY;
+  for (const name of ['AI_KEY_MATH', 'AI_KEY_CARDS', 'AI_KEY_QUIZ']) process.env[name] ||= env[name];
   process.env.AI_URL ||= 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions';
   process.env.AI_MODEL ||= 'gemini-3.8-flash';
   process.env.APP_CODE ||= 'local';
@@ -17,10 +18,10 @@ export default mergeConfig(base, defineConfig({ plugins: [{ name: 'local-api', c
     req.setEncoding('utf8');
     for await (const c of req) body += c;
     let out = Response.json({ error: 'No AI key. Add it to .env.local.' }, { status: 503 });
-    if (process.env.AI_KEY) {
+    if (process.env.AI_KEY || process.env.AI_KEY_MATH || process.env.AI_KEY_CARDS || process.env.AI_KEY_QUIZ) {
+      process.env.LOCAL_DEV = '1';
       const { POST } = await server.ssrLoadModule('/api/generate.ts');
       // Sa sarili mong phone lang ito, kaya walang daily limit.
-      process.env.LOCAL_DEV = '1';
       out = await POST(new Request('http://local', { method: 'POST', body }));
     }
     res.statusCode = out.status;

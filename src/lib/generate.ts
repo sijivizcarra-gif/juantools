@@ -25,7 +25,9 @@ const done = new Map<string, Item[]>(); // tapos na parts, para hindi ulit bayar
 
 export async function generate(doc: Doc, count: number, language: string, progress: (m: string) => void, kind: 'choice' | 'identification' | 'solve' | 'explain' = 'choice',
   // Used by the Math Workspace only: a problem style, questions to skip, and each batch as soon as it arrives.
-  more?: { style: string; avoid: string[]; onItems: (items: Item[]) => void }) {
+  more?: { style: string; avoid: string[]; onItems: (items: Item[]) => void },
+  // Recall: kung aling button ang pinindot, para sa tamang API key.
+  feature: 'cards' | 'quiz' = 'quiz') {
   const all = split(doc, count), parts = all.length;
   const found = new Map<string, Item>();
   // Dagdag na rounds kapag kulang: may mga item na hindi pumapasa sa check.
@@ -44,7 +46,7 @@ export async function generate(doc: Doc, count: number, language: string, progre
       };
       const saved = done.get(key);
       if (saved) return take(saved);
-      const res = await fetch('/api/generate', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pages, count: share, language, difficulty: 'Normal', kind, formulas: true, avoid: [...(more?.avoid ?? []), ...found.keys()].slice(-30), style: more?.style }) });
+      const res = await fetch('/api/generate', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pages, count: share, language, difficulty: 'Normal', kind, feature, formulas: true, avoid: [...(more?.avoid ?? []), ...found.keys()].slice(-30), style: more?.style }) });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.items) throw new Error(data.error ?? 'Could not reach the AI server.');
       done.set(key, data.items);

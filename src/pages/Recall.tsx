@@ -123,7 +123,7 @@ export default function Recall() {
     setError(''); setBusy('Creating questions');
     try {
       const saved = readyFor(ask.doc).filter(c => ask.mode === 'cards' || type !== 'True/False' || c.statement); // may sapat nang naka-save = walang bagong AI request
-      start(saved.length >= items ? saved : toCards(await generate(ask.doc, items, 'English', setBusy, kind)));
+      start(saved.length >= items ? saved : toCards(await generate(ask.doc, items, 'English', setBusy, kind, undefined, ask.mode === 'cards' ? 'cards' : 'quiz')));
     } catch (e) { setError(e instanceof Error ? e.message : 'Something went wrong. Try again.'); }
     setBusy('');
   };
