@@ -149,3 +149,12 @@ html body .coffee-chips button[aria-pressed=true]{border:2px solid var(--brand);
 @keyframes tj-tear{0%,35%{transform:translateY(0);opacity:1}90%,100%{transform:translateY(14px);opacity:0}}
 @keyframes tj-blink{50%{opacity:.2}}
 @media(prefers-reduced-motion:reduce){.tj-head,.tj-tear,.tj-low{animation:none}}
+/* Wide screens: pages use the whole width instead of phone-sized cards with an empty column. Phones are unchanged. */
+@media(min-width:900px){
+  html[data-page=focus] body main,html[data-page=grades] body main,html[data-page=baon] body main,html[data-page=companion] body main{grid-template-columns:repeat(2,minmax(0,1fr))}
+  html body main>.coffee{grid-column:1/-1;width:100%;max-width:560px;justify-self:center}
+  html body main>form.coffee{max-width:980px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:36px;align-content:center;padding:32px}
+  html body form.coffee>*{grid-column:2}
+  html body form.coffee>svg.tired-juan{grid-column:1;grid-row:1/span 7;max-width:430px;align-self:center;justify-self:center}
+}
+@media(min-width:1500px){html body main{max-width:1320px;width:100%}}
