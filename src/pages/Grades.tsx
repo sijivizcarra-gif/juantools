@@ -1,3 +1,4 @@
+import { askDelete } from '../lib/confirm';
 import { useState } from 'react';
 import Card from '../components/Card';
 
@@ -21,7 +22,7 @@ export default function Grades() {
         <p className="big">{gwa}</p>
         {subjects.map((s, i) => (
           <div className="item" key={i}><span>{s.name} · {s.units} units</span><b>{s.grade.toFixed(2)}</b>
-            <button type="button" aria-label={'Delete ' + s.name} onClick={() => setSubjects(subjects.filter((_, j) => j !== i))}>✕</button></div>
+            <button type="button" aria-label={'Delete ' + s.name} onClick={async () => { if (await askDelete('Delete this subject?', s.name || 'Subject')) setSubjects(subjects.filter((_, j) => j !== i)); }}>✕</button></div>
         ))}
         {field('name', 'Subject')}{field('units', 'Units')}{field('grade', 'Grade (e.g. 1.50)')}
         <button type="button" className="main" onClick={add}>Add subject</button>

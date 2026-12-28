@@ -1,3 +1,4 @@
+import { WIDGET_ASK } from './WidgetAsk';
 import { createPortal } from 'react-dom';
 import { useEffect, useState } from 'react';
 import { addWidget, isAndroid, showWidgetPage } from '../lib/widget';
@@ -37,7 +38,7 @@ export default function Customize() {
             <div className="row">{(Object.keys(tones) as Tone[]).map(k => <button type="button" key={k} aria-pressed={sound === k} onClick={() => { setSound(k); play(k); }}>{k[0].toUpperCase() + k.slice(1)}</button>)}</div>
             {isAndroid() && <>
               <h2>Home screen widget</h2>
-              <div className="row"><button type="button" onClick={() => addWidget()}>Update widget</button></div>
+              <div className="row"><button type="button" onClick={() => addWidget()}>Update widget</button><button type="button" onClick={() => { setDraft(undefined); dispatchEvent(new Event(WIDGET_ASK)); }}>Add widgets</button></div>
               <p>Shows deadlines, tasks and goals. <button type="button" onClick={() => showWidgetPage()}>How to get the widget</button></p>
             </>}
             <div className="row">

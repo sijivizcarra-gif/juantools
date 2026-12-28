@@ -8,6 +8,7 @@ import InstallDialog from './components/InstallDialog';
 import PermissionDialog from './components/PermissionDialog';
 import FloatingTimer from './components/FloatingTimer';
 import WidgetPage from './components/WidgetPage';
+import WidgetAsk from './components/WidgetAsk';
 import Mascot from './components/Mascot';
 import { companionPage, mathPage, pages } from './nav';
 
@@ -168,6 +169,7 @@ export default function App() {
         </div>
       )}
       <WidgetPage />
+      <WidgetAsk ready={!showIntro && installDone && current.key === 'home'} />
       <FloatingTimer hidden={current.key === 'focus' || showIntro || moreOpen} />
     </>
   );

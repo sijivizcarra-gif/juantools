@@ -1,3 +1,4 @@
+import { askDelete } from '../lib/confirm';
 import { useEffect, useState } from 'react';
 import '../styles/recall.css';
 import M from '../components/MathText';
@@ -141,8 +142,8 @@ export default function Recall() {
     if (!made.length) return setError('Could not read the answer. Copy the whole AI reply and paste it again.');
     setError(''); start(toCards(made));
   };
-  const remove = (doc: Doc) => {
-    if (!confirm(`Delete "${title(doc)}"?`)) return;
+  const remove = async (doc: Doc) => {
+    if (!(await askDelete('Delete this lesson?', title(doc)))) return;
     forgetDocument(doc.hash);
     setDocs(d => d.filter(x => x.hash !== doc.hash));
     setDecks(d => { const n = { ...d }; delete n[title(doc)]; return n; });

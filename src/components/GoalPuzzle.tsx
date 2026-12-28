@@ -1,5 +1,5 @@
+import { askDelete } from '../lib/confirm';
 import { useEffect, useState, type FormEvent } from 'react';
-import WidgetButton from './WidgetButton';
 import Card from './Card';
 import Mascot from './Mascot';
 
@@ -66,14 +66,14 @@ export default function GoalPuzzle() {
     setDraft('');
   };
 
-  const remove = (id: number) => {
+  const remove = async (id: number) => {
+    if (!(await askDelete('Delete this goal?', goals.find(g => g.id === id)?.text ?? 'Goal'))) return;
     setGoals(prev => prev.filter(g => g.id !== id));
     if (editId === id) { setEditId(null); setDraft(''); }
   };
 
   return (
     <Card className="goal-card wide">
-      <WidgetButton />
       <div className="goal-head">
         <div>
           <h2>Achievement Goal Puzzle</h2>

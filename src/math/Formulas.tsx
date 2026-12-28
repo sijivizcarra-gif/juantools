@@ -1,3 +1,4 @@
+import { askDelete } from '../lib/confirm';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import katex from 'katex';
@@ -100,7 +101,7 @@ export default function Formulas({ onClose }: { onClose: () => void }) {
           <Tex tex={f.tex} />
           <div className="fx-row">
             <button type="button" onClick={() => setEdit(f)}>Edit</button>
-            <button type="button" onClick={() => { if (confirm('Delete this formula?')) change(l, l.formulas.filter(x => x.id !== f.id)); }}>Delete</button>
+            <button type="button" onClick={async () => { if (await askDelete('Delete this formula?', 'This formula')) change(l, l.formulas.filter(x => x.id !== f.id)); }}>Delete</button>
           </div>
         </article>))}
       </details>)}

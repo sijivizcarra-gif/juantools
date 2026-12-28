@@ -1,3 +1,4 @@
+import { askDelete } from '../lib/confirm';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Board, { type Eraser, type Tool } from '../math/Board';
@@ -256,7 +257,7 @@ export default function MathSpace() {
     else { await saveNote(next); setNotes(all => all.map(n => (n.id === noteId ? next : n))); }
   });
   const removeNote = async () => {
-    if (!confirm(`Delete “${note.name}” and all its pages?`)) return;
+    if (!(await askDelete('Delete this note?', note.name, 'Delete', 'All its pages will be deleted too.'))) return;
     clearTimeout(timer.current); pending.current = null;
     try {
       await deleteNote(note.id);
@@ -309,9 +310,9 @@ export default function MathSpace() {
             <button type="button" aria-label="Bigger eraser" disabled={eraser.size === 10} onClick={() => tune({ size: eraser.size + 1 })}>+</button>
           </div>
           <label className="mw-switch">Erase highlighter only<input type="checkbox" role="switch" checked={eraser.hiOnly} onChange={e => tune({ hiOnly: e.target.checked })} /></label>
-          <button type="button" onClick={() => {
+          <button type="button" onClick={async () => {
             const rest = page.items.filter(i => (eraser.hiOnly ? !(i.t === 'stroke' && i.hi) : i.t === 'problem' || i.t === 'photo'));
-            if (rest.length !== page.items.length && confirm(eraser.hiOnly ? 'Erase all highlighter on this page?' : 'Erase all handwriting on this page?')) change(rest);
+            if (rest.length !== page.items.length && (await askDelete('Erase this page?', eraser.hiOnly ? 'All highlighter' : 'All handwriting', 'Erase', 'You can undo this.'))) change(rest);
             setEraserOpen(false);
           }}>{eraser.hiOnly ? 'Erase all highlighter' : 'Erase all handwriting'}</button>
         </section>}
@@ -326,7 +327,7 @@ export default function MathSpace() {
           <button type="button" onClick={() => { change(page.items.map((x, j) => (j === picked!.k ? asBackground(photo) : x))); setPicked(null); setTool('pen'); setNotice('Photo is now the background. Undo, or the ⋮ menu, brings it back.'); }}>Background</button>
           <button type="button" aria-label="Smaller photo" onClick={() => setPhoto(resizePhoto(photo, photo.w / 1.2))}>Smaller</button>
           <button type="button" aria-label="Bigger photo" onClick={() => setPhoto(resizePhoto(photo, Math.min(752, photo.w * 1.2, 1074 * photo.w / photo.h)))}>Bigger</button>
-          <button type="button" onClick={() => { change(page.items.filter((_, j) => j !== picked!.k)); setPicked(null); }}>Delete</button>
+          <button type="button" onClick={async () => { if (await askDelete('Delete this item?', 'This item', 'Delete', 'You can undo this.')) { change(page.items.filter((_, j) => j !== picked!.k)); setPicked(null); } }}>Delete</button>
           <button type="button" aria-label="Close photo options" onClick={() => setPicked(null)}>×</button>
         </div>}
         {calc && <Calculator onClose={() => setCalc(false)} />}
@@ -360,7 +361,7 @@ export default function MathSpace() {
             <button type="button" aria-label="Move up" disabled={!i} onClick={() => shift(i, -1)}><Icon name="up" /></button>
             <button type="button" aria-label="Move down" disabled={i === note.pages.length - 1} onClick={() => shift(i, 1)}><Icon name="down" /></button>
             <button type="button" aria-label="Duplicate page" onClick={() => { setPages([...note.pages.slice(0, i + 1), { ...p, id: uid() }, ...note.pages.slice(i + 1)]); setIndex(i + 1); }}><Icon name="copy" /></button>
-            <button type="button" aria-label="Delete page" disabled={note.pages.length === 1} onClick={() => { if (confirm(`Delete page ${i + 1}?`)) { assets(p).forEach(doom); trash = [...trash, { noteId: note.id, page: p, at: i }].slice(-20); setPages(note.pages.filter(x => x.id !== p.id)); setIndex(Math.max(0, i - 1)); void flush(); } }}><Icon name="trash" /></button>
+            <button type="button" aria-label="Delete page" disabled={note.pages.length === 1} onClick={async () => { if (await askDelete('Delete this page?', `Page ${i + 1}`, 'Delete', '')) { assets(p).forEach(doom); trash = [...trash, { noteId: note.id, page: p, at: i }].slice(-20); setPages(note.pages.filter(x => x.id !== p.id)); setIndex(Math.max(0, i - 1)); void flush(); } }}><Icon name="trash" /></button>
           </div>
         </div>)}
         {deleted && <button type="button" onClick={restore}>Restore deleted page</button>}

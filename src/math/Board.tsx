@@ -1,3 +1,4 @@
+import { askDelete } from '../lib/confirm';
 import { useEffect, useRef, useState, type PointerEvent as RPointer } from 'react';
 import { HEAD, layout, onFonts } from './card';
 import { drawItem, drawPage } from './draw';
@@ -333,7 +334,7 @@ export default function Board(props: Props) {
           if (still) props.onCard(k); // a tap shows the card options
           else if (g.dx || g.dy) set(page.items.map((i, j) => (j === k ? move(i, g.dx, g.dy) : i)));
         }
-        else if (still && zone === 'close') set(page.items.filter((_, j) => j !== k));
+        else if (still && zone === 'close') void askDelete('Delete this card?', 'This card', 'Delete', 'You can undo this.').then(ok => { if (ok) set(page.items.filter((_, j) => j !== k)); });
         else if (still && item.t === 'problem') {
           const open = !item.open, h = layout({ ...item, open }).h, [, y1, , y2] = extent(page);
           const next = { ...item, open, h, pts: [item.pts[0]!, Math.max(y1, Math.min(item.pts[1]!, y2 - h))] };
@@ -382,7 +383,7 @@ export default function Board(props: Props) {
       <div className="mw-float">
         {selected.length > 0 && <>
           <button type="button" onClick={() => { props.onChange([...page.items, ...selected.map(k => { const [dx, dy] = slide(selected, 24, 24), [ux, uy] = slide(selected, -24, -24); return move(page.items[k]!, dx > 1 ? dx : ux, dy > 1 ? dy : uy); })]); setSelected([]); }}>Duplicate</button>
-          <button type="button" onClick={() => { props.onChange(page.items.filter((_, k) => !selected.includes(k))); setSelected([]); }}>Delete</button>
+          <button type="button" onClick={async () => { if (await askDelete('Delete selection?', 'The selected items', 'Delete', 'You can undo this.')) { props.onChange(page.items.filter((_, k) => !selected.includes(k))); setSelected([]); } }}>Delete</button>
         </>}
         <button type="button" ref={label} title="Reset zoom to 100%" onClick={() => zoom(1 / view.current.s, box.current!.clientWidth / 2, box.current!.clientHeight / 2)} />
         <button type="button" aria-label="Fit page" onClick={() => fit(true)}><Icon name="fit" /></button>

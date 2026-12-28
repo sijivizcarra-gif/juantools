@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react';
-import WidgetButton from './WidgetButton';
 import Card from './Card';
 import type { Deadline } from '../lib/deadlines';
 
@@ -106,7 +105,6 @@ export default function CalendarCard({ deadlines }: { deadlines: Deadline[] }) {
 
   return (
     <Card className="cal-card">
-      <WidgetButton pin="cal" />
       <div className="cal-head">
         <div>
           <h2>Study Calendar</h2>

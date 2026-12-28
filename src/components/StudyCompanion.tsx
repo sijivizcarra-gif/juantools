@@ -1,3 +1,4 @@
+import { askDelete } from '../lib/confirm';
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import Card from './Card';
 import Mascot from './Mascot';
@@ -304,7 +305,7 @@ export default function StudyCompanion() {
               {pet.customImg && (
                 <button
                   type="button"
-                  onClick={() => setPet(prev => ({ kind: 'juan', name: prev.name }))}
+                  onClick={async () => { if (await askDelete('Remove pet photo?', 'Your uploaded photo', 'Remove')) setPet(prev => ({ kind: 'juan', name: prev.name })); }}
                 >
                   Remove photo
                 </button>
@@ -375,7 +376,7 @@ export default function StudyCompanion() {
                 <p>{entry.text}</p>
                 <div className="journal-entry-actions">
                   <button type="button" onClick={() => { setEditId(entry.id); setEditText(entry.text); }}>Edit</button>
-                  <button type="button" className="icon-btn" aria-label="Delete entry" onClick={() => setEntries(prev => prev.filter(x => x.id !== entry.id))}>✕</button>
+                  <button type="button" className="icon-btn" aria-label="Delete entry" onClick={async () => { if (await askDelete('Delete this entry?', 'This entry')) setEntries(prev => prev.filter(x => x.id !== entry.id)); }}>✕</button>
                 </div>
               </article>
             )

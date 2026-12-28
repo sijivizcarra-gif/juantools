@@ -1,3 +1,4 @@
+import { askDelete } from '../lib/confirm';
 import { useState } from 'react';
 import Card from '../components/Card';
 import { baon, peso } from '../data/baon';
@@ -46,7 +47,7 @@ export default function Baon() {
         {list.map(e => (
           <div className="item" key={e.id}>
             <span>{e.name}</span><b>{peso(e.amount)}</b>
-            <button type="button" aria-label={'Delete ' + e.name} onClick={() => setList(list.filter(x => x.id !== e.id))}>✕</button>
+            <button type="button" aria-label={'Delete ' + e.name} onClick={async () => { if (await askDelete('Delete this expense?', e.name)) setList(list.filter(x => x.id !== e.id)); }}>✕</button>
           </div>
         ))}
       </Card>

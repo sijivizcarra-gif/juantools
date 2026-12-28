@@ -1,5 +1,4 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import WidgetButton from './WidgetButton';
 import Card from './Card';
 import { askDelete } from '../lib/confirm';
 
@@ -40,7 +39,6 @@ export default function TaskCard() {
 
   return (
     <Card title="Today’s Tasks">
-      <WidgetButton />
       {tasks.map(t => edit?.id === t.id ? (
         <form key={t.id} className="task-row" onSubmit={saveEdit} onKeyDown={e => e.key === 'Escape' && setEdit(undefined)}>
           <input autoFocus aria-label="Task name" value={edit.text} onChange={e => setEdit({ id: t.id, text: e.target.value })} />
