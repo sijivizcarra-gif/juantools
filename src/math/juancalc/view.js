@@ -39,11 +39,40 @@ dialog button{min-height:34px}
 .mat{margin:6px 0;text-align:center;overflow-x:auto;white-space:nowrap}#app .mat input{width:52px;margin:2px}
 #app input.eq{width:100%;margin:0;font-size:16px}.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}#app .chips button{min-width:38px;padding:0 6px}
 #app p{margin:6px 0 0;font:12px system-ui;color:#4b5563}
+
+/* bagong layout */
+:host{font-family:Nunito,system-ui,sans-serif}
+.body{height:580px;background:#161a2e;border:0;border-radius:0;padding:4px 10px 10px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;background:#202540;border-radius:99px;margin:0 36px 5px}
+.tabs button{display:flex;align-items:center;justify-content:center;gap:8px;height:30px;border-radius:99px;background:none;font:800 12px Nunito,system-ui,sans-serif;letter-spacing:.5px;color:#cfd3ee}
+.tabs button:first-child{background:#343a5c;color:#fff}
+.lcd{background:#dddcf9;border-radius:16px;margin:0 0 6px;padding:4px 10px}
+math-field{border:0;outline:0;background:transparent;min-height:34px;padding:0;font-size:18px}#out{min-height:30px;max-height:70px}#res{font-size:20px}#st{font-size:9px;min-height:12px}
+#st{display:inline-block;background:#c7c5f2;border-radius:99px;padding:0 8px;color:#161a2e}
+.g{gap:2px 7px}.g.n{margin-top:4px;gap:2px 7px}
+.k small{height:13px;gap:4px;justify-content:center;align-items:flex-end;font:800 9px Nunito,system-ui,sans-serif;line-height:1}
+i.s{color:#ffd24d}i.a{color:#ff6fb5}
+button{font-family:Nunito,system-ui,sans-serif;font-weight:800}
+.g button{background:#343a5c;height:28px;border-radius:11px;font-size:12px}
+.g button.sh{background:#ffd24d;color:#161a2e}.g button.al{background:#8b6cf6;color:#fff}
+.g.n button{height:30px;font-size:17px;background:#343a5c}.g.n button.o{background:#f26b3f}.g.n button.eqk{background:#4f7cff}
+.pad{grid-column:span 2;grid-row:span 2;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);background:#343a5c;border-radius:16px;margin:3px 0 0}
+.g .pad button{background:none;height:auto;padding:0;font-size:12px}
+.pad .Up{grid-area:1/2}.pad .Left{grid-area:2/1}.pad .Right{grid-area:2/3}.pad .Down{grid-area:3/2}
+var{font-family:KaTeX_Math,Georgia,serif;font-style:italic;font-weight:400;font-size:1.25em}
+em{display:inline-block;width:.6em;height:.6em;border:1.3px solid currentColor;border-radius:1px}
+sup,sub{font-size:.75em;line-height:0}
+.k small .fr{font-size:7px;gap:0}
+.fr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;gap:1px;line-height:1}
+.fr>span:first-child{border-bottom:1.3px solid currentColor;padding:0 1px 1px}
+.big{font-size:1.5em;font-weight:400;line-height:.8;vertical-align:middle}
 `;
 export const markup = String.raw`<div class="body">
 <header><b class="logo">JuanCalc</b><div class="solar"></div></header>
+<div class="tabs"><button id="apps"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><rect x="14" y="14" width="6" height="6"/></svg>APPS</button><button id="graphbtn"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3v17h17"/><path d="M6 17c3 0 3-9 6-9s3 6 8-2"/></svg>GRAPH</button></div>
 <div class="lcd" id="lcd"><div id="st"></div><div id="app"></div><math-field id="in" math-virtual-keyboard-policy="manual" aria-label="Expression"></math-field><div id="out"><math-field id="res" read-only>0</math-field><div id="msg"></div></div></div>
-<div style="display:flex;gap:6px"><button id="apps" style="flex:1">☰ APPS</button><button id="graphbtn" style="flex:1"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px;margin-right:6px"><path d="M4 3v17h17"/><path d="M6 17c3 0 3-9 6-9s3 6 8-2"/></svg>GRAPH</button></div><div class="g" id="top"></div><div class="g n" id="num"></div>
+<div class="g" id="top"></div><div class="g n" id="num"></div>
+<button id="gear" hidden></button>
 </div>
 <dialog id="dlg"></dialog>
 <dialog id="gd"><div class="gr"><b>Graph: y =</b><button id="gclose">✕</button></div><div class="gr"><input id="gin" placeholder="hal. x^2-4"></div>

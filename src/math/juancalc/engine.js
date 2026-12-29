@@ -1,4 +1,5 @@
 import { all, create } from 'mathjs';
+import { antiderivative, derivative } from './calculus.js';
 const math = create(all);
 const BANNED = /^(import|createUnit|evaluate|parse|compile|reviver|resolve)$/;
 
@@ -25,6 +26,8 @@ function run({ expr, angle = 'DEG', ans = 0, mem = 0 }) {
   };
   Object.assign(scope, {
     ln: x => math.log(x),
+    derivative: s => derivative(math, safe(s), angle),
+    antiderivative: s => antiderivative(math, safe(s), angle),
     diff: (s, x) => +slope(fx(s), x).toPrecision(9),
     integral: (s, a, b) => { // Simpson
       const f = fx(s), n = 2000, h = (b - a) / n;
@@ -47,7 +50,14 @@ function run({ expr, angle = 'DEG', ans = 0, mem = 0 }) {
       return roots.length ? math.matrix(roots) : 'No sign-changing root found in range';
     },
     limit: (s, a) => {
-      const f = fx(s), l = f(a - 1e-7), r = f(a + 1e-7);
+      const f = fx(s);
+      if (!Number.isFinite(a)) { // papuntang infinity
+        const sign = a < 0 ? -1 : 1, p = f(sign * 1e6), q = f(sign * 1e7);
+        if (Math.abs(p - q) < 2e-5 * (1 + Math.abs(q))) return +q.toFixed(5);
+        if (Math.abs(q) > 1e5 && Math.abs(q) > 2 * Math.abs(p)) return q > 0 ? Infinity : -Infinity;
+        throw Error('Limit does not appear to exist');
+      }
+      const l = f(a - 1e-7), r = f(a + 1e-7);
       if (!(Math.abs(l - r) < 1e-4)) throw Error('Limit does not appear to exist');
       return +((l + r) / 2).toFixed(6);
     },

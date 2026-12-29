@@ -1,6 +1,7 @@
 // JuanCalc (from the juancalc project, public/index.html). Styles live in a shadow root.
 import handle from './engine.js';
 import { toTex } from './tex.js';
+import { tex } from './latex.js';
 import { solveMatrix, vector } from './matrix.js';
 
 export default function start(root) {
@@ -9,16 +10,16 @@ let shown='0';const out={get textContent(){return shown},set textContent(v){show
  $('res').hidden=t===null;$('msg').textContent=t===null?shown:'';$('res').value=t??''}};
 // label,insert, shiftLabel,shift, alphaLabel,alpha   (@name = action)
 const TOP=[
-['SHIFT','@shift'],['ALPHA','@alpha'],['◀','@left'],['▶','@right'],['MODE','@mode','SETUP','@mode'],['ON','@on','OFF','@off'],
-['CALC','@calc','SOLVE','@solve','=','='],['∫dx','integral("|",0,1)','d/dx','diff("|",1)'],['▲','@up'],['▼','@down'],['x⁻¹','^(-1)','x!','!'],['logₙ','log(|,2)','Σ','sigma("|",1,10)','Π','product("|",1,10)'],
-['a/b','(|)/()','mod',' mod '],['√','sqrt(','³√','cbrt('],['x²','^2','x³','^3'],['xʸ','^(','ʸ√','nthRoot('],['log','log10(','10ˣ','10^('],['ln','ln(','eˣ','e^('],
+['SHIFT','@shift'],['ALPHA','@alpha'],['@pad'],['HIST','@hist'],['MODE','@mode'],
+['CALC','@calc','SOLVE','@solve','=','='],['∫dx','integral("|",0,1)','d/dx','diff("|",1)','∫□dx','antiderivative("|")'],['x⁻¹','^(-1)','x!','!'],['logₙ','log(|,2)','Σ','sigma("|",1,10)','Π','product("|",1,10)'],
+['a/b','(|)/()','a b/c','|()/()','mod',' mod '],['√','sqrt(','³√','cbrt('],['x²','^2','x³','^3'],['xʸ','^(','ʸ√','nthRoot('],['log','log10(','10ˣ','10^('],['ln','ln(','eˣ','e^('],
 ['(−)','-','∠','\\angle','A','A'],['FACT','@fact','d/dx x','derivative("|","x")','B','B'],['hyp','@hyp','Abs','abs(','C','C'],['sin','sin(','sin⁻¹','asin(','D','D'],['cos','cos(','cos⁻¹','acos(','π','pi'],['tan','tan(','tan⁻¹','atan(','F','F'],
 ['RCL','@rcl','STO','@sto'],['ENG','@eng','i','i'],['(','(','%','/100'],[')',')',',',',','X','X'],['S⇔D','@sd','lim','limit("|",0)','Y','Y'],['M+','@mp','M−','@mm','M','M']];
 const NUM=[
 ['7','7','CONST','@const'],['8','8','CONV','@conv'],['9','9','∞','Infinity'],['DEL','@del'],['AC','@ac'],
 ['4','4','MATRIX','@mat'],['5','5','VECTOR','@vec'],['6','6','BASE','@base'],['×','*','nPr','permutations(','GCD','gcd('],['÷','/','nCr','combinations(','LCM','lcm('],
 ['1','1','STAT','@stat'],['2','2','CMPLX','@cplx'],['3','3','SIMP','simplify("|")'],['+','+','Pol','@pol','ceil','ceil('],['−','-','Rec','@rec','floor','floor('],
-['0','0','Rnd','round('],['.','.','Ran#','random()','RanInt','randomInt(1,|)'],['×10ˣ','*10^','π','pi','e','e'],['Ans','Ans'],['=','@eq','HIST','@up']];
+['0','0','Rnd','round('],['.','.','Ran#','random()','RanInt','randomInt(1,|)'],['×10ˣ','*10^','π','pi','e','e'],['Ans','Ans'],['=','@eq']];
 let sh=0,al=0,hyp=0,sto=0,angle='DEG',ans=0,mem=0,last=null,hi=-1;
 let vars={},M={MatA:'[1,0;0,1]',MatB:'[1,0;0,1]',MatC:'[1,0;0,1]',MatD:'[1,0;0,1]',VctA:'[1,0,0]',VctB:'[0,1,0]',VctC:'[0,0,1]',VctD:'[1,1,1]'},hist=[];
 try{Object.assign(M,JSON.parse(localStorage.tm||'{}'));vars=JSON.parse(localStorage.tv||'{}');hist=JSON.parse(localStorage.th||'[]')}catch(e){}
@@ -26,7 +27,7 @@ const save=()=>{try{localStorage.tm=JSON.stringify(M);localStorage.tv=JSON.strin
 const st=()=>$('st').textContent=[sh&&'S',al&&'A',hyp&&'HYP',sto&&(sto>0?'STO':'RCL'),angle,mem&&'M'].filter(Boolean).join('  ');
 const P='#?',par=n=>n+'\\left('+P+'\\right)';
 const L={'integral("|",0,1)':'\\int_{#?}^{#?}#?\\,\\differentialD x','diff("|",1)':'\\frac{d}{dx}\\left(#?\\right)_{x=#?}','derivative("|","x")':'\\frac{d}{dx}\\left(#?\\right)',
-'sigma("|",1,10)':'\\sum_{x=#?}^{#?}#?','product("|",1,10)':'\\prod_{x=#?}^{#?}#?','limit("|",0)':'\\lim_{x\\to #?}#?','(|)/()':'\\frac{#@}{#?}','sqrt(':'\\sqrt{#?}','cbrt(':'\\sqrt[3]{#?}','nthRoot(':'\\sqrt[#?]{#?}',
+'antiderivative("|")':'\\int #?\\,\\differentialD x','|()/()':'#?\\frac{#?}{#?}','permutations(':'\\operatorname{permutations}\\left(#?,#?\\right)','combinations(':'\\operatorname{combinations}\\left(#?,#?\\right)','gcd(':'\\operatorname{gcd}\\left(#?,#?\\right)','lcm(':'\\operatorname{lcm}\\left(#?,#?\\right)','sigma("|",1,10)':'\\sum_{x=#?}^{#?}#?','product("|",1,10)':'\\prod_{x=#?}^{#?}#?','limit("|",0)':'\\lim_{x\\to #?}#?','(|)/()':'\\frac{#@}{#?}','sqrt(':'\\sqrt{#?}','cbrt(':'\\sqrt[3]{#?}','nthRoot(':'\\sqrt[#?]{#?}',
 '^(':'^{#?}','^2':'^{2}','^3':'^{3}','^(-1)':'^{-1}','10^(':'10^{#?}','e^(':'\\exponentialE^{#?}','*10^':'\\times10^{#?}','abs(':'\\left|#?\\right|','log10(':'\\log_{10}\\left(#?\\right)','log(|,2)':'\\log_{#?}\\left(#?\\right)',
 'ln(':par('\\ln'),'*':'\\times','/':'\\div','pi':'\\pi','e':'\\exponentialE','i':'\\imaginaryI','Infinity':'\\infty','/100':'\\%',' mod ':'\\operatorname{mod}','X':'X','simplify("|")':par('\\operatorname{simplify}')};
 const put=x=>{box.insert(x,{selectionMode:'placeholder'});box.focus()};
@@ -36,64 +37,27 @@ function ins(t){t=t.replace(/^([\d.]+)e(-?\d+)$/,'$1\\times10^{$2}');if(t==='\\a
   else if(/^ .* to /.test(t))x='\\text{'+t+'}';
   else if(/^(Ans|Mat[ABCD]|Vct[ABCD])/.test(t))x=t.replace(/(Ans|Mat[ABCD]|Vct[ABCD])/g,'\\operatorname{$1}').replace(/dot\(|norm\(/,'');
   else x=t}
- if(/^(dot|cross|acos|VctA\/)/.test(t))x='\\text{'+t+'}';
- box.insert(x,{selectionMode:'placeholder'});box.focus()}
+ if(/^(dot|cross|acos\(dot|VctA\/)/.test(t))x='\\text{'+t+'}';
+ box.insert(x,{selectionMode:'placeholder'});if(x.startsWith('\\text{'))box.executeCommand(['switchMode','math']);box.focus()}
 const full=s=>s.split('"').map((q,n)=>n%2?q:q.replace(/\bx\b/g,'X')).join('"').replace(/\b(Mat[ABCD]|Vct[ABCD])\b/g,n=>M[n]).replace(/\b[ABCDFXY]\b/g,v=>'('+(vars[v]||0)+')');
-function tex(src){
- const t=src.match(/\\[a-zA-Z]+|\\.|[0-9.]+|\S/g)||[];let i=0;
- const skip=()=>{while(/^\\([,;:! ]|left|right|mleft|mright|placeholder)$/.test(t[i]))i++};
- const peek=()=>(skip(),t[i]),next=()=>(skip(),t[i++]);
- const raw=()=>{const m=[];if(next()!=='{')return t[i-1];for(let d=1;i<t.length;i++){if(t[i]==='{')d++;if(t[i]==='}'&&!--d)break;m.push(t[i])}i++;return m.join('')};
- const arg=()=>{if(peek()==='{'){i++;const v=seq(x=>x==='}');i++;return v}
-  const c=next();if(/^\d/.test(c)&&c.length>1){t.splice(i,0,c.slice(1));return c[0]}i--;return atom()};
- const isD=()=>peek()==='\\differentialD'||peek()==='d'&&t[i+1]==='x'||peek()==='\\mathrm'&&t[i+2]==='d';
- const bounds=()=>{let lo='',hi='';while(peek()==='_'||peek()==='^'){if(next()==='_')lo=arg();else hi=arg()}return[lo,hi]};
- const need=(...v)=>{if(v.some(x=>x===''))throw Error('Punan lahat ng kahon')};
- const paren=()=>{const c=peek();if(c==='('){i++;const v=seq(x=>x===')');i++;return v}return atom()};
- function atom(){const c=next();
-  if(c===undefined)return'';
-  if(c==='\\begin'){raw();const v=seq(x=>x==='\\end'||x==='&'||x==='\\\\');let m=v;while(peek()==='&'||peek()==='\\\\'){m+=next()==='&'?',':';';const n=seq(x=>x==='\\end'||x==='&'||x==='\\\\');need(n);m+=n}need(v);next();raw();return'['+m+']'}
-  if(/^\\(det|gcd|min|max)$/.test(c))return c.slice(1)+'('+paren()+')';
-  if(c==='\\angle')return'∠';
-  if(c==='{'){const v=seq(x=>x==='}');i++;return v&&'('+v+')'}
-  if(c==='('){const v=seq(x=>x===')');i++;return'('+v+')'}
-  if(c==='['||c==='\\lbrack'){const v=seq(x=>x===']'||x==='\\rbrack');i++;return'['+v+']'}
-  if(c==='|'||c==='\\vert'||c==='\\lvert'){const v=seq(x=>/^(\||\\vert|\\rvert)$/.test(x));i++;return'abs('+v+')'}
-  if(c==='\\frac'){if(t.slice(i,i+7).join('').match(/^\{(\\differentialD|d)\}\{/)){raw();raw();const f=paren();const[at]=bounds();need(f);
-     return at?`diff("${f}",${at.replace(/^\(?x=/,'').replace(/\)$/,'')})`:`derivative("${f}","x")`}
-    const a=arg(),b=arg();need(a,b);return`((${a})/(${b}))`}
-  if(c==='\\sqrt'){let n='';if(peek()==='['){i++;n=seq(x=>x===']');i++}const a=arg();need(a);return n?`nthRoot(${a},${n})`:`sqrt(${a})`}
-  if(c==='\\int'){const[a,b]=bounds(),f=seq(isD);if(peek()==='\\mathrm')raw(),i--;i++;i++;need(a,b,f);return`integral("${f}",${a},${b})`}
-  if(c==='\\sum'||c==='\\prod'){const[lo,hi]=bounds(),f=seq(x=>x==='}');const a=lo.replace(/^x=/,'');need(a,hi,f);return`${c==='\\sum'?'sigma':'product'}("${f}",${a},${hi})`}
-  if(c==='\\lim'){const[lo]=bounds(),f=seq(x=>x==='}');return`limit("${f}",${lo.replace(/^x\s*to\s*/,'')})`}
-  if(c==='\\log'){const[b]=bounds();const a=paren();return b?`log(${a},${b})`:`log10(${a})`}
-  const fn=c.match(/^\\(sin|cos|tan|cot|sinh|cosh|tanh|ln|arg)$/);
-  if(fn){let n=fn[1];if(peek()==='^'){i++;const p=arg();if(/-\s*1/.test(p))n='a'+n;else return`${n}(${paren()})^(${p})`}return`${n}(${paren()})`}
-  if(c==='\\operatorname'||c==='\\mathrm'){const n=raw();if(n==='mod')return' mod ';return n!=='Ans'&&peek()==='('?n+paren().replace(/^/,'(')+')':n}
-  if(c==='\\text')return src.match(/\\text\{([^}]*)\}/)&&raw().length?' '+src.match(/\\text\{([^}]*)\}/)[1]:'';
-  return({'\\pi':'pi','\\exponentialE':'e','\\imaginaryI':'i','\\infty':'Infinity','\\times':'*','\\cdot':'*','\\ast':'*','\\div':'/','\\to':' to ','\\%':'/100','\\{':'(','\\}':')','−':'-'})[c]??c}
- function seq(stop){let out='',val=false,at=0;
-  while(peek()!==undefined&&!stop(peek())){
-   const c=t[i];
-   if(c==='\\angle'){i++;let th=atom();if(th==='-')th+=atom();const r=out.slice(at)||'1';need(th);out=out.slice(0,at)+`((${r})*(cos(${th})+i*sin(${th})))`;val=true;continue}
-   if(c==='^'){i++;const p=arg();need(p);out+=`^(${p})`;val=true;continue}
-   if(c==='_'){i++;arg();continue}
-   const a=atom();const op=/^([-+*\/=,;!<>]|\/100| to | mod )$/.test(a)||a.startsWith(' ');
-   const starts=!op&&a!=='';if(val&&starts)out+='*';if(starts)at=out.length;out+=a;val=starts||a==='!'||a==='/100'}
-  return out}
- return seq(()=>false)}
 async function ev(expr,extra){expr=expr.split('"').map((q,n)=>n%2?q.replace(/\bX\b/g,'x'):q).join('"');
  return handle({expr:extra&&extra.graph?expr:full(expr),angle,ans,mem,...extra})}
 async function eq(expr,latex=box.value){try{const x=expr??tex(latex),pr=x.match(/^(Pol|Rec)\((.*)\)$/);
  if(pr){const[a,b]=await Promise.all(pr[2].split(',').map(async q=>(await ev(q)).number)),k={DEG:Math.PI/180,RAD:1,GRAD:Math.PI/200}[angle],f=n=>+n.toFixed(9);
   out.textContent=pr[1]==='Pol'?`r=${f(Math.hypot(a,b))}, θ=${f(Math.atan2(b,a)/k)}`:`x=${f(a*Math.cos(b*k))}, y=${f(a*Math.sin(b*k))}`;return}
- const d=await ev(x);out.textContent=d.result;last=d.number;if(last!==null)ans=last;hist=[[latex,d.result],...hist].slice(0,30);hi=-1;save();return d}catch(e){out.textContent=e.message}}
+ const d=await ev(x);
+ // eksaktong fraction para sa definite integral (1/3, hindi 0.333…)
+ if(x.startsWith('integral(')&&d.number!==null&&!Number.isInteger(d.number)){const f=fraction(d.number);if(f)d.result=f}
+ out.textContent=d.result;last=d.number;if(last!==null)ans=last;hist=[[latex,d.result],...hist].slice(0,30);hi=-1;save();return d}catch(e){out.textContent=e.message}}
+// pinakamaliit na denominator hanggang 1000, o null
+function fraction(v){for(let k=2;k<=1000;k++){const h=Math.round(v*k);if(h&&Math.abs(v-h/k)<1e-9)return h+'/'+k}return null}
 function menu(title,items){const d=$('dlg');d.replaceChildren(title,document.createElement('br'));
  [...items,['Close',()=>{}]].forEach(([l,f])=>{const b=document.createElement('button');b.textContent=l;b.onclick=()=>{d.close();f()};d.append(b)});d.showModal()}
 const list=(t,a)=>menu(t,a.map(([l,v])=>[l,()=>ins(v)]));
 const A={
 shift(){sh=!sh;al=0},alpha(){al=!al;sh=0},hyp(){hyp=!hyp},
 left(){box.executeCommand('moveToPreviousChar');box.focus()},right(){box.executeCommand('moveToNextChar');box.focus()},
+hist(){if(!hist.length)return out.textContent='Wala pang history';menu('History',hist.slice(0,8).map(([l,r],n)=>[(n+1)+'.  '+r,()=>{box.value=l;out.textContent=r}]))},
 up(){if(hist.length){hi=Math.min(hi+1,hist.length-1);[box.value,out.textContent]=hist[hi]}},down(){if(hi>0){[box.value,out.textContent]=hist[--hi]}},
 on(){box.value='';out.textContent='0';sh=al=hyp=sto=0},off(){box.value=out.textContent=''},ac(){box.value='';out.textContent='0'},
 del(){box.executeCommand('deleteBackward')},
@@ -131,8 +95,17 @@ function press(k){const[,n,,s,,a]=k;let v=sh&&s?s:al&&a?a:n;const shifted=v;
  if(!(form&&formKey(v))){if(form&&v!=='@shift'&&v!=='@alpha')closeApp();
  if(v[0]==='@')A[v.slice(1)]();else ins(v)}
  if(shifted!=='@shift'&&shifted!=='@alpha')sh=al=0;st()}
-function draw(el,keys){keys.forEach(k=>{const d=document.createElement('div');d.className='k';d.innerHTML=`<small><i class="s">${k[2]||''}</i><i class="a">${k[4]||''}</i></small>`;
- const b=document.createElement('button');b.textContent=k[0];if(k[0]==='SHIFT')b.style.color='#ffc83d';if(k[0]==='ALPHA')b.style.color='#ff7d8d';if(k[0]==='DEL'||k[0]==='AC')b.className='o';b.onclick=()=>press(k);d.append(b);el.append(d)})}
+// Mga label na parang nasa totoong calculator: kahon, fraction at italic na x.
+const BOX='<em></em>',FR=(a,b)=>'<span class="fr"><span>'+a+'</span><span>'+b+'</span></span>',X='<var>x</var>';
+const FACE={'∫dx':'<span class="big">∫</span>'+FR(BOX,BOX),'d/dx':FR('d','dx'),'∫□dx':'∫'+BOX+'dx','x⁻¹':X+'<sup>-1</sup>','logₙ':'log<sub>'+BOX+'</sub>'+BOX,
+ 'a/b':FR(BOX,BOX),'a b/c':BOX+FR(BOX,BOX),'√':'<span class="big">√</span>'+BOX,'³√':'<sup>3</sup>√'+BOX,'x²':X+'<sup>2</sup>','x³':X+'<sup>3</sup>','xʸ':X+'<sup>'+BOX+'</sup>','ʸ√':'<sup>'+BOX+'</sup>√'+BOX,
+ '10ˣ':'10<sup>'+BOX+'</sup>','eˣ':'e<sup>'+BOX+'</sup>','d/dx x':FR('d','dx')+X,'Abs':'|'+X+'|','sin⁻¹':'sin<sup>-1</sup>','cos⁻¹':'cos<sup>-1</sup>','tan⁻¹':'tan<sup>-1</sup>','×10ˣ':'×10<sup>x</sup>'};
+const face=t=>FACE[t]||t||'';
+function draw(el,keys){keys.forEach(k=>{if(k[0]==='@pad'){const p=document.createElement('div');p.className='pad';
+  [['▲','@up','Up'],['◀','@left','Left'],['▶','@right','Right'],['▼','@down','Down']].forEach(([t,a,n])=>{const b=document.createElement('button');b.textContent=t;b.setAttribute('aria-label',n);b.className=n;b.onclick=()=>press([t,a]);p.append(b)});el.append(p);return}
+ const d=document.createElement('div');d.className='k';d.innerHTML=`<small><i class="s">${face(k[2])}</i><i class="a">${face(k[4])}</i></small>`;
+ const b=document.createElement('button');b.innerHTML=face(k[0]);b.setAttribute('aria-label',k[0]);
+ b.className=k[0]==='SHIFT'?'sh':k[0]==='ALPHA'?'al':k[0]==='DEL'||k[0]==='AC'?'o':k[0]==='='?'eqk':'';b.onclick=()=>press(k);d.append(b);el.append(d)})}
 const R=v=>+v.toPrecision(10)+0;
 function linsys(A){const n=A.length;for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(A[r][c])>Math.abs(A[p][c]))p=r;
  if(Math.abs(A[p][c])<1e-10)throw Error('Walang unique na solusyon');[A[c],A[p]]=[A[p],A[c]];
@@ -265,6 +238,6 @@ const zoom=k=>{const c=(G.lo+G.hi)/2,r=(G.hi-G.lo)/2*k;gq('glo').value=+(c-r).to
 function graph(){closeApp();try{const t=tex(box.value).replace(/\bX\b/g,'x');if(t)gq('gin').value=t}catch(_){}gq('gd').showModal();load()}
 gq('gplot').onclick=load;gq('gclose').onclick=()=>gq('gd').close();gq('gin_').onclick=()=>zoom(.5);gq('gout').onclick=()=>zoom(2);gq('gx').oninput=point;
 gq('cv').onclick=e=>{const r=gq('cv').getBoundingClientRect();gq('gx').value=+(G.lo+(e.clientX-r.left)/r.width*(G.hi-G.lo)).toFixed(2);point()};
-$('apps').onclick=apps;$('graphbtn').onclick=graph;draw($('top'),TOP);draw($('num'),NUM);box.onkeydown=e=>{if(e.key==='Enter')eq()};st();
+$('gear').onclick=()=>A.mode();$('apps').onclick=apps;$('graphbtn').onclick=graph;draw($('top'),TOP);draw($('num'),NUM);box.onkeydown=e=>{if(e.key==='Enter')eq()};st();
 
 }
