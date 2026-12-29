@@ -7,9 +7,15 @@ const CACHE = 'juantools-push';
 
 /** When to ring for a deadline with a time: a day before, an hour before, and at the time itself. */
 export function reminders(list: Deadline[], now = Date.now()) {
-  return list.filter(x => x.time).flatMap(x => [[1440, 'Due in 1 day', 'Start now while there is time.'], [60, '1 hour left', 'Finish up and submit.'], [0, 'Due now', 'Time to hand it in.']].map(([before, when, tip]) => ({
+  // Araw-araw na aya, 7 PM sa oras ng phone, para sa susunod na 60 araw. Napapalitan tuwing bubuksan ang app.
+  const daily = Array.from({ length: 61 }, (_, i) => {
+    const d = new Date(now);
+    d.setDate(d.getDate() + i);
+    return { at: d.setHours(19, 0, 0, 0), title: 'JuanTools', body: 'Want to study with me?' };
+  });
+  return daily.concat(list.filter(x => x.time).flatMap(x => [[1440, 'Due in 1 day', 'Start now while there is time.'], [60, '1 hour left', 'Finish up and submit.'], [0, 'Due now', 'Time to hand it in.']].map(([before, when, tip]) => ({
     at: dueAt(x) - (before as number) * 60_000, title: `${when}: ${x.name}`, body: `${dueLabel(x)}. ${tip}`,
-  }))).filter(r => r.at > now).sort((a, b) => a.at - b.at).slice(0, 100);
+  })))).filter(r => r.at > now).sort((a, b) => a.at - b.at).slice(0, 100);
 }
 const bytes = (s: string) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
 
