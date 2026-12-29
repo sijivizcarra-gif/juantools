@@ -1,11 +1,23 @@
 // The JuanCalc calculator in a floating window. A shadow root keeps its styles and the app's styles apart.
 import { useEffect, useRef, useState, type PointerEvent as RPointer } from 'react';
+import { Settings, X } from 'lucide-react';
+import Mascot from '../components/Mascot';
 
 // One fixed size, like a real calculator. Long menus scroll inside it.
 const WIDTH = 320, HEIGHT = 580;
 let place = { x: 4, y: 9999 }; // starts at the bottom left, clamped into view
 // Kept after closing, so the screen and memory are still there when it is opened again.
 let body: HTMLDivElement | undefined;
+
+const LOOK = 'juantools-calc-look';
+const designs = [['juan', 'JuanTools'], ['navy', 'Navy']] as const;
+const colors = [['Theme', 'var(--brand)'], ['Pink', '#c2336b'], ['Green', '#12805c'], ['Blue', '#2563eb'], ['Orange', '#c2500f']] as const;
+const shapes = [['Rounded', '11px'], ['Pill', '99px'], ['Square', '5px']] as const;
+type Look = { design: string; color: string; shape: string };
+const loadLook = (): Look => {
+  const base: Look = { design: 'juan', color: 'Theme', shape: 'Rounded' };
+  try { return { ...base, ...JSON.parse(localStorage.getItem(LOOK) ?? '{}') }; } catch { return base; }
+};
 
 async function load(): Promise<HTMLDivElement> {
   if (body) return body;
@@ -27,6 +39,26 @@ export default function Calculator({ onClose }: { onClose: () => void }) {
   const [height, setHeight] = useState(0);
   const [failed, setFailed] = useState(false);
   const [full, setFull] = useState(false);
+  const [look, setLook] = useState(loadLook);
+  const [custom, setCustom] = useState(false);
+  const accent = colors.find(c => c[0] === look.color)?.[1] ?? colors[0][1];
+  const paint = () => {
+    if (!body) return;
+    body.dataset.look = look.design;
+    body.style.setProperty('--ca', accent);
+    body.style.setProperty('--cr', shapes.find(s => s[0] === look.shape)?.[1] ?? '11px');
+  };
+  useEffect(() => {
+    paint();
+    try { localStorage.setItem(LOOK, JSON.stringify(look)); } catch { /* walang storage */ }
+  }, [look]);
+  const choose = (key: keyof Look, list: readonly (readonly [string, string])[], byValue = false) => (
+    <div className="mw-calc-opts">{list.map(([a, b]) => {
+      const value = a, label = byValue ? b : a;
+      return <button key={a} type="button" aria-pressed={look[key] === value} onClick={() => setLook({ ...look, [key]: value })}>
+        {key === 'color' && <i style={{ background: b }} />}{label}</button>;
+    })}</div>
+  );
   const box = useRef<HTMLDivElement>(null), slot = useRef<HTMLDivElement>(null);
   const grab = useRef<{ x: number; y: number } | null>(null);
 
@@ -55,6 +87,7 @@ export default function Calculator({ onClose }: { onClose: () => void }) {
     load().then(el => {
       if (!live) return;
       slot.current!.append(el);
+      paint();
       watch.observe(box.current!.parentElement!);
       fit();
     }, () => live && setFailed(true));
@@ -69,15 +102,22 @@ export default function Calculator({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <div className="mw-calc" ref={box} style={full ? { position: 'fixed', zIndex: 120, left: (window.innerWidth - WIDTH * scale) / 2, top: 0, width: WIDTH * scale } : { left: pos.x, top: pos.y, width: WIDTH * scale }} role="dialog" aria-label="Scientific calculator">
+    <div className="mw-calc" data-look={look.design} ref={box} style={full ? { position: 'fixed', zIndex: 120, left: (window.innerWidth - WIDTH * scale) / 2, top: 0, width: WIDTH * scale } : { left: pos.x, top: pos.y, width: WIDTH * scale }} role="dialog" aria-label="Scientific calculator">
       <div className="mw-calc-bar" onPointerDown={e => {
         if (full || (e.target as HTMLElement).closest('button')) return;
         e.currentTarget.setPointerCapture(e.pointerId); grab.current = { x: e.clientX - pos.x, y: e.clientY - pos.y };
       }} onPointerMove={move} onPointerUp={() => { grab.current = null; }} onPointerCancel={() => { grab.current = null; }}>
-        <b><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5" /><path d="M6 8h4M8 6v4M14 8h4M6.500 14.500l3 3M9.500 14.500l-3 3M14 15h4M14 18h4" /></svg>Juan<span>Calc</span></b>
-        <button type="button" aria-label="Angle and input settings" onClick={() => body?.shadowRoot?.getElementById('gear')?.click()}>⚙</button>
-        <button type="button" aria-label="Close calculator" onClick={onClose}>×</button>
+        <b><Mascot size={30} />JuanCalc</b>
+        <button type="button" aria-label="Customize calculator" aria-pressed={custom} onClick={() => setCustom(!custom)}><Settings size={17} aria-hidden="true" /></button>
+        <button type="button" aria-label="Close calculator" onClick={onClose}><X size={17} aria-hidden="true" /></button>
       </div>
+      {custom && <div className="mw-calc-custom">
+        <b>Design</b>{choose('design', designs, true)}
+        <b>Color</b>{choose('color', colors)}
+        <b>Button shape</b>{choose('shape', shapes)}
+        <small>Angle and input settings are in the MODE button.</small>
+        <button type="button" className="main" onClick={() => setCustom(false)}>Done</button>
+      </div>}
       {failed && <p>The calculator could not load. Close it and try again.</p>}
       <div style={{ height, overflow: 'hidden auto' }}><div style={{ height: HEIGHT * scale, overflow: 'hidden' }}><div ref={slot} style={{ width: WIDTH, transform: `scale(${scale})`, transformOrigin: 'top left' }} /></div></div>
     </div>

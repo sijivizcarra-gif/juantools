@@ -66,6 +66,24 @@ sup,sub{font-size:.75em;line-height:0}
 .fr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;gap:1px;line-height:1}
 .fr>span:first-child{border-bottom:1.3px solid currentColor;padding:0 1px 1px}
 .big{font-size:1.5em;font-weight:400;line-height:.8;vertical-align:middle}
+
+.g.n button.eqk{background:var(--ca,#4f7cff);color:#fff}.g button,.g.n button{border-radius:var(--cr,11px)}
+:host([data-look="juan"]){color:var(--ink)}
+:host([data-look="juan"]) .body{background:var(--card);color:var(--ink)}
+:host([data-look="juan"]) .tabs{background:var(--soft)}:host([data-look="juan"]) .tabs button{color:var(--ink)}
+:host([data-look="juan"]) .tabs button:first-child{background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ca)}
+:host([data-look="juan"]) .lcd{background:var(--soft);color:var(--ink);border:1px solid var(--line)}
+:host([data-look="juan"]) math-field{color:var(--ink);--caret-color:var(--ca)}
+:host([data-look="juan"]) #st{background:var(--card);color:var(--ink)}
+:host([data-look="juan"]) .g button,:host([data-look="juan"]) .pad{background:var(--bg);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+:host([data-look="juan"]) .g .pad button{box-shadow:none;background:none;color:var(--ca)}
+:host([data-look="juan"]) .g.n button{background:var(--soft);color:var(--ink)}
+:host([data-look="juan"]) .g button.sh{background:#ffd24d;color:#1e1b2e}
+:host([data-look="juan"]) .g button.al{background:#8b6cf6;color:#fff}
+:host([data-look="juan"]) .g.n button.o{background:#d9541e;color:#fff}
+:host([data-look="juan"]) .g.n button.eqk{background:var(--ca);color:var(--card)}
+:host([data-look="juan"]) i.s{color:color-mix(in srgb,#b26a00 80%,var(--ink))}
+:host([data-look="juan"]) i.a{color:color-mix(in srgb,#c0227a 80%,var(--ink))}
 `;
 export const markup = String.raw`<div class="body">
 <header><b class="logo">JuanCalc</b><div class="solar"></div></header>
