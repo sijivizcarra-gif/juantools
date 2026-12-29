@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Mascot from './Mascot';
-import { DOWNLOAD, WIDGET_EVENT, rememberWidget, widgetLink, type Pin } from '../lib/widget';
+import { DOWNLOAD, HELP, WIDGET_EVENT, WIDGET_PAGE, rememberWidget, widgetLink, type Pin } from '../lib/widget';
 
 const steps = [
   ['Install the widget app', 'It downloads from GitHub. If Android asks, allow your browser to install it.'],
@@ -17,20 +17,24 @@ export default function WidgetPage() {
     const show = (e: Event) => setPin((e as CustomEvent<Pin>).detail);
     addEventListener(WIDGET_EVENT, show);
     // Dito bumabalik ang Android kapag wala pang widget app.
-    const url = new URL(location.href);
-    if (url.searchParams.get('widget') === 'help') {
+    const help = () => {
+      if (!location.hash.endsWith(HELP)) return;
+      history.replaceState(null, '', location.hash.slice(0, -HELP.length));
       rememberWidget(false);
       setPin('tasks');
-      url.searchParams.delete('widget');
-      history.replaceState(null, '', url);
-    }
-    return () => removeEventListener(WIDGET_EVENT, show);
+    };
+    help();
+    addEventListener('hashchange', help);
+    return () => { removeEventListener(WIDGET_EVENT, show); removeEventListener('hashchange', help); };
   }, []);
+
+  useEffect(() => { dispatchEvent(new CustomEvent(WIDGET_PAGE, { detail: !!pin })); }, [pin]);
 
   useEffect(() => {
     if (!pin) return;
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setPin(null); };
-    const close = () => setPin(null);
+    // Ang pagbalik mula sa widget link ay hindi paglipat ng page.
+    const close = (e: Event) => { if (!(e as HashChangeEvent).newURL?.endsWith(HELP)) setPin(null); };
     addEventListener('keydown', onKey);
     addEventListener('hashchange', close);
     return () => { removeEventListener('keydown', onKey); removeEventListener('hashchange', close); };

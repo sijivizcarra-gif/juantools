@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Mascot from './Mascot';
-import { addWidget, isAndroid, type Pin } from '../lib/widget';
+import { WIDGET_PAGE, addWidget, isAndroid, type Pin } from '../lib/widget';
 
 export const WIDGET_ASK = 'juantools-widget-choose';
 const ASKED = 'juantools-widget-asked';
@@ -14,6 +14,14 @@ export default function WidgetAsk({ ready }: { ready: boolean }) {
   const [picked, setPicked] = useState<Pin[]>(['tasks', 'cal']);
   // Isang widget lang ang kayang i-pin ng Android sa isang tap, kaya may pangalawang hakbang.
   const [next, setNext] = useState<Pin | null>(null);
+
+  // Nagtatago habang bukas ang install page.
+  const [paged, setPaged] = useState(false);
+  useEffect(() => {
+    const on = (e: Event) => setPaged((e as CustomEvent<boolean>).detail);
+    addEventListener(WIDGET_PAGE, on);
+    return () => removeEventListener(WIDGET_PAGE, on);
+  }, []);
 
   useEffect(() => {
     const choose = () => { setPicked(['tasks', 'cal']); setNext(null); setOpen(true); };
@@ -32,7 +40,7 @@ export default function WidgetAsk({ ready }: { ready: boolean }) {
     return () => clearInterval(id);
   }, [ready]);
 
-  if (!open) return null;
+  if (!open || paged) return null;
   const close = () => { try { localStorage.setItem(ASKED, '1'); } catch { /* walang storage */ } setOpen(false); setNext(null); };
   const add = () => {
     const [first, second] = picked;

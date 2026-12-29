@@ -4,6 +4,10 @@ export const DOWNLOAD = 'https://github.com/sijivizcarra-gif/juantools-widget/re
 export type Pin = 'tasks' | 'cal';
 export const WIDGET_EVENT = 'juantools-widget';
 const READY = 'juantools-widget-ready';
+/** Sinasabi kung bukas ang install page, para hindi magpatong ang ibang pop-up. */
+export const WIDGET_PAGE = 'juantools-widget-page';
+/** Idinudugtong sa kasalukuyang #page kapag wala pang widget app: pagbabago lang ng hash, kaya walang reload. */
+export const HELP = '~widget-help';
 
 export const rememberWidget = (ready: boolean) => {
   try { if (ready) localStorage.setItem(READY, '1'); else localStorage.removeItem(READY); } catch { /* walang storage */ }
@@ -39,5 +43,5 @@ export function widgetLink(pin?: 'tasks' | 'cal'): string {
   };
   const bytes = new TextEncoder().encode(JSON.stringify(data));
   const code = btoa(Array.from(bytes, b => String.fromCharCode(b)).join('')).replace(/\+/g, '-').replace(/\//g, '_');
-  return `intent://update?d=${encodeURIComponent(code)}${pin ? `&pin=${pin}` : ''}#Intent;scheme=juantools;package=${APP};S.browser_fallback_url=${encodeURIComponent(`${location.origin}/?widget=help`)};end`;
+  return `intent://update?d=${encodeURIComponent(code)}${pin ? `&pin=${pin}` : ''}#Intent;scheme=juantools;package=${APP};S.browser_fallback_url=${encodeURIComponent(`${location.origin}${location.pathname}${location.search}${location.hash.split('~')[0] || '#home'}${HELP}`)};end`;
 }

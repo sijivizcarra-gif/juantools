@@ -75,7 +75,7 @@ export default function App() {
   const allPages = [...pages, ...extraPages];
   const dockPages = pages.slice(0, 4);
   const morePages = [pages[4], pages[5], mathPage, companionPage];
-  const current = [...allPages, deadlinePage, coffeePage, installPage].find(p => '#' + p.key === hash) ?? pages[0];
+  const current = [...allPages, deadlinePage, coffeePage, installPage].find(p => '#' + p.key === hash.split('~')[0]) ?? pages[0];
   const isMoreActive = morePages.some(p => p.key === current.key);
   useEffect(() => { document.documentElement.dataset.page = current.key; }, [current.key]);
 
