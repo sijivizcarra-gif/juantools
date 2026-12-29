@@ -6,11 +6,22 @@ import '../styles/home.css';
 
 const categories = ['Food', 'Transport', 'School', 'Other'];
 const MAX = 1_000_000;
+/** Digits lang, hanggang 2 decimal, hanggang MAX. null = huwag tanggapin ang na-type. */
+const clean = (raw: string) => {
+  const v = raw.replace(/[,₱\s]/g, '');
+  return /^\d*(\.\d{0,2})?$/.test(v) && Number(v) <= MAX ? v : null;
+};
 
 export default function Baon() {
   const [list, setList] = useState(baon.list);
   const [budget, setBudget] = useState(baon.budget);
   const [amount, setAmount] = useState('');
+  const [budgetText, setBudgetText] = useState(baon.budget ? String(baon.budget) : '');
+  const typed = (raw: string, set: (v: string) => void) => {
+    const v = clean(raw);
+    if (v === null) { setError(`Numbers only, up to ${peso(MAX)}.`); return null; }
+    setError(''); set(v); return v;
+  };
   const [name, setName] = useState('');
   const [cat, setCat] = useState(0);
   const [error, setError] = useState('');
@@ -35,16 +46,16 @@ export default function Baon() {
         <div className="big">{peso(Math.abs(left))}</div>
         <progress max={budget || 1} value={spent} aria-label="Budget spent" />
         <p className="muted">{peso(spent)} spent of {peso(budget)}</p>
-        <label>Budget<input type="number" inputMode="decimal" min={0} max={MAX} value={budget || ''} onChange={e => {
-          const next = Number(e.target.value);
-          if (next >= 0 && next <= MAX) { setBudget(next); setError(''); } else setError(`Budget must be from ₱0 to ${peso(MAX)}.`);
+        <label>Budget<input type="text" inputMode="decimal" value={budgetText} onChange={e => {
+          const v = typed(e.target.value, setBudgetText);
+          if (v !== null) setBudget(Number(v));
         }} /></label>
       </Card>
       <Card title="Add an expense">
         <div className="chips">
           {categories.map((label, i) => <button type="button" key={label} aria-pressed={i === cat} onClick={() => setCat(i)}>{label}</button>)}
         </div>
-        <input type="number" inputMode="decimal" aria-label="Amount" placeholder="Amount (₱)" value={amount} onChange={e => setAmount(e.target.value)} />
+        <input type="text" inputMode="decimal" aria-label="Amount" placeholder="Amount (₱)" value={amount} onChange={e => { typed(e.target.value, setAmount); }} />
         <input aria-label="What for" placeholder="What for? (optional)" value={name} onChange={e => setName(e.target.value)} />
         <button type="button" className="main" onClick={add}>Add</button>
         {error && <p className="muted" role="alert">{error}</p>}
