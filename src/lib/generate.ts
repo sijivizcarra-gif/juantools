@@ -31,7 +31,8 @@ export async function generate(doc: Doc, count: number, language: string, progre
   const all = split(doc, count), parts = all.length;
   const found = new Map<string, Item>();
   // Dagdag na rounds kapag kulang: may mga item na hindi pumapasa sa check.
-  for (let round = 0; round < 3 && found.size < count; round++) {
+  let limited = false; // 429: huwag nang umulit, nauubos lang lalo ang limit
+  for (let round = 0; round < 3 && found.size < count && !limited; round++) {
     const need = count - found.size, calls = Math.min(parts, need);
     progress(round ? `Adding ${need} more questions` : 'Reading the whole lesson and creating questions');
     const results = await Promise.allSettled(Array.from({ length: calls }, async (_, i) => {
@@ -48,6 +49,7 @@ export async function generate(doc: Doc, count: number, language: string, progre
       if (saved) return take(saved);
       const res = await fetch('/api/generate', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pages, count: share, language, difficulty: 'Normal', kind, feature, formulas: true, avoid: [...(more?.avoid ?? []), ...found.keys()].slice(-30), style: more?.style }) });
       const data = await res.json().catch(() => ({}));
+      if (res.status === 429) limited = true;
       if (!res.ok || !data.items) throw new Error(data.error ?? 'Could not reach the AI server.');
       done.set(key, data.items);
       // Personal formulas are a bonus: a problem here must never stop the questions.

@@ -40,3 +40,29 @@ test('save, send and refuse', async () => {
     assert.equal(push[2].body, undefined);
   } finally { globalThis.fetch = real; }
 });
+
+test('saving is limited per IP, unsubscribe and cron are not', async () => {
+  Object.assign(process.env, { SUPABASE_URL: 'https://db.test', SUPABASE_SERVICE_ROLE_KEY: 's', VAPID_PUBLIC_KEY: publicKey, VAPID_PRIVATE_KEY: privateKey, PUSH_CRON_SECRET: 'secret' });
+  const real = globalThis.fetch;
+  globalThis.fetch = async url => (String(url).includes('rpc/') ? Response.json(false) : new Response('[]'));
+  const call = (headers, times) => POST(new Request('https://app.test/api/push', { method: 'POST', headers, body: JSON.stringify({ endpoint, times }) }));
+  try {
+    const app = { origin: 'https://app.test' };
+    assert.equal((await call(app, [Date.now() + 60_000])).status, 429);
+    assert.equal((await call(app, [])).status, 200);
+    assert.equal((await call({ 'x-cron-secret': 'secret' }, [])).status, 200);
+  } finally { globalThis.fetch = real; }
+});
+
+test('a failed send is kept for the next minute', async () => {
+  const real = globalThis.fetch, posts = [];
+  globalThis.fetch = async (url, init) => {
+    if (String(url).includes('due_at=lte')) return Response.json([{ endpoint, due_at: new Date().toISOString() }]);
+    if (String(url).includes('rest/v1')) posts.push(init.method);
+    return new Response('', { status: String(url).startsWith(endpoint) ? 500 : 201 });
+  };
+  try {
+    await POST(new Request('https://app.test/api/push', { method: 'POST', headers: { 'x-cron-secret': 'secret' } }));
+    assert.deepEqual(posts, ['POST']);
+  } finally { globalThis.fetch = real; }
+});

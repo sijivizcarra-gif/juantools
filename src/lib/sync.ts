@@ -1,14 +1,14 @@
 // Backup ng lahat ng data sa account. Ang phone pa rin ang pangunahing storage.
 import { useEffect } from 'react';
-import { GONE, decide, merge } from './syncRule';
+import { GONE, decide, merge, snap, type Snap } from './syncRule';
 
 const META = 'juantools-sync';
 // Para sa phone lang ang mga ito, hindi sa account.
 const DEVICE = [META, 'juantools-widget-ready', 'juantools-widget-asked', 'juantools-perms', 'juantools-install-seen', 'juantools-deadline-sent', 'juantools-deadline-notified-day', 'juantools-math-doomed', 'juantools-push', 'juantools-install', 'juantools-widget-choose', 'juantools-goto'];
-const CONTENT = /^(ls:(juantools-(deadlines|tasks|goals|journal|decks|cal-notes|formulas|grades|baon))$|note:|doc:|asset:)/;
+const CONTENT = /^(ls:(juantools-(deadlines|tasks|goals|journal|decks|cal-notes|formulas|grades|baon))$|note:|doc:)/;
 const DBS = { note: ['juantools-math', 'notes'], asset: ['juantools-math', 'assets'], doc: ['juantools-docs', 'docs'] } as const;
 type Kind = keyof typeof DBS;
-type Meta = { owner: string; base: Record<string, string> };
+type Meta = { owner: string; base: Record<string, string>; items?: Record<string, Snap> };
 let stopped = false, queue: Promise<unknown> = Promise.resolve();
 
 const mine = (k: string) => (k.startsWith('juantools') || k.startsWith('docunest')) && !DEVICE.includes(k);
@@ -48,13 +48,7 @@ async function scan() {
   for (const kind of ['note', 'doc'] as const) {
     for (const row of await db<any[]>(kind, 'readonly', s => s.getAll())) await add(`${kind}:${row.id ?? row.hash}`, JSON.stringify(row));
   }
-  // Hindi nagbabago ang litrato, kaya sapat na ang id.
-  for (const id of await db<IDBValidKey[]>('asset', 'readonly', s => s.getAllKeys())) {
-    out.set('asset:' + String(id), ['asset', async () => {
-      const blob = await db<Blob>('asset', 'readonly', s => s.get(id));
-      return new Promise<string>((ok, no) => { const f = new FileReader(); f.onload = () => ok(f.result as string); f.onerror = no; f.readAsDataURL(blob); });
-    }]);
-  }
+  // Ang mga litrato (asset:) ay sa phone lang; hindi ina-upload.
   return out;
 }
 
@@ -87,17 +81,17 @@ async function run(owner: string, pull: boolean) {
   const cloud = new Map<string, string>();
   for (let offset = 0; ; offset += 500) {
     const { items } = await api(`?offset=${offset}`);
-    for (const x of items) cloud.set(x.key, x.hash);
+    for (const x of items) if (!x.key.startsWith('asset:')) cloud.set(x.key, x.hash);
     if (items.length < 500) break;
   }
   const local = await scan();
   // Unang login na may gamit na ang phone at ang account: magtanong muna.
   if (!saved && cloud.size && [...local.keys()].some(k => CONTENT.test(k) && !(k.startsWith('ls:') && ['{}', '[]'].includes(localStorage.getItem(k.slice(3)) ?? '')))
     && !confirm('This account already has saved data. Combine it with the data on this phone? Where both differ, the account wins. Cancel logs you out and keeps this phone as it is.')) return leave();
-  let changed = false;
+  let changed = false, waiting = false;
   const skipped: string[] = [];
   try {
-    for (const key of new Set([...local.keys(), ...cloud.keys(), ...Object.keys(meta.base)])) {
+    for (const key of new Set([...local.keys(), ...cloud.keys(), ...Object.keys(meta.base).filter(k => !k.startsWith('asset:'))])) {
       if (stopped) break;
       const mineHash = local.get(key)?.[0], theirs = cloud.get(key);
       const what = decide(mineHash, theirs, meta.base[key]);
@@ -107,18 +101,25 @@ async function run(owner: string, pull: boolean) {
         const body = JSON.stringify({ key, hash, data });
         // Limit ng server: 3M characters at mga 4 MB na request.
         if (data.length > 3_000_000 || new TextEncoder().encode(body).length > 4_000_000) return false;
-        await api('', { method: 'PUT', headers: { 'content-type': 'application/json' }, body });
+        // Puno na ang storage o tinanggihan: laktawan ang item na ito, ituloy ang iba.
+        try { await api('', { method: 'PUT', headers: { 'content-type': 'application/json' }, body }); }
+        catch (e) { console.warn(e); return false; }
         return true;
       };
       if (what === 'push') {
         if (mineHash === undefined) { await send(GONE, ''); now = GONE; }
         else if (!(await send(mineHash, await local.get(key)![1]()))) { skipped.push(key.replace(/^\w+:(juantools-)?/, '')); continue; }
       } else if (what === 'pull' || what === 'merge') {
-        if (!pull) continue;
+        if (!pull) { waiting = true; continue; }
         if (theirs === GONE) await write(key, undefined);
         else {
           let data: string = (await api(q)).data;
-          if (what === 'merge' && key.startsWith('ls:')) data = merge(await local.get(key)![1](), data);
+          if (what === 'merge' && key.startsWith('ls:')) data = merge(await local.get(key)![1](), data, meta.items?.[key]);
+          if (what === 'merge' && key.startsWith('note:')) {   // parehong na-edit ang note: itabi ang kopya ng phone
+            const note = JSON.parse(await local.get(key)![1]());
+            const id = `${note.id}-copy-${Date.now()}`, label = note.title !== undefined ? 'title' : 'name';
+            await write(`note:${id}`, JSON.stringify({ ...note, id, [label]: `${note[label] ?? 'Note'} (phone copy)` }));
+          }
           await write(key, data);
           if (what === 'merge' && (await sha(data)) !== theirs) { now = await sha(data); await send(now, data); }
           else now = theirs;
@@ -127,9 +128,14 @@ async function run(owner: string, pull: boolean) {
         changed = true;
       }
       if (now === undefined) delete meta.base[key]; else meta.base[key] = now;
+      if (key.startsWith('ls:')) {   // tandaan ang mga item na ngayon ay tugma na
+        const value = localStorage.getItem(key.slice(3)), s = value === null || now !== await sha(value) ? undefined : snap(value);
+        meta.items ??= {};
+        if (s) meta.items[key] = s; else if (now === GONE || now === undefined) delete meta.items[key];
+      }
     }
   } finally { if (!stopped) localStorage.setItem(META, JSON.stringify(meta)); }
-  return { changed, skipped };
+  return { changed, skipped, waiting };
 }
 
 async function leave(why?: string) {
@@ -137,7 +143,7 @@ async function leave(why?: string) {
   if (why) alert(why);
   await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
   location.reload();
-  return { changed: false, skipped: [] as string[] };
+  return { changed: false, skipped: [] as string[], waiting: false };
 }
 
 /** Hindi na dapat dumating sa phone na ito ang reminders ng account na nag-logout. */
@@ -160,7 +166,7 @@ const sync = (owner: string, pull: boolean) => {
 
 async function clear() {
   for (const k of Object.keys(localStorage)) if (mine(k) || k === META) localStorage.removeItem(k);
-  for (const kind of Object.keys(DBS) as Kind[]) await db(kind, 'readwrite', s => s.clear());
+  for (const kind of ['note', 'doc'] as const) await db(kind, 'readwrite', s => s.clear());
 }
 
 export async function beforeLogout(owner: string): Promise<boolean> {
@@ -182,14 +188,22 @@ export function useSync(owner?: string) {
   useEffect(() => {
     if (!owner) return;
     void navigator.storage?.persist?.().catch(() => false);
-    const go = (pull: boolean) => {
+    const reload = (r: { changed: boolean }) => { if (r.changed && !stopped) location.reload(); };
+    let asked = false;
+    // first: pagbukas pa lang ng app, ligtas mag-reload. Pagkatapos noon, magtatanong muna.
+    const go = (first: boolean, ask = false) => {
       if (stopped || !navigator.onLine) return;
-      sync(owner, pull).then(r => { if (r.changed && !stopped) location.reload(); }).catch(e => console.warn(e));
+      sync(owner, first).then(r => {
+        if (first) return reload(r);
+        if (!ask || !r.waiting || asked || stopped) return;
+        asked = true;
+        if (confirm('May bago galing sa ibang device. I-apply ngayon? Magre-reload ang app, kaya tapusin muna ang tina-type mo.')) return sync(owner, true).then(reload);
+      }).catch(e => console.warn(e));
     };
     go(true);
     const timer = setInterval(() => go(false), 30_000);
     // Pagbalik sa app, kunin ang galing sa ibang device.
-    const onShow = () => go(document.visibilityState === 'visible');
+    const onShow = () => go(false, document.visibilityState === 'visible');
     document.addEventListener('visibilitychange', onShow);
     addEventListener('online', onShow);
     return () => { clearInterval(timer); document.removeEventListener('visibilitychange', onShow); removeEventListener('online', onShow); };

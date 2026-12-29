@@ -42,6 +42,19 @@ async function db(c: Config, method: string, query: string, body?: unknown, pref
   return res;
 }
 
+/** Hanggang 30 pag-save kada oras bawat IP. Kapag sira ang limiter, tuloy pa rin ang reminders. */
+async function allowed(c: Config, request: Request): Promise<boolean> {
+  try {
+    const ip = request.headers.get('x-real-ip') ?? request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? 'unknown';
+    const key = 'push:' + b64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(ip)));
+    const res = await fetch(`${c.url}/rest/v1/rpc/auth_throttle`, {
+      method: 'POST', headers: { apikey: c.service, authorization: `Bearer ${c.service}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ p_key: key, p_max: 30, p_seconds: 3600 }),
+    });
+    return !res.ok || await res.json() !== false;
+  } catch { return true; }
+}
+
 /** Sends every reminder that is due. Rows are deleted as they are taken, so none is sent twice. */
 async function sendDue(c: Config) {
   const res = await db(c, 'DELETE', `?due_at=lte.${encodeURIComponent(new Date().toISOString())}`, undefined, 'return=representation');
@@ -49,6 +62,11 @@ async function sendDue(c: Config) {
   // Anything more than 30 minutes late is dropped rather than shown as news.
   const endpoints = [...new Set(rows.filter(r => Date.now() - Date.parse(r.due_at) < 30 * 60_000).map(r => r.endpoint))];
   let sent = 0;
+  // Pumalya ang pagpapadala: ibalik ang row para subukan sa susunod na minuto (hanggang 30 minuto).
+  const retryLater = async (endpoint: string) => {
+    const again = rows.filter(r => r.endpoint === endpoint && Date.now() - Date.parse(r.due_at) < 30 * 60_000);
+    if (again.length) await db(c, 'POST', '', again.map(r => ({ endpoint, due_at: r.due_at })), 'resolution=ignore-duplicates');
+  };
   await Promise.all(endpoints.map(async endpoint => {
     const origin = pushHost(endpoint);
     if (!origin) return;
@@ -58,7 +76,8 @@ async function sendDue(c: Config) {
       const push = await fetch(endpoint, { method: 'POST', headers: { authorization: `vapid t=${token}, k=${c.publicKey}`, ttl: '1800', urgency: 'high' } });
       if (push.status === 404 || push.status === 410) await db(c, 'DELETE', `?endpoint=eq.${encodeURIComponent(endpoint)}`);
       else if (push.ok) sent++;
-    } catch { /* this device is skipped */ }
+      else await retryLater(endpoint);
+    } catch { await retryLater(endpoint).catch(() => {}); }
   }));
   return sent;
 }
@@ -84,6 +103,8 @@ export async function POST(request: Request): Promise<Response> {
     if (!pushHost(body.endpoint) || !Array.isArray(body.times)) return reply(400, { error: 'Invalid request.' });
     const now = Date.now();
     const times = [...new Set(body.times.filter((t): t is number => Number.isFinite(t) && t > now && t < now + 366 * 86_400_000))].slice(0, 100);
+    // Hindi hinaharang ang pag-unsubscribe (walang times).
+    if (times.length && !(await allowed(c, request))) return reply(429, { error: 'Too many requests. Try again later.' });
     // Replace everything saved for this device.
     await db(c, 'DELETE', `?endpoint=eq.${encodeURIComponent(body.endpoint as string)}`);
     if (times.length) await db(c, 'POST', '', times.map(t => ({ endpoint: body.endpoint, due_at: new Date(t).toISOString() })), 'resolution=ignore-duplicates');

@@ -21,7 +21,7 @@ function save(grid: boolean[][], label: string) {
   link.click();
 }
 
-const Back = ({ go }: { go: () => void }) => <button type="button" className="coffee-link" style={{ alignSelf: 'flex-start' }} onClick={go}>← Back</button>;
+const Back = ({ go }: { go: () => void }) => <button type="button" className="icon-btn" aria-label="Back" style={{ alignSelf: 'flex-start' }} onClick={go}>←</button>;
 const leave = () => { if (history.length > 1) history.back(); else location.hash = ''; };
 
 export default function Coffee() {

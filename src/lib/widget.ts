@@ -27,7 +27,8 @@ export function widgetLink(pin?: 'tasks' | 'cal'): string {
   let notes: Record<string, string> = {};
   try { notes = JSON.parse(localStorage.getItem('juantools-cal-notes') ?? '{}') ?? {}; } catch { /* walang notes */ }
   const c = Object.fromEntries(Object.entries(notes).filter(([date]) => date >= today.slice(0, 8) + '01')
-    .sort(([a], [b]) => a.localeCompare(b)).filter(([date], i, all) => date >= today || i >= all.length - 20)
+    // mga paparating muna, saka ang pinakabagong lumipas, para hindi matanggal ang darating
+    .sort(([a], [b]) => Number(a < today) - Number(b < today) || (a < today ? b.localeCompare(a) : a.localeCompare(b)))
     .slice(0, 20).map(([date, text]) => [date, String(text).slice(0, 60)]));
   const data = {
     c,

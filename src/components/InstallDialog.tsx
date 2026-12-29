@@ -36,7 +36,7 @@ export default function InstallDialog({ ready, onDone }: { ready: boolean; onDon
         <img src="/icon-192.png" alt="" width={64} height={64} />
         <span><h2 id="install-title">Install JuanTools</h2><small>Add to your home screen</small></span>
       </header>
-      {help && <p role="status">Open your browser menu, then select <b>Add to Home screen</b> or <b>Install app</b>.</p>}
+      {help && <p role="status">{/iphone|ipad|ipod/i.test(navigator.userAgent) ? <>Tap the <b>Share</b> button, then select <b>Add to Home Screen</b>.</> : <>Open your browser menu, then select <b>Add to Home screen</b> or <b>Install app</b>.</>}</p>}
       <div className="install-actions">
         <button type="button" onClick={() => ref.current?.close()}>Not now</button>
         <button type="button" className="main" onClick={() => (can ? void install().then(() => ref.current?.close()) : setHelp(true))}>Install</button>

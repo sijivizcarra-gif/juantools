@@ -29,7 +29,7 @@ const handler = withAuth(['GET', 'PUT', 'DELETE'], async (request) => {
   try { body = await request.json(); } catch { /* sira ang JSON */ }
   const { key: k, hash, data } = body ?? {};
   if (typeof k !== 'string' || !k || k.length > 300 || typeof hash !== 'string' || hash.length > 64
-    || typeof data !== 'string' || data.length > MAX) return json(400, { error: 'Invalid data.' });
+    || k.startsWith('asset:') || typeof data !== 'string' || data.length > MAX) return json(400, { error: 'Invalid data.' });
   await supabaseAuth('/rest/v1/user_items?on_conflict=user_id,key', {
     method: 'POST', accessToken, prefer: 'resolution=merge-duplicates', body: { key: k, hash, data },
   });
