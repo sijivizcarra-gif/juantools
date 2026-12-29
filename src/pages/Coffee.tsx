@@ -21,6 +21,9 @@ function save(grid: boolean[][], label: string) {
   link.click();
 }
 
+const Back = ({ go }: { go: () => void }) => <button type="button" className="coffee-link" style={{ alignSelf: 'flex-start' }} onClick={go}>← Back</button>;
+const leave = () => { if (history.length > 1) history.back(); else location.hash = ''; };
+
 export default function Coffee() {
   const [amount, setAmount] = useState('50');
   const [shown, setShown] = useState(false);
@@ -31,6 +34,7 @@ export default function Coffee() {
   const show = (e: FormEvent) => { e.preventDefault(); if (valid) { setPlain(false); setShown(true); } };
 
   if (grid) return <section className="card coffee">
+    <Back go={() => setShown(false)} />
     <h2>Scan with GCash</h2>
     <b className="coffee-sum">₱{value.toLocaleString('en-PH')}</b>
     <svg className="coffee-qr" viewBox={`0 0 ${grid.length + 8} ${grid.length + 8}`} shapeRendering="crispEdges" role="img" aria-label="GCash QR code"><rect width="100%" height="100%" fill="#fff" /><path d={path(grid)} fill="#000" /></svg>
@@ -43,6 +47,7 @@ export default function Coffee() {
   </section>;
 
   return <form className="card coffee" onSubmit={show}>
+    <Back go={leave} />
     <TiredJuan />
     <h2>Juan is out of energy…</h2>
     <p>Ubos na ang kape niya. JuanTools is free, and a coffee helps keep it running.</p>

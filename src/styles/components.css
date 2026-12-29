@@ -77,3 +77,4 @@ dialog.perm:focus{outline:none}
 .wask-body small{color:var(--mute)}
 html body .wask-body input{width:24px;height:24px;min-height:0;margin:0;flex:none;accent-color:var(--brand)}
 html body .wask-body button{width:100%;margin:0}
+.dl-form{display:grid;gap:12px;text-align:left}.dl-form label{display:grid;gap:4px}.dl-form input{width:100%;min-width:0;box-sizing:border-box}

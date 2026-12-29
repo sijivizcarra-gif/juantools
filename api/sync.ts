@@ -1,32 +1,39 @@
-// Progress ng user: isang row lang, naka-gzip + base64. Walang files.
+// Data ng user, isang row kada item. GET = listahan o isang item, PUT = i-save, DELETE = burahin.
 import { getAccessToken, withAuth } from './_lib/auth.js';
 import { json } from './_lib/security.js';
 import { supabaseAuth } from './_lib/supabase.js';
 
-const MAX = 100_000; // characters pagkatapos i-compress
+const MAX = 3_000_000;
 
-const handler = withAuth(['GET', 'PUT'], async (request) => {
+const handler = withAuth(['GET', 'PUT', 'DELETE'], async (request) => {
   const accessToken = getAccessToken(request);
-  if (!accessToken) return json(401, { error: 'You are not signed in.' }); // i-refresh, tapos ulitin
+  if (!accessToken) return json(401, { error: 'You are not signed in.' });
+  const query = new URL(request.url).searchParams, key = query.get('key');
+  const where = `/rest/v1/user_items?key=eq.${encodeURIComponent(key ?? '')}`;
 
   if (request.method === 'GET') {
-    const rows = await supabaseAuth<{ data: string; version: number }[]>('/rest/v1/user_data?select=data,version', { accessToken });
-    return json(200, rows[0] ?? { data: null, version: 0 });
+    if (key) {
+      const rows = await supabaseAuth<{ data: string }[]>(`${where}&select=data`, { accessToken });
+      return rows[0] ? json(200, rows[0]) : json(404, { error: 'Not found.' });
+    }
+    const offset = Math.max(0, Math.floor(Number(query.get('offset')) || 0));
+    const items = await supabaseAuth<unknown[]>(`/rest/v1/user_items?select=key,hash&order=key&limit=500&offset=${offset}`, { accessToken });
+    return json(200, { items });
   }
-
-  const raw = await request.text();
-  if (raw.length > MAX + 200) return json(413, { error: 'Your saved data is too large.' });
-  let body: { data?: unknown; version?: unknown } | null = null;
-  try { body = JSON.parse(raw); } catch { /* sira ang JSON */ }
-  const data = body?.data, version = body?.version;
-  if (typeof data !== 'string' || data.length > MAX || !/^[A-Za-z0-9+/]+={0,2}$/.test(data)
-    || !Number.isInteger(version) || (version as number) < 0) return json(400, { error: 'Invalid data.' });
-
-  const saved = await supabaseAuth<number>('/rest/v1/rpc/save_data', {
-    method: 'POST', accessToken, body: { p_data: data, p_version: version },
+  if (request.method === 'DELETE') {
+    if (!key) return json(400, { error: 'Missing key.' });
+    await supabaseAuth(where, { method: 'DELETE', accessToken });
+    return json(200, { ok: true });
+  }
+  let body: { key?: unknown; hash?: unknown; data?: unknown } | null = null;
+  try { body = await request.json(); } catch { /* sira ang JSON */ }
+  const { key: k, hash, data } = body ?? {};
+  if (typeof k !== 'string' || !k || k.length > 300 || typeof hash !== 'string' || hash.length > 64
+    || typeof data !== 'string' || data.length > MAX) return json(400, { error: 'Invalid data.' });
+  await supabaseAuth('/rest/v1/user_items?on_conflict=user_id,key', {
+    method: 'POST', accessToken, prefer: 'resolution=merge-duplicates', body: { key: k, hash, data },
   });
-  // Mas bago ang nasa server (galing ibang device): kunin muna (GET), pagsamahin, ulitin.
-  return saved < 0 ? json(409, { error: 'Newer data exists.' }) : json(200, { version: saved });
+  return json(200, { ok: true });
 });
 
 export default { fetch: handler };

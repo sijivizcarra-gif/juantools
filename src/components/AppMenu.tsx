@@ -50,7 +50,7 @@ export default function AppMenu({ dark, onDark, user, setUser, logout }: Props) 
             <div className="menu-group">
               <details>
                 <summary>Privacy</summary>
-                <p>Your study data is saved on this device and browser. If you create an account, your email and name are saved on our server. When you make AI quizzes or math problems, text from your file is sent to an AI server. If you turn on reminders, our server keeps your browser’s push address and the reminder times. Deadline names stay on this device.</p>
+                <p>Your study data is saved on this device and browser. If you sign in, your email, name and study data are also saved on our server, and logging out removes them from this device. When you make AI quizzes or math problems, text from your file is sent to an AI server. If you turn on reminders, our server keeps your browser’s push address and the reminder times. Deadline names stay on this device.</p>
               </details>
               <details>
                 <summary>About</summary>
@@ -58,7 +58,7 @@ export default function AppMenu({ dark, onDark, user, setUser, logout }: Props) 
               </details>
             </div>
             {user && <button type="button" className="menu-logout" onClick={async () => setFailed(!(await logout()))}>Log out</button>}
-            {failed && <p role="status">Could not log out. Please try again.</p>}
+            {failed && <p role="status">Could not back up and log out. Check your internet and try again.</p>}
           </section>
         </div>, document.body
       )}

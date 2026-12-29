@@ -40,7 +40,7 @@ async function show(title: string, body: string) {
   try {
     if ('serviceWorker' in navigator) {
       await navigator.serviceWorker.register('/sw.js');
-      await (await navigator.serviceWorker.ready).showNotification(title, { body });
+      await (await navigator.serviceWorker.ready).showNotification(title, { body, icon: '/icon-192.png', badge: '/badge-96.png' });
     } else new Notification(title, { body });
   } catch { /* hindi suportado sa browser na ito */ }
 }

@@ -1,4 +1,3 @@
-// Pansamantalang data: nawawala kapag ni-reload ang app
 export type Expense = { id: number; icon: string; name: string; amount: number };
 
 export const peso = (n: number) => '₱' + n.toLocaleString('en-PH');
@@ -15,3 +14,8 @@ export const baon = {
     return { spent, left: this.budget - spent };
   },
 };
+
+try {
+  const v = JSON.parse(localStorage.getItem('juantools-baon') ?? 'null');
+  if (v && Array.isArray(v.list) && Number.isFinite(v.budget)) Object.assign(baon, { list: v.list, budget: v.budget });
+} catch { /* walang storage */ }

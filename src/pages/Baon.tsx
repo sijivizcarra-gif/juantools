@@ -1,5 +1,5 @@
 import { askDelete } from '../lib/confirm';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Card from '../components/Card';
 import { baon, peso } from '../data/baon';
 import '../styles/home.css';
@@ -27,6 +27,7 @@ export default function Baon() {
   const [error, setError] = useState('');
   baon.list = list;
   baon.budget = budget;
+  useEffect(() => { try { localStorage.setItem('juantools-baon', JSON.stringify({ budget, list })); } catch { /* puno */ } }, [budget, list]);
   const { spent, left } = baon.totals();
 
   const add = () => {

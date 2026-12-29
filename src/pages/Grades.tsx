@@ -1,9 +1,12 @@
 import { askDelete } from '../lib/confirm';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Card from '../components/Card';
 
 export default function Grades() {
-  const [subjects, setSubjects] = useState<{ name: string; units: number; grade: number }[]>([]);
+  const [subjects, setSubjects] = useState<{ name: string; units: number; grade: number }[]>(() => {
+    try { const v = JSON.parse(localStorage.getItem('juantools-grades') ?? '[]'); return Array.isArray(v) ? v : []; } catch { return []; }
+  });
+  useEffect(() => { try { localStorage.setItem('juantools-grades', JSON.stringify(subjects)); } catch { /* puno */ } }, [subjects]);
   const [f, setF] = useState<Record<string, string>>({});
   const [error, setError] = useState('');
   const field = (key: string, label: string) => <input inputMode={key === 'name' ? 'text' : 'decimal'} aria-label={label} placeholder={label} value={f[key] ?? ''} onChange={e => { setF({ ...f, [key]: e.target.value }); setError(''); }} />;

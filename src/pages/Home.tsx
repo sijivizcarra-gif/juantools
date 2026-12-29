@@ -27,16 +27,12 @@ const load = (): Deadline[] => {
   try { return JSON.parse(localStorage.getItem(KEY) ?? '[]'); } catch { return []; }
 };
 
+const goDeadline = (id = 0) => { sessionStorage.setItem('juantools-goto-edit', String(id)); location.hash = 'deadline'; };
 function Deadlines({ list, setList, ask }: { list: Deadline[]; setList: (l: Deadline[]) => void; ask: number }) {
-  const [name, setName] = useState('');
-  const [date, setDate] = useState('');
-  const [time, setTime] = useState('');
-  const [editing, setEditing] = useState(0);
-  const [open, setOpen] = useState(false);
   const [notifyOn, setNotifyOn] = useState(getNotifyEnabled);
   const [notifyMsg, setNotifyMsg] = useState('');
 
-  useEffect(() => { if (ask) setOpen(true); }, [ask]);
+  useEffect(() => { if (ask) goDeadline(); }, [ask]);
   useEffect(() => {
     if (notifyOn) notifyDueDeadlines(list);
   }, []);
@@ -48,14 +44,6 @@ function Deadlines({ list, setList, ask }: { list: Deadline[]; setList: (l: Dead
     setList(next);
     try { localStorage.setItem(KEY, JSON.stringify(next)); } catch { /* hindi ma-save */ }
   };
-  const reset = () => { setName(''); setDate(''); setTime(''); setEditing(0); setOpen(false); };
-  const submit = () => {
-    if (!name.trim() || !date) return;
-    const item = { id: editing || Date.now(), name: name.trim(), date, ...(time ? { time } : {}) };
-    save([...list.filter(x => x.id !== item.id), item].sort((a, b) => dueAt(a) - dueAt(b)));
-    reset();
-  };
-
   useEffect(() => {
     const sync = () => {
       setNotifyOn(getNotifyEnabled());
@@ -92,11 +80,11 @@ function Deadlines({ list, setList, ask }: { list: Deadline[]; setList: (l: Dead
               {notifyOn ? 'Reminders on' : 'Reminders'}
             </button>
           )}
-          <button type="button" className="icon-btn" aria-label={open ? 'Close' : 'Add deadline'} aria-expanded={open} style={{ fontSize: 22, background: 'transparent', border: 0 }} onClick={() => (open ? reset() : setOpen(true))}>{open ? '✕' : '+'}</button>
+          <button type="button" className="icon-btn" aria-label="Add deadline" style={{ fontSize: 22, background: 'transparent', border: 0 }} onClick={() => goDeadline()}>+</button>
         </div>
       </div>
       {notifyMsg && <p className="muted" role="status" style={{ textAlign: 'left', fontSize: 12.5 }}>{notifyMsg}</p>}
-      {list.length === 0 && !open && <button type="button" onClick={() => setOpen(true)}>No deadlines yet. Add one</button>}
+      {list.length === 0 && <button type="button" onClick={() => goDeadline()}>No deadlines yet. Add one</button>}
       {list.map(x => {
         const m = minutesLeft(x), a = Math.abs(m);
         const [big, unit] = a >= 1440 ? [Math.floor(a / 1440), a >= 2880 ? 'days' : 'day'] : a >= 60 ? [Math.floor(a / 60), a >= 120 ? 'hrs' : 'hr'] : [a, 'min'];
@@ -105,20 +93,12 @@ function Deadlines({ list, setList, ask }: { list: Deadline[]; setList: (l: Dead
             <b className={'days' + (m < 0 ? ' overdue' : m < 2880 ? ' soon' : '')}>{big}<small>{m < 0 ? unit + ' late' : unit}</small></b>
             <span style={{ flex: 1, minWidth: 120 }}>{x.name}<small className="dl-when">{dueLabel(x)} · {countdown(x)}</small></span>
             <div className="dl-item-actions">
-              <button type="button" className="dl-mini" onClick={() => { setEditing(x.id); setName(x.name); setDate(x.date); setTime(x.time ?? ''); setOpen(true); }}>Edit</button>
-              <button type="button" className="icon-btn" aria-label={'Delete ' + x.name} onClick={async () => { if (!(await askDelete('Delete this deadline?', x.name))) return; save(list.filter(y => y.id !== x.id)); if (editing === x.id) reset(); }}>✕</button>
+              <button type="button" className="dl-mini" onClick={() => goDeadline(x.id)}>Edit</button>
+              <button type="button" className="icon-btn" aria-label={'Delete ' + x.name} onClick={async () => { if (!(await askDelete('Delete this deadline?', x.name))) return; save(list.filter(y => y.id !== x.id)); }}>✕</button>
             </div>
           </div>
         );
       })}
-      {open && (
-        <>
-          <input autoFocus aria-label="Deadline name" placeholder="What is the deadline?" value={name} onChange={e => setName(e.target.value)} />
-          <input type="date" aria-label="Date" value={date} onChange={e => setDate(e.target.value)} />
-          <label className="dl-time">Time (optional)<input type="time" value={time} onChange={e => setTime(e.target.value)} /></label>
-          <button type="button" className="main" onClick={submit} disabled={!name.trim() || !date}>{editing ? 'Save' : 'Add deadline'}</button>
-        </>
-      )}
     </Card>
   );
 }

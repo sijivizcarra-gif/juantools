@@ -7,8 +7,8 @@ const CACHE = 'juantools-push';
 
 /** When to ring for a deadline with a time: a day before, an hour before, and at the time itself. */
 export function reminders(list: Deadline[], now = Date.now()) {
-  return list.filter(x => x.time).flatMap(x => [[1440, 'due in 1 day'], [60, 'due in 1 hour'], [0, 'due now']].map(([before, when]) => ({
-    at: dueAt(x) - (before as number) * 60_000, title: `JuanTools: ${x.name}`, body: `${x.name} is ${when} (${dueLabel(x)}).`,
+  return list.filter(x => x.time).flatMap(x => [[1440, 'Due in 1 day', 'Start now while there is time.'], [60, '1 hour left', 'Finish up and submit.'], [0, 'Due now', 'Time to hand it in.']].map(([before, when, tip]) => ({
+    at: dueAt(x) - (before as number) * 60_000, title: `${when}: ${x.name}`, body: `${dueLabel(x)}. ${tip}`,
   }))).filter(r => r.at > now).sort((a, b) => a.at - b.at).slice(0, 100);
 }
 const bytes = (s: string) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));

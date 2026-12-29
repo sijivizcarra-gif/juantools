@@ -11,7 +11,7 @@ self.addEventListener('push', event => {
     const now = Date.now();
     const due = (saved || []).filter(r => r.at <= now + 90000 && r.at > now - 1800000);
     const list = due.length ? due : [{ title: 'JuanTools reminder', body: 'You have a deadline coming up.', at: now }];
-    await Promise.all(list.map(r => self.registration.showNotification(r.title, { body: r.body, tag: r.title + r.at, renotify: true, requireInteraction: true, vibrate: [300, 150, 300, 150, 300] })));
+    await Promise.all(list.map(r => self.registration.showNotification(r.title, { body: r.body, icon: '/icon-192.png', badge: '/badge-96.png', actions: [{ action: 'open', title: 'Open' }], tag: r.title + r.at, renotify: true, requireInteraction: true, vibrate: [300, 150, 300, 150, 300] })));
     const open = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     open.forEach(c => c.postMessage({ type: 'juantools-reminder' }));
   })());

@@ -51,7 +51,7 @@ export class SupabaseError extends Error {
 
 export async function supabaseAuth<T>(
   path: string,
-  options: { method?: string; body?: unknown; accessToken?: string } = {},
+  options: { method?: string; body?: unknown; accessToken?: string; prefer?: string } = {},
 ): Promise<T> {
   const settings = config();
   if (!settings) throw new SupabaseError(503);
@@ -60,6 +60,7 @@ export async function supabaseAuth<T>(
     apikey: settings.anonKey,
     'content-type': 'application/json',
   });
+  if (options.prefer) headers.set('prefer', options.prefer);
   if (options.accessToken) headers.set('authorization', `Bearer ${options.accessToken}`);
 
   let response: Response;
@@ -78,6 +79,6 @@ export async function supabaseAuth<T>(
     const detail = await response.json().catch(() => null) as { error_code?: unknown } | null;
     throw new SupabaseError(response.status, typeof detail?.error_code === 'string' ? detail.error_code : '');
   }
-  if (response.status === 204) return undefined as T;
-  return await response.json() as T;
+  const text = await response.text(); // 201/204 ay walang laman
+  return (text ? JSON.parse(text) : undefined) as T;
 }

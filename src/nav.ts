@@ -6,6 +6,7 @@ import Baon from './pages/Baon';
 
 const Recall = lazy(() => import('./pages/Recall'));
 const PdfTools = lazy(() => import('./pages/PdfTools'));
+const DeadlinePage = lazy(() => import('./pages/DeadlinePage'));
 const MathSpace = lazy(() => import('./pages/MathSpace'));
 const CompanionGoals = lazy(() => import('./pages/CompanionGoals'));
 const Coffee = lazy(() => import('./pages/Coffee'));
@@ -25,5 +26,7 @@ export const mathPage = { key: 'math', label: 'Math Workspace', short: 'Math', i
 export const companionPage = { key: 'companion', label: 'Companion & Goals', short: 'Goals', icon: 'M12 3l2.6 5.3L20 9.1l-4 3.9.9 5.5L12 16l-4.9 2.5.9-5.5-4-3.9 5.4-.8z', sub: 'Puzzle goals, journal notes, and your study pet.', Page: CompanionGoals };
 // Opened from the cup button in the header.
 export const coffeePage = { key: 'coffee', label: 'Buy Juan a coffee', short: 'Coffee', icon: 'M5 9h12v6a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5zM17 11h1a3 3 0 0 1 0 6h-1M9 3v3M13 3v3', sub: 'Optional support for JuanTools.', Page: Coffee };
+// Binubuksan mula sa Deadlines.
+export const deadlinePage = { key: 'deadline', label: 'Deadline', short: 'Deadline', icon: 'M5 4h14v17H5z', sub: 'Title, date and time.', Page: DeadlinePage };
 // Opened from Customize.
 export const installPage = { key: 'install', label: 'Install app', short: 'Install', icon: 'M12 4v11m-5-5l5 5 5-5M5 20h14', sub: 'Keep JuanTools on your home screen.', Page: Install };

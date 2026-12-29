@@ -1,6 +1,7 @@
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import AppMenu from './components/AppMenu';
 import { useUser } from './components/Auth';
+import { useSync } from './lib/sync';
 import { NameContext, firstName } from './lib/greeting';
 import IntroSplash from './components/IntroSplash';
 import './lib/pwa';
@@ -10,7 +11,7 @@ import FloatingTimer from './components/FloatingTimer';
 import WidgetPage from './components/WidgetPage';
 import WidgetAsk from './components/WidgetAsk';
 import Mascot from './components/Mascot';
-import { coffeePage, installPage, companionPage, mathPage, pages } from './nav';
+import { deadlinePage, coffeePage, installPage, companionPage, mathPage, pages } from './nav';
 
 const THEME_KEY = 'juantools-theme';
 const INTRO_KEY = 'juantools-intro-seen';
@@ -46,6 +47,7 @@ export default function App() {
   const [moreOpen, setMoreOpen] = useState(false);
   const [installDone, setInstallDone] = useState(false);
   const account = useUser();
+  useSync(account.user?.email);
   const displayName = typeof account.user?.user_metadata?.display_name === 'string' ? account.user.user_metadata.display_name : '';
 
   const finishIntro = useCallback(() => {
@@ -73,7 +75,7 @@ export default function App() {
   const allPages = [...pages, ...extraPages];
   const dockPages = pages.slice(0, 4);
   const morePages = [pages[4], pages[5], mathPage, companionPage];
-  const current = [...allPages, coffeePage, installPage].find(p => '#' + p.key === hash) ?? pages[0];
+  const current = [...allPages, deadlinePage, coffeePage, installPage].find(p => '#' + p.key === hash) ?? pages[0];
   const isMoreActive = morePages.some(p => p.key === current.key);
   useEffect(() => { document.documentElement.dataset.page = current.key; }, [current.key]);
 

@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
 import Mascot from './Mascot';
+import { beforeLogout, wipeAndRestart } from '../lib/sync';
 
 export type User = { email?: string; user_metadata?: Record<string, unknown> };
 type Reply = { user?: User | null; needsCode?: 'signup' | 'device' | 'recovery'; error?: string };
@@ -29,8 +30,10 @@ export function useUser() {
     })();
   }, []);
   const logout = async () => {
+    // I-upload muna ang lahat. Kapag pumalya, hindi buburahin ang nasa phone.
+    if (!(await beforeLogout(user?.email ?? ''))) return false;
     const r = await call('logout', {});
-    if (r.ok) setUser(null);
+    if (r.ok) await wipeAndRestart();
     return r.ok;
   };
   return { user, setUser, logout };
