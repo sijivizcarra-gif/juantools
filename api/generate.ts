@@ -134,7 +134,7 @@ export function validateFormulas(lines: string, source: { text: string }[]): Fou
   }).slice(0, 30);
 }
 
-type Call = { p: string; m: string; s: number; ok: boolean; f: boolean };
+type Call = { p: string; m: string; s: number; ok: boolean; f: boolean; k?: string; ti?: number; to?: number; d?: boolean };
 
 /** Para sa monitoring: provider, model, status at oras lang. Walang laman ng lesson. Hindi nito puwedeng sirain ang request. */
 async function logCalls(env: Record<string, string | undefined>, rows: Call[]) {
@@ -203,7 +203,7 @@ export async function POST(req: Request) {
   const ask = async (instructions: string, content: unknown, collect = false): Promise<unknown> => {
     const extra = collect && body.formulas === true ? formulaRules : '';
     for (const [i, { url, key, model }] of providers.entries()) {
-      const call: Call = { p: url, m: model, s: 0, ok: false, f: i > 0 };
+      const call: Call = { p: url, m: model, s: 0, ok: false, f: i > 0, k: feature.toLowerCase() };
       try { call.p = new URL(url).hostname; } catch { call.p = 'unknown'; }
       calls.push(call);
       try {
@@ -214,8 +214,14 @@ export async function POST(req: Request) {
         });
         call.s = res.status;
         if (res.status === 429) limited = true;
+        // Daily quota ba ang 429? Binabasa lang ang error message para sa log.
+        if (res.status === 429) call.d = /per[ _-]?day|\((RPD|TPD)\)/i.test(await res.text().catch(() => ''));
         if (!res.ok) { failure = `error ${res.status}`; console.warn('AI failed', model, res.status); continue; }
-        const out: string = (await res.json()).choices[0].message.content;
+        const data = await res.json();
+        const tokens = (n: unknown) => (Number.isInteger(n) ? (n as number) : undefined);
+        call.ti = tokens(data.usage?.prompt_tokens);
+        call.to = tokens(data.usage?.completion_tokens);
+        const out: string = data.choices[0].message.content;
         const { json, lines } = splitReply(out);
         const items = JSON.parse(fixTex(json.slice(json.indexOf('{'), json.lastIndexOf('}') + 1))).items;
         if (Array.isArray(items) && items.length) {
