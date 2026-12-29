@@ -158,3 +158,18 @@ html body .coffee-chips button[aria-pressed=true]{border:2px solid var(--brand);
   html body form.coffee>svg.tired-juan{grid-column:1;grid-row:1/span 7;max-width:430px;align-self:center;justify-self:center}
 }
 @media(min-width:1500px){html body main{max-width:1320px;width:100%}}
+/* Install page */
+.happy-juan{max-width:300px;align-self:center}
+.getapp ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;text-align:left}
+.getapp li{display:flex;flex-direction:column;padding:10px 14px;border-radius:14px;background:var(--soft)}
+.getapp li span{font-size:13px;color:var(--mute)}
+.getapp-back{align-self:center;padding:12px 24px;font-weight:800}
+.hj-body{animation:hj-hop 1.1s ease-in-out infinite}
+.hj-shadow{animation:hj-shadow 1.1s ease-in-out infinite;transform-origin:130px 196px}
+.hj-bits{animation:hj-blink 1.1s ease-in-out infinite}
+@keyframes hj-hop{0%,100%{transform:translateY(0)}45%{transform:translateY(-10px)}}
+@keyframes hj-shadow{45%{transform:scale(.8)}}
+@keyframes hj-blink{50%{opacity:.35}}
+@media(prefers-reduced-motion:reduce){.hj-body,.hj-shadow,.hj-bits{animation:none}}
+.getapp-back{color:var(--brand)}
+html[data-page=install] body .ft{display:none}
