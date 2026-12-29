@@ -109,7 +109,8 @@ export async function POST(request: Request): Promise<Response> {
     await db(c, 'DELETE', `?endpoint=eq.${encodeURIComponent(body.endpoint as string)}`);
     if (times.length) await db(c, 'POST', '', times.map(t => ({ endpoint: body.endpoint, due_at: new Date(t).toISOString() })), 'resolution=ignore-duplicates');
     return reply(200, { saved: times.length });
-  } catch {
+  } catch (e) {
+    console.error("push:", String(e));
     return reply(502, { error: 'Reminder service is unavailable.' });
   }
 }
