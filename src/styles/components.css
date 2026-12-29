@@ -78,3 +78,4 @@ dialog.perm:focus{outline:none}
 html body .wask-body input{width:24px;height:24px;min-height:0;margin:0;flex:none;accent-color:var(--brand)}
 html body .wask-body button{width:100%;margin:0}
 .dl-form{display:grid;gap:12px;text-align:left}.dl-form label{display:grid;gap:4px}.dl-form input{width:100%;min-width:0;box-sizing:border-box}
+.dl-left{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;border:0;padding:0;margin:0;min-width:0}.dl-left legend{margin-bottom:6px}.dl-left label{text-align:center;font-size:.85rem}.dl-left input{text-align:center;font-size:1.6rem;font-weight:800;padding:10px 0}
