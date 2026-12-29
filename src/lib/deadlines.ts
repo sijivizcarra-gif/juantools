@@ -37,6 +37,7 @@ export const dueLabel = (x: { date: string; time?: string }) => new Date(dueAt(x
 
 /** Sa Android, bawal ang `new Notification`; kailangan dumaan sa service worker. */
 async function show(title: string, body: string) {
+  if (document.visibilityState === 'visible') return; // nasa app na ang user
   try {
     if ('serviceWorker' in navigator) {
       await navigator.serviceWorker.register('/sw.js');

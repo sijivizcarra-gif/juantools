@@ -56,3 +56,14 @@ if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
     play(tone);
   });
 }
+
+// Pagbukas ng app, alisin ang mga notification para mawala ang bilang sa icon.
+if (typeof document !== 'undefined') {
+  const clear = () => {
+    if (document.visibilityState !== 'visible') return;
+    void (navigator as Navigator & { clearAppBadge?: () => Promise<void> }).clearAppBadge?.().catch(() => {});
+    void navigator.serviceWorker?.ready.then(async r => (await r.getNotifications()).forEach(n => n.close())).catch(() => {});
+  };
+  document.addEventListener('visibilitychange', clear);
+  clear();
+}
