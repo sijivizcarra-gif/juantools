@@ -13,9 +13,18 @@ export function reminders(list: Deadline[], now = Date.now()) {
     d.setDate(d.getDate() + i);
     return { at: d.setHours(19, 0, 0, 0), title: 'JuanTools', body: 'Want to study with me?' };
   });
-  return daily.concat(list.filter(x => x.time).flatMap(x => [[1440, 'Due in 1 day', 'Start now while there is time.'], [60, '1 hour left', 'Finish up and submit.'], [0, 'Due now', 'Time to hand it in.']].map(([before, when, tip]) => ({
+  // Walang oras: isang paalala, 7 PM ng araw bago ang deadline.
+  const dated = list.filter(x => !x.time).map(x => {
+    const d = new Date(`${x.date}T19:00:00`);
+    d.setDate(d.getDate() - 1);
+    return { at: d.getTime(), title: `Due tomorrow: ${x.name}`, body: 'Start now while there is time.' };
+  });
+  const due = dated.concat(list.filter(x => x.time).flatMap(x => [[1440, 'Due in 1 day', 'Start now while there is time.'], [60, '1 hour left', 'Finish up and submit.'], [0, 'Due now', 'Time to hand it in.']].map(([before, when, tip]) => ({
     at: dueAt(x) - (before as number) * 60_000, title: `${when}: ${x.name}`, body: `${dueLabel(x)}. ${tip}`,
-  })))).filter(r => r.at > now).sort((a, b) => a.at - b.at).slice(0, 100);
+  }))));
+  // Huwag isabay ang aya sa paalala ng deadline.
+  const taken = new Set(due.map(r => r.at));
+  return daily.filter(r => !taken.has(r.at)).concat(due).filter(r => r.at > now).sort((a, b) => a.at - b.at).slice(0, 100);
 }
 const bytes = (s: string) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
 
