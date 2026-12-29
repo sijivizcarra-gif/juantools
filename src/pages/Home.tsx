@@ -18,6 +18,7 @@ import {
   setNotifyEnabled,
   type Deadline,
 } from '../lib/deadlines';
+import { syncPush } from '../lib/push';
 import '../styles/home.css';
 import '../styles/companion.css';
 
@@ -39,6 +40,9 @@ function Deadlines({ list, setList, ask }: { list: Deadline[]; setList: (l: Dead
   useEffect(() => {
     if (notifyOn) notifyDueDeadlines(list);
   }, []);
+
+  // Keeps the server's reminder times the same as this list.
+  useEffect(() => { void syncPush(list, notifyOn); }, [list, notifyOn]);
 
   const save = (next: Deadline[]) => {
     setList(next);

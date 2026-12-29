@@ -110,6 +110,7 @@ const SENT_KEY = 'juantools-deadline-sent';
 function notifyTimed() {
   if (!getNotifyEnabled()) return;
   try {
+    if (localStorage.getItem('juantools-push')) return; // the server sends these
     const list = JSON.parse(localStorage.getItem('juantools-deadlines') ?? '[]') as Deadline[];
     const sent = JSON.parse(localStorage.getItem(SENT_KEY) ?? '[]') as string[];
     for (const x of list) {

@@ -50,7 +50,7 @@ export default function AppMenu({ dark, onDark, user, setUser, logout }: Props) 
             <div className="menu-group">
               <details>
                 <summary>Privacy</summary>
-                <p>Your study data is saved on this device and browser. If you create an account, your email and name are saved on our server. When you make AI quizzes or math problems, text from your file is sent to an AI server.</p>
+                <p>Your study data is saved on this device and browser. If you create an account, your email and name are saved on our server. When you make AI quizzes or math problems, text from your file is sent to an AI server. If you turn on reminders, our server keeps your browser’s push address and the reminder times. Deadline names stay on this device.</p>
               </details>
               <details>
                 <summary>About</summary>
