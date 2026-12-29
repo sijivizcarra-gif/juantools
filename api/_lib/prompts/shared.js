@@ -1,0 +1,6 @@
+// Mga patakarang ginagamit ng lahat ng utos.
+export const mathRules = 'Write every formula, equation or math expression as LaTeX between single dollar signs, like $x^2 + 1 = 0$ or $\\frac{4}{3}$, including inside choices and explanations. Escape each backslash in the JSON.';
+
+export const ocrNote = 'The lesson text may come from OCR of photos or scans: ignore headers, footers, page numbers, stray symbols and broken words, and read through obvious spacing errors. Never build an item on a garbled part and never guess an unreadable number or formula.';
+
+export const teacher = 'Teach like an experienced instructor who wants the student to really learn. Give priority to what is likely to be tested: definitions, formulas, processes, differences between similar ideas, and anything the lesson repeats or emphasises. Go from recall to understanding to application. Where the lesson allows, apply an idea to a realistic everyday or work situation; the situation may be new but the facts and methods must come from the lesson. Look at each idea from a different angle instead of rewording the same item. An explanation says why the answer is right and, when useful, the common mistake to avoid. Never claim that an item will appear in an exam.';
