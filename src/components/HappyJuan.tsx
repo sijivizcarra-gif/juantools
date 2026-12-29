@@ -27,14 +27,14 @@ export default function HappyJuan() {
         <path d="M113 100q15 3 30 0q-3 17-15 17t-15-17Z" fill="#7d2f33" />
         <ellipse cx="103" cy="82" rx="7" ry="4.500" fill="#e5798a" opacity=".55" /><ellipse cx="153" cy="82" rx="7" ry="4.500" fill="#e5798a" opacity=".55" />
         <path d="M128 10q30 12 56 36q-56-14-112 0q26-24 56-36Z" fill="#f0c56e" stroke="#9a6d28" strokeWidth="2.500" strokeLinejoin="round" />
-        {/* arm with the phone */}
-        <path d="M160 134q22 4 34-10" stroke="#a9826b" strokeWidth="17" strokeLinecap="round" fill="none" />
+        {/* arm with the phone: the hoof holds it from behind, under the screen */}
+        <path d="M160 134q14 18 36 10" stroke="#a9826b" strokeWidth="17" strokeLinecap="round" fill="none" />
+        <circle cx="195" cy="142" r="13" fill="#6d5a50" />
         <g transform="rotate(10 204 112)">
           <rect x="185" y="80" width="38" height="64" rx="8" fill="#2e2a44" />
           <rect x="189" y="86" width="30" height="50" rx="4" fill="#ece9ff" />
           <path d="M204 98v18m-8-8l8 8 8-8M195 126h18" {...line} stroke="#6353e5" />
         </g>
-        <circle cx="191" cy="126" r="10" fill="#6d5a50" />
       </g>
     </svg>
   );
