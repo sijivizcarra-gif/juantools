@@ -1,4 +1,4 @@
-export type Deadline = { id: number; name: string; date: string };
+export type Deadline = { id: number; name: string; date: string; time?: string };
 
 const NOTIFY_KEY = 'juantools-deadline-notify';
 const NOTIFIED_DAY_KEY = 'juantools-deadline-notified-day';
@@ -17,6 +17,23 @@ export const deadlineDaysLeft = (date: string) => {
   today.setHours(0, 0, 0, 0);
   return Math.round((parseLocalDate(date).getTime() - today.getTime()) / 86_400_000);
 };
+
+/** The moment a deadline is due. Without a time it lasts until the end of its day. */
+export const dueAt = (x: { date: string; time?: string }) => {
+  const at = parseLocalDate(x.date);
+  const [h, m] = (x.time || '23:59').split(':').map(Number);
+  at.setHours(h, m, x.time ? 0 : 59, 0);
+  return at.getTime();
+};
+export const minutesLeft = (x: { date: string; time?: string }, now = Date.now()) => Math.floor((dueAt(x) - now) / 60_000);
+/** "2d 3h 15m left", or "1h 5m overdue". */
+export function countdown(x: { date: string; time?: string }, now = Date.now()) {
+  const left = minutesLeft(x, now), m = Math.abs(left < 0 ? Math.ceil((dueAt(x) - now) / 60_000) : left);
+  const parts = [m >= 1440 ? `${Math.floor(m / 1440)}d` : '', m >= 60 ? `${Math.floor(m / 60) % 24}h` : '', `${m % 60}m`].filter(Boolean).join(' ');
+  return `${parts} ${left < 0 ? 'overdue' : 'left'}`;
+}
+/** "Jan 3, 2:00 PM" */
+export const dueLabel = (x: { date: string; time?: string }) => new Date(dueAt(x)).toLocaleString('en-PH', { month: 'short', day: 'numeric', ...(x.time ? { hour: 'numeric', minute: '2-digit' } : {}) });
 
 /** Sa Android, bawal ang `new Notification`; kailangan dumaan sa service worker. */
 async function show(title: string, body: string) {
@@ -82,8 +99,28 @@ export function notifyDueDeadlines(list: Deadline[], force = false): boolean {
   const top = urgent[0];
   const when = top.days < 0 ? 'overdue' : top.days === 0 ? 'due today' : top.days === 1 ? 'due tomorrow' : `due in ${top.days} days`;
   const extra = urgent.length > 1 ? ` (+${urgent.length - 1} more upcoming)` : '';
-  void show(`JuanTools: ${top.item.name}`, `${top.item.name} is ${when}${extra}. Kaya mo 'yan!`);
+  void show(`JuanTools: ${top.item.name}`, `${top.item.name} is ${when}${top.item.time ? ` (${dueLabel(top.item)})` : ''}${extra}. Kaya mo 'yan!`);
 
   try { localStorage.setItem(NOTIFIED_DAY_KEY, todayKey); } catch { /* ignore */ }
   return true;
 }
+
+/** For deadlines with a time: one reminder a day before and one an hour before. Only works while the app is open. */
+const SENT_KEY = 'juantools-deadline-sent';
+function notifyTimed() {
+  if (!getNotifyEnabled()) return;
+  try {
+    const list = JSON.parse(localStorage.getItem('juantools-deadlines') ?? '[]') as Deadline[];
+    const sent = JSON.parse(localStorage.getItem(SENT_KEY) ?? '[]') as string[];
+    for (const x of list) {
+      const left = x.time ? minutesLeft(x) : -1;
+      if (left < 0 || left > 1440) continue;
+      const key = `${x.id}|${x.date}|${x.time}|${left <= 60 ? 'hour' : 'day'}`;
+      if (sent.includes(key)) continue;
+      sent.push(key);
+      void show(`JuanTools: ${x.name}`, `${countdown(x)}. Due ${dueLabel(x)}.`);
+    }
+    localStorage.setItem(SENT_KEY, JSON.stringify(sent.slice(-100)));
+  } catch { /* walang storage */ }
+}
+if (typeof window !== 'undefined') setInterval(notifyTimed, 30_000);

@@ -7,7 +7,11 @@ import Mascot from '../components/Mascot';
 import { GooeyText } from '../components/ui/gooey-text-morphing';
 import { baon, peso } from '../data/baon';
 import {
+  countdown,
   deadlineDaysLeft as daysLeft,
+  dueAt,
+  dueLabel,
+  minutesLeft,
   getNotifyEnabled,
   isNotifySupported,
   notifyDueDeadlines,
@@ -25,6 +29,7 @@ const load = (): Deadline[] => {
 function Deadlines({ list, setList, ask }: { list: Deadline[]; setList: (l: Deadline[]) => void; ask: number }) {
   const [name, setName] = useState('');
   const [date, setDate] = useState('');
+  const [time, setTime] = useState('');
   const [editing, setEditing] = useState(0);
   const [open, setOpen] = useState(false);
   const [notifyOn, setNotifyOn] = useState(getNotifyEnabled);
@@ -39,11 +44,11 @@ function Deadlines({ list, setList, ask }: { list: Deadline[]; setList: (l: Dead
     setList(next);
     try { localStorage.setItem(KEY, JSON.stringify(next)); } catch { /* hindi ma-save */ }
   };
-  const reset = () => { setName(''); setDate(''); setEditing(0); setOpen(false); };
+  const reset = () => { setName(''); setDate(''); setTime(''); setEditing(0); setOpen(false); };
   const submit = () => {
     if (!name.trim() || !date) return;
-    const item = { id: editing || Date.now(), name: name.trim(), date };
-    save([...list.filter(x => x.id !== item.id), item].sort((a, b) => a.date.localeCompare(b.date)));
+    const item = { id: editing || Date.now(), name: name.trim(), date, ...(time ? { time } : {}) };
+    save([...list.filter(x => x.id !== item.id), item].sort((a, b) => dueAt(a) - dueAt(b)));
     reset();
   };
 
@@ -89,13 +94,14 @@ function Deadlines({ list, setList, ask }: { list: Deadline[]; setList: (l: Dead
       {notifyMsg && <p className="muted" role="status" style={{ textAlign: 'left', fontSize: 12.5 }}>{notifyMsg}</p>}
       {list.length === 0 && !open && <button type="button" onClick={() => setOpen(true)}>No deadlines yet. Add one</button>}
       {list.map(x => {
-        const n = daysLeft(x.date);
+        const m = minutesLeft(x), a = Math.abs(m);
+        const [big, unit] = a >= 1440 ? [Math.floor(a / 1440), a >= 2880 ? 'days' : 'day'] : a >= 60 ? [Math.floor(a / 60), a >= 120 ? 'hrs' : 'hr'] : [a, 'min'];
         return (
           <div className="item" key={x.id} style={{ flexWrap: 'wrap' }}>
-            <b className={'days' + (n < 0 ? ' overdue' : n <= 1 ? ' soon' : '')}>{n === 0 ? '!' : Math.abs(n)}<small>{n < 0 ? 'overdue' : n === 0 ? 'today' : n === 1 ? 'day' : 'days'}</small></b>
-            <span style={{ flex: 1, minWidth: 120 }}>{x.name}</span>
+            <b className={'days' + (m < 0 ? ' overdue' : m < 2880 ? ' soon' : '')}>{big}<small>{m < 0 ? unit + ' late' : unit}</small></b>
+            <span style={{ flex: 1, minWidth: 120 }}>{x.name}<small className="dl-when">{dueLabel(x)} · {countdown(x)}</small></span>
             <div className="dl-item-actions">
-              <button type="button" className="dl-mini" onClick={() => { setEditing(x.id); setName(x.name); setDate(x.date); setOpen(true); }}>Edit</button>
+              <button type="button" className="dl-mini" onClick={() => { setEditing(x.id); setName(x.name); setDate(x.date); setTime(x.time ?? ''); setOpen(true); }}>Edit</button>
               <button type="button" className="icon-btn" aria-label={'Delete ' + x.name} onClick={async () => { if (!(await askDelete('Delete this deadline?', x.name))) return; save(list.filter(y => y.id !== x.id)); if (editing === x.id) reset(); }}>✕</button>
             </div>
           </div>
@@ -105,14 +111,13 @@ function Deadlines({ list, setList, ask }: { list: Deadline[]; setList: (l: Dead
         <>
           <input autoFocus aria-label="Deadline name" placeholder="What is the deadline?" value={name} onChange={e => setName(e.target.value)} />
           <input type="date" aria-label="Date" value={date} onChange={e => setDate(e.target.value)} />
+          <label className="dl-time">Time (optional)<input type="time" value={time} onChange={e => setTime(e.target.value)} /></label>
           <button type="button" className="main" onClick={submit} disabled={!name.trim() || !date}>{editing ? 'Save' : 'Add deadline'}</button>
         </>
       )}
     </Card>
   );
 }
-const dueText = (n: number) => (n < 0 ? 'overdue' : n === 0 ? 'due today' : n === 1 ? 'due tomorrow' : `due in ${n} days`);
-
 const tools = [
   ['recall', 'Recall Studio', 'Turn your lessons into flashcards and quizzes.'],
   ['focus', 'Focus', 'Start a timer'],
@@ -125,6 +130,9 @@ const tools = [
 
 export default function Home() {
   const [list, setList] = useState(load);
+  // Redraws the countdowns as the minutes pass.
+  const [, setTick] = useState(0);
+  useEffect(() => { const timer = setInterval(() => setTick(t => t + 1), 15_000); return () => clearInterval(timer); }, []);
   const name = useContext(NameContext);
   const { left } = baon.totals();
   const [ask, setAsk] = useState(0);
@@ -137,11 +145,11 @@ export default function Home() {
     sessionStorage.removeItem('juantools-goto');
     toDeadlines();
   }, []);
-  const next = list.find(x => daysLeft(x.date) >= 0) ?? list[list.length - 1];
+  const sorted = [...list].sort((a, b) => dueAt(a) - dueAt(b)); // overdue muna
+  const next = sorted.find(x => minutesLeft(x) >= 0) ?? sorted[sorted.length - 1];
   const n = next ? daysLeft(next.date) : 0;
-  const sorted = [...list].sort((a, b) => a.date.localeCompare(b.date)); // overdue muna
   const hour = new Date().getHours();
-  const mood = next && n < 0 ? 'sad' : next && n <= 1 ? 'thinking' : hour >= 22 || hour < 5 ? 'sleepy' : 'happy';
+  const mood = next && minutesLeft(next) < 0 ? 'sad' : next && n <= 1 ? 'thinking' : hour >= 22 || hour < 5 ? 'sleepy' : 'happy';
   return (
     <>
       <div className="home-top wide">
@@ -149,8 +157,7 @@ export default function Home() {
           <div className="who"><h2>Today</h2><Mascot size={82} mood={mood} interactive hello={greeting(name)} /></div>
           {!list.length && <button type="button" className="more" onClick={toDeadlines}>No deadlines yet. Add one →</button>}
           {sorted.slice(0, 3).map(x => {
-            const d = daysLeft(x.date);
-            return <p key={x.id}><span>{x.name}</span><b className={d < 0 ? 'late' : ''}>{dueText(d)}</b></p>;
+            return <p key={x.id}><span>{x.name}</span><b className={minutesLeft(x) < 0 ? 'late' : ''}>{countdown(x)}</b></p>;
           })}
           {list.length > 3 && <button type="button" className="more" onClick={toDeadlines}>+{list.length - 3} more deadline{list.length > 4 ? 's' : ''}</button>}
           <p><span>Allowance left</span><b>{peso(left)}</b></p>
