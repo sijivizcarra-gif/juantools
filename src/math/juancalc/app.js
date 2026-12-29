@@ -27,7 +27,7 @@ const save=()=>{try{localStorage.tm=JSON.stringify(M);localStorage.tv=JSON.strin
 const st=()=>$('st').textContent=[sh&&'S',al&&'A',hyp&&'HYP',sto&&(sto>0?'STO':'RCL'),angle,mem&&'M'].filter(Boolean).join('  ');
 const P='#?',par=n=>n+'\\left('+P+'\\right)';
 const L={'integral("|",0,1)':'\\int_{#?}^{#?}#?\\,\\differentialD x','diff("|",1)':'\\frac{d}{dx}\\left(#?\\right)_{x=#?}','derivative("|","x")':'\\frac{d}{dx}\\left(#?\\right)',
-'antiderivative("|")':'\\int #?\\,\\differentialD x','|()/()':'#?\\frac{#?}{#?}','permutations(':'\\operatorname{permutations}\\left(#?,#?\\right)','combinations(':'\\operatorname{combinations}\\left(#?,#?\\right)','gcd(':'\\operatorname{gcd}\\left(#?,#?\\right)','lcm(':'\\operatorname{lcm}\\left(#?,#?\\right)','sigma("|",1,10)':'\\sum_{x=#?}^{#?}#?','product("|",1,10)':'\\prod_{x=#?}^{#?}#?','limit("|",0)':'\\lim_{x\\to #?}#?','(|)/()':'\\frac{#@}{#?}','sqrt(':'\\sqrt{#?}','cbrt(':'\\sqrt[3]{#?}','nthRoot(':'\\sqrt[#?]{#?}',
+'antiderivative("|")':'\\int #?\\,\\differentialD x','|()/()':'#?\\frac{#?}{#?}','permutations(':'\\operatorname{permutations}\\left(#@,#?\\right)','combinations(':'\\operatorname{combinations}\\left(#@,#?\\right)','gcd(':'\\operatorname{gcd}\\left(#?,#?\\right)','lcm(':'\\operatorname{lcm}\\left(#?,#?\\right)','sigma("|",1,10)':'\\sum_{x=#?}^{#?}#?','product("|",1,10)':'\\prod_{x=#?}^{#?}#?','limit("|",0)':'\\lim_{x\\to #?}#?','(|)/()':'\\frac{#@}{#?}','sqrt(':'\\sqrt{#?}','cbrt(':'\\sqrt[3]{#?}','nthRoot(':'\\sqrt[#?]{#?}',
 '^(':'^{#?}','^2':'^{2}','^3':'^{3}','^(-1)':'^{-1}','10^(':'10^{#?}','e^(':'\\exponentialE^{#?}','*10^':'\\times10^{#?}','abs(':'\\left|#?\\right|','log10(':'\\log_{10}\\left(#?\\right)','log(|,2)':'\\log_{#?}\\left(#?\\right)',
 'ln(':par('\\ln'),'*':'\\times','/':'\\div','pi':'\\pi','e':'\\exponentialE','i':'\\imaginaryI','Infinity':'\\infty','/100':'\\%',' mod ':'\\operatorname{mod}','X':'X','simplify("|")':par('\\operatorname{simplify}')};
 const put=x=>{box.insert(x,{selectionMode:'placeholder'});box.focus()};
@@ -56,7 +56,7 @@ function menu(title,items){const d=$('dlg');d.replaceChildren(title,document.cre
 const list=(t,a)=>menu(t,a.map(([l,v])=>[l,()=>ins(v)]));
 const A={
 shift(){sh=!sh;al=0},alpha(){al=!al;sh=0},hyp(){hyp=!hyp},
-left(){box.executeCommand('moveToPreviousChar');box.focus()},right(){box.executeCommand('moveToNextChar');box.focus()},
+left(){box.executeCommand('moveToPreviousChar');box.focus()},right(){box.executeCommand(box.value.includes('\\placeholder')?'moveToNextPlaceholder':'moveToNextChar');box.focus()},
 hist(){if(!hist.length)return out.textContent='Wala pang history';menu('History',hist.slice(0,8).map(([l,r],n)=>[(n+1)+'.  '+r,()=>{box.value=l;out.textContent=r}]))},
 up(){if(hist.length){hi=Math.min(hi+1,hist.length-1);[box.value,out.textContent]=hist[hi]}},down(){if(hi>0){[box.value,out.textContent]=hist[--hi]}},
 on(){box.value='';out.textContent='0';sh=al=hyp=sto=0},off(){box.value=out.textContent=''},ac(){box.value='';out.textContent='0'},

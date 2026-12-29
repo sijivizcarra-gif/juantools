@@ -149,3 +149,4 @@ html body .mw .mw-cardbar:has(button:nth-child(6)){flex-wrap:wrap}
 /* Color dots keep their size but are easier to tap. */
 html body .mw footer .mw-options button.mw-dot{position:relative}
 html body .mw footer .mw-options button.mw-dot::after{content:"";position:absolute;inset:-9px -1px}
+html.mw-open:has(.mw-calc[style*="fixed"]) .ft{display:none}

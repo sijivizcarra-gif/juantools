@@ -26,6 +26,7 @@ export default function Calculator({ onClose }: { onClose: () => void }) {
   const [scale, setScale] = useState(1);
   const [height, setHeight] = useState(0);
   const [failed, setFailed] = useState(false);
+  const [full, setFull] = useState(false);
   const box = useRef<HTMLDivElement>(null), slot = useRef<HTMLDivElement>(null);
   const grab = useRef<{ x: number; y: number } | null>(null);
 
@@ -34,6 +35,14 @@ export default function Calculator({ onClose }: { onClose: () => void }) {
     const el = box.current;
     if (!el) return;
     const area = el.parentElement!;
+    // Maliit na phone: hindi kasya sa drawing area, kaya sakupin ang buong screen para abot ang lahat ng button.
+    const whole = area.clientHeight < HEIGHT * 0.75 + 46 && window.innerHeight >= 480;
+    setFull(whole);
+    if (whole) {
+      const z = Math.min(1, (window.innerWidth - 8) / WIDTH, (window.innerHeight - 46) / HEIGHT);
+      setScale(z); setHeight(HEIGHT * z);
+      return;
+    }
     const s = Math.min(1, (area.clientWidth - 8) / WIDTH, Math.max(0.75, (area.clientHeight - 46) / HEIGHT));
     const shown = Math.min(HEIGHT * s, area.clientHeight - 44);
     setScale(s); setHeight(shown);
@@ -47,6 +56,7 @@ export default function Calculator({ onClose }: { onClose: () => void }) {
       if (!live) return;
       slot.current!.append(el);
       watch.observe(box.current!.parentElement!);
+      fit();
     }, () => live && setFailed(true));
     return () => { live = false; watch.disconnect(); window.mathVirtualKeyboard?.hide(); };
   }, []);
@@ -59,9 +69,9 @@ export default function Calculator({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <div className="mw-calc" ref={box} style={{ left: pos.x, top: pos.y, width: WIDTH * scale }} role="dialog" aria-label="Scientific calculator">
+    <div className="mw-calc" ref={box} style={full ? { position: 'fixed', zIndex: 120, left: (window.innerWidth - WIDTH * scale) / 2, top: 0, width: WIDTH * scale } : { left: pos.x, top: pos.y, width: WIDTH * scale }} role="dialog" aria-label="Scientific calculator">
       <div className="mw-calc-bar" onPointerDown={e => {
-        if ((e.target as HTMLElement).closest('button')) return;
+        if (full || (e.target as HTMLElement).closest('button')) return;
         e.currentTarget.setPointerCapture(e.pointerId); grab.current = { x: e.clientX - pos.x, y: e.clientY - pos.y };
       }} onPointerMove={move} onPointerUp={() => { grab.current = null; }} onPointerCancel={() => { grab.current = null; }}>
         <b><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5" /><path d="M6 8h4M8 6v4M14 8h4M6.500 14.500l3 3M9.500 14.500l-3 3M14 15h4M14 18h4" /></svg>Juan<span>Calc</span></b>

@@ -9,7 +9,10 @@ function run({ expr, angle = 'DEG', ans = 0, mem = 0 }) {
   const clean = v => (typeof v === 'number' && Math.abs(v) < 1e-12 ? 0 : v);
   const scope = { Ans: ans, M: mem };
   for (const f of ['sin', 'cos', 'tan', 'sec', 'csc', 'cot'])
-    scope[f] = x => clean(math[f](typeof x === 'number' ? x * k : x));
+    scope[f] = x => {
+      const v = clean(math[f](typeof x === 'number' ? x * k : x));
+      return Math.abs(v) > 1e15 ? Infinity : v; // tan 90°, sec 90°, atbp.: walang sagot
+    };
   for (const f of ['asin', 'acos', 'atan']) scope[f] = x => {
     const r = math[f](x); return typeof r === 'number' ? r / k : r;
   };
@@ -107,6 +110,8 @@ function handle(body) {
   // Derivative at iba pang expression ang sagot: laging pinasimple.
   if (value?.isNode) value = math.simplify(value);
   if (typeof value === 'function') throw Error('Add parentheses and a value');
+  // Tulad ng scientific calculator: hati sa zero at iba pang walang sagot ay Math ERROR, hindi ∞.
+  if (typeof value === 'number' && !Number.isFinite(value) && !/limit|Infinity/.test(body.expr)) throw Error('Math ERROR');
   return {
     result: typeof value === 'string' ? value : math.format(value, { precision: 12 }),
     number: typeof value === 'number' ? value : null,
