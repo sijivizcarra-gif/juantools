@@ -170,6 +170,22 @@ async function withinLimit(env: Record<string, string | undefined>, req: Request
   return true;
 }
 
+const sleep = (ms: number) => new Promise(done => setTimeout(done, ms));
+
+/** Shared 15 RPM guard per Gemini project and model. Fixed 60s window. Allows the call if the check itself fails. */
+async function geminiSlot(env: Record<string, string | undefined>, project: string, model: string): Promise<boolean> {
+  const url = env.SUPABASE_URL?.trim(), key = env.SUPABASE_ANON_KEY?.trim();
+  if (env.LOCAL_DEV || !url || !key) return true;
+  try {
+    const res = await fetch(`${new URL(url).origin}/rest/v1/rpc/auth_throttle`, {
+      method: 'POST', signal: AbortSignal.timeout(2000),
+      headers: { 'content-type': 'application/json', apikey: key, ...(key.startsWith('eyJ') ? { authorization: `Bearer ${key}` } : {}) },
+      body: JSON.stringify({ p_key: `rpm:${project}:${model}`, p_max: 15, p_seconds: 60 }),
+    });
+    return !res.ok || (await res.json()) !== false;
+  } catch { return true; }
+}
+
 export async function POST(req: Request) {
   const env = process.env;
   // Tanggihan ang tawag na galing sa ibang website.
@@ -202,7 +218,16 @@ export async function POST(req: Request) {
   // collect: ang unang request lang ang humihingi ng formulas.
   const ask = async (instructions: string, content: unknown, collect = false): Promise<unknown> => {
     const extra = collect && body.formulas === true ? formulaRules : '';
-    for (const [i, { url, key, model }] of providers.entries()) {
+    const queue = [...providers.entries()], retried = new Set<number>();
+    for (let q = 0; q < queue.length; q++) {
+      const [i, { url, key, model }] = queue[q]!;
+      const gemini = url.includes('googleapis');
+      // Projects without their own key share the fallback project's budget.
+      const project = env[`AI_KEY_${feature}`]?.trim() ? feature : 'DEFAULT';
+      if (gemini && !(await geminiSlot(env, project, model))) {
+        await sleep(4000 + Math.random() * 1000);
+        if (!(await geminiSlot(env, project, model))) { limited = true; failure = 'rate limit'; continue; }
+      }
       const call: Call = { p: url, m: model, s: 0, ok: false, f: i > 0, k: feature.toLowerCase() };
       try { call.p = new URL(url).hostname; } catch { call.p = 'unknown'; }
       calls.push(call);
@@ -215,7 +240,16 @@ export async function POST(req: Request) {
         call.s = res.status;
         if (res.status === 429) limited = true;
         // Daily quota ba ang 429? Binabasa lang ang error message para sa log.
-        if (res.status === 429) call.d = /per[ _-]?day|\((RPD|TPD)\)/i.test(await res.text().catch(() => ''));
+        if (res.status === 429) {
+          const why = await res.text().catch(() => '');
+          call.d = /per[ _-]?day|\((RPD|TPD)\)/i.test(why);
+          // Per-minute limit: retry the same Gemini model once. A daily limit goes straight to the backup.
+          if (gemini && !call.d && !retried.has(i)) {
+            retried.add(i); limited = true;
+            const asked = Number(res.headers.get('retry-after')) || Number(/"retryDelay":\s*"(\d+)/.exec(why)?.[1]) || 4;
+            if (asked <= 10) { await sleep(asked * 1000 + Math.random() * 1000); queue.splice(q + 1, 0, queue[q]!); continue; }
+          }
+        }
         if (!res.ok) { failure = `error ${res.status}`; console.warn('AI failed', model, res.status); continue; }
         const data = await res.json();
         const tokens = (n: unknown) => (Number.isInteger(n) ? (n as number) : undefined);
