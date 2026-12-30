@@ -5,7 +5,7 @@ import '../styles/recall.css';
 import M from '../components/MathText';
 import Mascot from '../components/Mascot';
 import SubjectForm from '../components/SubjectForm';
-import { dueCards, folderOf, type Folders, type Subject } from '../lib/subjects';
+import { dueCards, folderOf, textOn, type Folders, type Subject } from '../lib/subjects';
 import '../styles/subjects.css';
 import { forgetDocument, listDocuments, processDocument, type Doc } from '../lib/documents';
 import Progress from '../components/Progress';
@@ -253,7 +253,13 @@ export default function Recall() {
             {subjects.map(x => {
               const list = inFolder(x.id), n = list.reduce((sum, d) => sum + due(d).length, 0);
               return (
-                <button type="button" className="folder" key={x.id} style={{ '--c': x.color } as React.CSSProperties} onClick={() => { setOpen(x.id); setTab('Lessons'); }}>
+                <button type="button" className="folder" key={x.id} style={{ '--c': x.color, '--t': textOn(x.color) } as React.CSSProperties} onClick={() => { setOpen(x.id); setTab('Lessons'); }}>
+                  <svg viewBox="0 0 128 100" preserveAspectRatio="none" aria-hidden="true">
+                    <path className="f-back" d="M0 10Q0 0 10 0H44Q50 0 54 6L60 14H118Q128 14 128 24V90Q128 100 118 100H10Q0 100 0 90Z" />
+                    <rect className="f-paper" x="3" y="19" width="122" height="30" rx="7" />
+                    <path className="f-front" d="M0 36Q0 27 10 27H128V90Q128 100 118 100H10Q0 100 0 90Z" />
+                    <path className="f-shine" d="M0 36Q0 27 10 27H128V90Q128 100 118 100H10Q0 100 0 90Z" />
+                  </svg>
                   <b>{x.name}</b><small>{n ? `${n} due` : `${list.length} ${list.length === 1 ? 'lesson' : 'lessons'}`}</small>
                 </button>
               );

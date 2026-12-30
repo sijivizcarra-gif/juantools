@@ -10,3 +10,9 @@ export const dueCards = <T extends { status: string; due: number }>(cards: T[] =
   cards.filter(c => c.status !== 'new' && c.due <= now);
 export const newSubject = (name: string, color: string): Subject =>
   ({ id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`, name: name.trim().slice(0, 40), color });
+
+/** Puting letra sa madilim na folder, maitim sa maliwanag. */
+export const textOn = (color: string) => {
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16));
+  return 0.299 * r! + 0.587 * g! + 0.114 * b! < 140 ? '#ffffff' : '#1e1b2e';
+};

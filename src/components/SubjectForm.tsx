@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import ColorWheel from './ColorWheel';
 import { COLORS, newSubject, type Subject } from '../lib/subjects';
 
 export default function SubjectForm({ subject, onSave, onClose }: { subject?: Subject; onSave: (s: Subject) => void; onClose: () => void }) {
@@ -9,9 +10,7 @@ export default function SubjectForm({ subject, onSave, onClose }: { subject?: Su
       <section className="card">
         <h2>{subject ? 'Edit subject' : 'New subject'}</h2>
         <input aria-label="Subject name" placeholder="Subject name" maxLength={40} value={name} onChange={e => setName(e.target.value)} />
-        <div className="subj-colors">
-          {COLORS.map((c, i) => <button type="button" key={c} style={{ background: c }} aria-label={`Color ${i + 1}`} aria-pressed={color === c} onClick={() => setColor(c)} />)}
-        </div>
+        <ColorWheel color={color} onChange={setColor} />
         <button type="button" className="main" disabled={!name.trim()} onClick={() => onSave(subject ? { ...subject, name: name.trim(), color } : newSubject(name, color))}>Save subject</button>
         <button type="button" onClick={onClose}>Cancel</button>
       </section>
