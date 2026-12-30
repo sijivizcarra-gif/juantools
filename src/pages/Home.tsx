@@ -2,6 +2,7 @@ import { useContext, useEffect, useState } from 'react';
 import { NameContext, greeting } from '../lib/greeting';
 import CalendarCard from '../components/CalendarCard';
 import Card from '../components/Card';
+import ScheduleCard from '../components/ScheduleCard';
 import ScheduleSummary from '../components/ScheduleSummary';
 import { askDelete } from '../lib/confirm';
 import Mascot from '../components/Mascot';
@@ -166,7 +167,10 @@ export default function Home() {
 
       <div className="home-bottom wide">
         <CalendarCard deadlines={list} />
-        <div id="deadlines"><Deadlines list={list} setList={setList} ask={ask} /></div>
+        <div className="dl-col">
+          <div id="deadlines"><Deadlines list={list} setList={setList} ask={ask} /></div>
+          <ScheduleCard />
+        </div>
       </div>
 
       <section className="home-hero wide" aria-label="JuanTools study focus">
