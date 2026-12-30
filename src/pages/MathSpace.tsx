@@ -72,7 +72,9 @@ export default function MathSpace() {
   const [index, setIndex] = useState(0);
   const [tool, setTool] = useState<Tool>('pen');
   const [color, setColor] = useState(colors[0]!);
-  const [size, setSize] = useState(3);
+  const [size, setSize] = useState(() => Math.max(1, Math.min(16, Number(pref('pen-size')) || 3)));
+  const [penOpen, setPenOpen] = useState(false);
+  const pickSize = (n: number) => { const next = Math.max(1, Math.min(16, n)); setSize(next); remember('pen-size', String(next)); };
   const [shape, setShape] = useState<ShapeKind>('line');
   const [finger, setFinger] = useState(() => pref('finger') !== '0');
   const [panel, setPanel] = useState<'pages' | 'tools' | null>(null);
@@ -316,9 +318,19 @@ export default function MathSpace() {
       </div>}
       <main>
         {notice && <div className="mw-notice" role="status">{notice}</div>}
-        <Board page={page} eraser={eraser} onStart={() => { setEraserOpen(false); setPicked(null); }} onNotice={setNotice} onCard={k => setPicked({ page: page.id, k })} tool={tool} color={color} size={size} shape={shape} finger={finger} onChange={change}
+        <Board page={page} eraser={eraser} onStart={() => { setEraserOpen(false); setPenOpen(false); setPicked(null); }} onNotice={setNotice} onCard={k => setPicked({ page: page.id, k })} tool={tool} color={color} size={size} shape={shape} finger={finger} onChange={change}
           onPen={() => { if (pref('finger') === null) { setFinger(false); remember('finger', '0'); } }} />
         {edge('pages')}{edge('tools')}
+        {(tool === 'pen' || tool === 'hi') && penOpen && <section className="mw-eraser" aria-label="Pen size settings">
+          <header><b>{tool === 'pen' ? 'Pen size' : 'Highlighter size'}</b><button type="button" aria-label="Close pen settings" onClick={() => setPenOpen(false)}>×</button></header>
+          <div className="mw-slider">
+            <button type="button" aria-label="Thinner pen" disabled={size === 1} onClick={() => pickSize(size - 1)}>−</button>
+            <input type="range" min={1} max={16} aria-label="Pen size" value={size} onChange={e => pickSize(Number(e.target.value))} />
+            <output>{size}</output>
+            <button type="button" aria-label="Thicker pen" disabled={size === 16} onClick={() => pickSize(size + 1)}>+</button>
+          </div>
+          <p className="mw-nib"><span style={{ width: tool === 'hi' ? '70%' : size, height: tool === 'hi' ? size * 5 * 0.6 : size, background: color, opacity: tool === 'hi' ? 0.35 : 1 }} /></p>
+        </section>}
         {tool === 'eraser' && eraserOpen && <section className="mw-eraser" aria-label="Eraser settings">
           <header><b>Eraser</b><button type="button" aria-label="Close eraser settings" onClick={() => setEraserOpen(false)}>×</button></header>
           <label><input type="radio" name="eraser" checked={!eraser.area} onChange={() => tune({ area: false })} /> Stroke eraser</label>
@@ -358,10 +370,10 @@ export default function MathSpace() {
           {colors.map(c => <button type="button" key={c} className="mw-dot" aria-label={'Color ' + c} aria-pressed={color === c} style={{ background: c }} onClick={() => setColor(c)} />)}
           <input type="color" className="mw-dot" aria-label="Custom color" value={color} onChange={e => setColor(e.target.value)} />
           <span className="mw-gap" />
-          {[2, 3, 6].map(n => <button type="button" key={n} className="mw-size" aria-label={`Size ${n}`} aria-pressed={size === n} onClick={() => setSize(n)}><span style={{ width: n + 4, height: n + 4 }} /></button>)}
+          {[2, 3, 6].map(n => <button type="button" key={n} className="mw-size" aria-label={`Size ${n}`} aria-pressed={size === n} onClick={() => pickSize(n)}><span style={{ width: n + 4, height: n + 4 }} /></button>)}
         </div>}
         <div className="mw-tools">
-          {tools.map(([t, name]) => <button type="button" key={t} aria-label={name} title={name} aria-pressed={tool === t} onClick={() => { setTool(t); setEraserOpen(t === 'eraser' && !(tool === 'eraser' && eraserOpen)); }}><Icon name={t} /></button>)}
+          {tools.map(([t, name]) => <button type="button" key={t} aria-label={name} title={name} aria-pressed={tool === t} onClick={() => { setTool(t); setEraserOpen(t === 'eraser' && !(tool === 'eraser' && eraserOpen)); setPenOpen((t === 'pen' || t === 'hi') && tool === t && !penOpen); }}><Icon name={t} /></button>)}
           <span className="mw-gap" />
           <button type="button" aria-label="Undo" disabled={!log.undo.length} {...hold('undo')}><Icon name="undo" /></button>
           <button type="button" aria-label="Redo" disabled={!log.redo.length} {...hold('redo')}><Icon name="redo" /></button>

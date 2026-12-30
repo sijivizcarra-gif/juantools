@@ -11,6 +11,8 @@ export type Eraser = { area: boolean; size: number; hiOnly: boolean };
 export type Tool = 'pen' | 'hi' | 'eraser' | 'lasso' | 'text' | 'shape' | 'hand';
 type Props = { page: Page; tool: Tool; color: string; size: number; shape: ShapeKind; finger: boolean; eraser: Eraser; onStart: () => void; onCard: (k: number) => void; onNotice: (text: string) => void; onPen: () => void; onChange: (items: Item[], via?: Item[]) => void };
 type Gesture = { id: number; kind: 'draw' | 'erase' | 'lasso' | 'move' | 'pan' | 'text' | 'card'; card?: { k: number; zone: 'head' | 'close' | 'button' | 'size' }; x: number; y: number; sx: number; sy: number; item?: Item; poly?: number[]; items?: Item[]; dx: number; dy: number; snap?: Snap; moved?: boolean; card_hit?: boolean; hit?: number };
+/** Only a stylus changes the line width; a finger or mouse draws exactly the chosen size. */
+const pressureOf = (e: { pointerType: string; pressure: number }) => (e.pointerType === 'pen' && e.pressure) || 0.5;
 const reach = (e: Eraser) => 5 + e.size * 3; // eraser radius on screen
 
 export default function Board(props: Props) {
@@ -237,7 +239,7 @@ export default function Board(props: Props) {
     const panOnly = off || tool === 'hand' || e.button === 1 || (e.pointerType === 'touch' && !finger && tool !== 'text');
     if (!panOnly) {
       const [px, py] = clamp(x, y, inkHalf(size, tool === 'hi') + 0.01);
-      if (tool === 'pen' || tool === 'hi') { g.kind = 'draw'; g.item = { t: 'stroke', hi: tool === 'hi', color, size, pts: [px, py, e.pressure || 0.5] }; }
+      if (tool === 'pen' || tool === 'hi') { g.kind = 'draw'; g.item = { t: 'stroke', hi: tool === 'hi', color, size, pts: [px, py, pressureOf(e)] }; }
       else if (tool === 'shape') { g.kind = 'draw'; g.x = px; g.y = py; g.item = { t: 'shape', kind: shape, color, size, pts: [px, py, px, py] }; }
       else if (tool === 'eraser') { g.kind = 'erase'; g.items = erase(page.items, [x, y], [x, y], reach(props.eraser) / view.current.s, props.eraser.area, props.eraser.hiOnly); }
       else if (tool === 'text') { g.kind = 'text'; g.hit = page.items.findIndex(i => i.t === 'text' && hits(i, x, y, 8 / view.current.s)); }
@@ -295,7 +297,7 @@ export default function Board(props: Props) {
     else if (g.item?.t === 'stroke') {
       // All in-between pen samples, so fast writing stays smooth.
       const all = e.nativeEvent.getCoalescedEvents?.() ?? [];
-      for (const ev of all.length ? all : [e.nativeEvent]) g.item.pts.push(...clamp(...world(...local(ev)), inkHalf(g.item.size, g.item.hi) + 0.01), ev.pressure || 0.5);
+      for (const ev of all.length ? all : [e.nativeEvent]) g.item.pts.push(...clamp(...world(...local(ev)), inkHalf(g.item.size, g.item.hi) + 0.01), pressureOf(ev));
       // Real movement (not hand shake) restarts the hold and drops the preview.
       if (!g.item.hi && Math.hypot(sx - g.sx, sy - g.sy) > 6) { g.sx = sx; g.sy = sy; g.snap = undefined; wait(); }
     }

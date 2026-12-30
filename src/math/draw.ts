@@ -44,7 +44,7 @@ export function drawItem(c: CanvasRenderingContext2D, i: Item, chrome = true) {
     i.text.split('\n').forEach((l, k) => c.fillText(l, i.pts[0]!, i.pts[1]! + k * i.size * 1.3));
   } else if (i.t === 'stroke' && !i.hi) {
     const p = i.pts;
-    if (p.every((v, k) => k % 3 === 2 || Math.abs(v - p[k % 3]!) <= i.size)) { c.beginPath(); c.arc(p[0]!, p[1]!, Math.max(i.size * 0.8, 2.5), 0, Math.PI * 2); c.fill(); }
+    if (p.every((v, k) => k % 3 === 2 || Math.abs(v - p[k % 3]!) <= i.size)) { const pressure = p.reduce((n, v, k) => (k % 3 === 2 ? n + v : n), 0) / (p.length / 3); c.beginPath(); c.arc(p[0]!, p[1]!, i.size * (0.4 + 1.2 * pressure) / 2, 0, Math.PI * 2); c.fill(); } // a tap is as wide as the pen
     // Smooth curve through midpoints; width follows stylus pressure.
     let x = p[0]!, y = p[1]!;
     for (let k = 3; k < p.length; k += 3) {
