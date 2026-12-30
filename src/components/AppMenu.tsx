@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import Customize from './Customize';
 import Auth, { useUser } from './Auth';
 import Mascot from './Mascot';
+import ReportPage from './ReportPage';
 
 type Props = { dark: boolean; onDark: () => void } & ReturnType<typeof useUser>;
 
@@ -11,6 +12,7 @@ export default function AppMenu({ dark, onDark, user, setUser, logout }: Props) 
   const [open, setOpen] = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [report, setReport] = useState(false);
   const closeAuth = useCallback(() => setAuthOpen(false), []);
   useEffect(() => {
     const login = () => setAuthOpen(true);
@@ -51,6 +53,7 @@ export default function AppMenu({ dark, onDark, user, setUser, logout }: Props) 
               <Customize />
               <button type="button" aria-pressed={dark} onClick={onDark}>{dark ? 'Light mode' : 'Dark mode'}</button>
             </div>
+            <button type="button" onClick={() => { setOpen(false); setReport(true); }}>Report or suggest</button>
             <h3>Info</h3>
             <div className="menu-group">
               <details>
@@ -68,6 +71,7 @@ export default function AppMenu({ dark, onDark, user, setUser, logout }: Props) 
           </section>
         </div>, document.body
       )}
+      {report && <ReportPage signedIn={!!user} onClose={() => setReport(false)} onLogin={() => setAuthOpen(true)} />}
       {authOpen && <Auth onClose={closeAuth} onDone={u => { setUser(u); closeAuth(); }} />}
     </>
   );
