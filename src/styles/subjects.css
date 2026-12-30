@@ -1,0 +1,14 @@
+.subj-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.subj-head h2,.subj-head h3{margin:0;overflow-wrap:anywhere}
+.subj-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px}
+html body .subj-grid button.folder{position:relative;margin:8px 0 0;height:70px;min-width:0;padding:8px 10px;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:1px;border:0;border-radius:4px 14px 14px 14px;background:var(--c);color:#1e1b2e;box-shadow:none;text-align:left}
+.folder::before{content:"";position:absolute;left:0;top:-7px;width:42%;height:11px;border-radius:8px 8px 0 0;background:var(--c);filter:brightness(.94)}
+.folder b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.folder small{font-size:11px;opacity:.75}
+.subj-tabs{display:flex;gap:4px;padding:4px;border-radius:50px;background:var(--line)}
+html body .subj-tabs button{flex:1;min-height:40px;border:0;box-shadow:none;background:none;border-radius:50px}
+html body .subj-tabs button[aria-pressed=true]{background:var(--card);color:var(--brand)}
+.subj-colors{display:flex;flex-wrap:wrap;gap:8px}
+html body .subj-colors button{width:40px;min-width:40px;height:40px;min-height:40px;padding:0;border-radius:50%;border:2px solid transparent}
+html body .subj-colors button[aria-pressed=true]{border-color:var(--ink)}
+.subj-move{width:100%;min-height:40px}

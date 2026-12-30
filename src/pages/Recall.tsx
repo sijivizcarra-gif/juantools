@@ -4,6 +4,9 @@ import { useEffect, useState } from 'react';
 import '../styles/recall.css';
 import M from '../components/MathText';
 import Mascot from '../components/Mascot';
+import SubjectForm from '../components/SubjectForm';
+import { dueCards, folderOf, type Folders, type Subject } from '../lib/subjects';
+import '../styles/subjects.css';
 import { forgetDocument, listDocuments, processDocument, type Doc } from '../lib/documents';
 import { generate } from '../lib/generate';
 import { explainRules, fixTex, solveRules, termRules, validate, validateExplain, validateSolve, validateTerms, type Item } from '../../api/generate';
@@ -34,6 +37,13 @@ export default function Recall() {
   const [copied, setCopied] = useState('');
   const [typed, setTyped] = useState('');
 
+  const [subjects, setSubjects] = useState(() => load<Subject[]>('juantools-subjects', []));
+  const [folders, setFolders] = useState(() => load<Folders>('juantools-lesson-folders', {}));
+  const [open, setOpen] = useState('');
+  const [tab, setTab] = useState<'Lessons' | 'Practice' | 'Progress'>('Lessons');
+  const [editing, setEditing] = useState<Subject | 'new'>();
+  useEffect(() => save('juantools-subjects', subjects), [subjects]);
+  useEffect(() => save('juantools-lesson-folders', folders), [folders]);
   useEffect(() => { listDocuments().then(setDocs); }, []);
   useEffect(() => save('juantools-decks', decks), [decks]);
   useEffect(() => save('juantools-study', s), [s]);
@@ -96,6 +106,7 @@ export default function Recall() {
       const doc = await processDocument(file, setBusy);
       docs.filter(x => x.hash !== doc.hash && title(x) === title(doc)).forEach(x => forgetDocument(x.hash)); // pinapalitan ang lumang version
       setDocs(d => [doc, ...d.filter(x => x.hash !== doc.hash && title(x) !== title(doc))]);
+      if (open) setFolders(f => ({ ...f, [doc.hash]: open }));
       setS(null); setAsk({ doc, mode: 'quiz', step: 'type' });
     } catch (e) { setError(e instanceof Error ? e.message : 'Could not read the file.'); }
     setBusy('');
@@ -174,6 +185,13 @@ export default function Recall() {
     setFlash({ ...flash, queue: flash.queue.slice(1), back: false });
   };
 
+  const subject = subjects.find(x => x.id === open);
+  const inFolder = (id: string) => docs.filter(d => folderOf(d.hash, folders, subjects) === id);
+  const due = (doc: Doc) => (ready(doc).length ? dueCards(decks[title(doc)]?.cards, now) : []);
+  const removeFolder = async (x: Subject) => {
+    if (!(await askDelete('Delete this folder? The lessons will move to No folder.', x.name))) return;
+    setSubjects(list => list.filter(y => y.id !== x.id)); setOpen('');
+  };
   return (
     <div className="recall lessons">
       <div className="bar">
@@ -200,7 +218,61 @@ export default function Recall() {
         </section>
       )}
 
-      {docs.filter(d => title(d).toLowerCase().includes(find.trim().toLowerCase())).map(doc => {
+      {subject ? (
+        <>
+          <div className="subj-head">
+            <button type="button" aria-label="Back to all subjects" onClick={() => setOpen('')}>←</button>
+            <h2>{subject.name}</h2>
+            <details>
+              <summary aria-label="Folder options">⋮</summary>
+              <button type="button" onClick={() => setEditing(subject)}>Edit</button>
+              <button type="button" onClick={() => removeFolder(subject)}>Delete folder</button>
+            </details>
+          </div>
+          <div className="subj-tabs">
+            {(['Lessons', 'Practice', 'Progress'] as const).map(t => <button type="button" key={t} aria-pressed={tab === t} onClick={() => setTab(t)}>{t}</button>)}
+          </div>
+          {tab === 'Lessons' && !inFolder(open).length && <p className="muted">No lessons yet. Upload one here, or move a lesson into this folder.</p>}
+          {tab === 'Practice' && (
+            <section className="card">
+              <h2>{inFolder(open).reduce((n, d) => n + due(d).length, 0)}</h2>
+              <small>cards due today</small>
+              {inFolder(open).filter(d => due(d).length).map((d, i) => (
+                <button type="button" key={d.hash} className={i ? '' : 'main'} onClick={() => openCards(title(d), due(d))}>Review {title(d)} ({due(d).length})</button>
+              ))}
+            </section>
+          )}
+          {tab === 'Progress' && (
+            <section className="card">
+              <h3>Recent quizzes</h3>
+              {inFolder(open).flatMap(d => (decks[title(d)]?.attempts ?? []).map(a => ({ ...a, name: title(d) }))).sort((a, b) => b.at - a.at).slice(0, 6)
+                .map(a => <p className="subj-head" key={a.name + a.at}><span>{a.name}<br /><small>{new Date(a.at).toLocaleDateString()}</small></span><b>{a.score}/{a.total}</b></p>)}
+              {!inFolder(open).some(d => decks[title(d)]?.attempts.length) && <p className="muted">No quizzes yet.</p>}
+            </section>
+          )}
+        </>
+      ) : (
+        <>
+          <div className="subj-head"><h3>My subjects</h3><button type="button" onClick={() => setEditing('new')}>Add subject</button></div>
+          {!subjects.length && <p className="muted">Group your lessons by subject.</p>}
+          <div className="subj-grid">
+            {subjects.map(x => {
+              const list = inFolder(x.id), n = list.reduce((sum, d) => sum + due(d).length, 0);
+              return (
+                <button type="button" className="folder" key={x.id} style={{ '--c': x.color } as React.CSSProperties} onClick={() => { setOpen(x.id); setTab('Lessons'); }}>
+                  <b>{x.name}</b><small>{n ? `${n} due` : `${list.length} ${list.length === 1 ? 'lesson' : 'lessons'}`}</small>
+                </button>
+              );
+            })}
+          </div>
+          {!!subjects.length && !!inFolder('').length && <h3>No folder</h3>}
+        </>
+      )}
+      {editing && <SubjectForm subject={editing === 'new' ? undefined : editing} onClose={() => setEditing(undefined)} onSave={x => {
+        setSubjects(list => (list.some(y => y.id === x.id) ? list.map(y => (y.id === x.id ? x : y)) : [...list, x])); setEditing(undefined);
+      }} />}
+
+      {(!subject || tab === 'Lessons') && (subject || !find.trim() ? inFolder(open) : docs).filter(d => title(d).toLowerCase().includes(find.trim().toLowerCase())).map(doc => {
         const last = decks[title(doc)]?.attempts.at(-1);
         return (
           <section className="card lesson" key={doc.hash}>
@@ -209,6 +281,14 @@ export default function Recall() {
               <details>
                 <summary aria-label={`More options for ${title(doc)}`}>⋮</summary>
                 <button type="button" onClick={() => remove(doc)}>Delete</button>
+                {!!subjects.length && (
+                  <label>Move to folder
+                    <select className="subj-move" value={folderOf(doc.hash, folders, subjects)} onChange={e => setFolders(f => ({ ...f, [doc.hash]: e.target.value }))}>
+                      <option value="">No folder</option>
+                      {subjects.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}
+                    </select>
+                  </label>
+                )}
               </details>
             </div>
             <small>{doc.pages.length} pages{last ? ` · Score ${last.score}/${last.total}` : ' · No score yet'}</small>
