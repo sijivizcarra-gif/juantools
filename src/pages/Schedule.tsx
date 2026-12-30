@@ -11,7 +11,8 @@ const save = (key: string, v: unknown) => { try { localStorage.setItem(key, JSON
 const newId = () => newSubject('x', '').id;
 
 export default function Schedule() {
-  const [tab, setTab] = useState<'Classes' | 'Exams'>('Classes');
+  const [tab, setTab] = useState<'Classes' | 'Exams'>(() => sessionStorage.getItem('juantools-goto-exams') ? 'Exams' : 'Classes');
+  useEffect(() => sessionStorage.removeItem('juantools-goto-exams'), []);
   const [classes, setClasses] = useState(() => load<Class>('juantools-classes'));
   const [exams, setExams] = useState(() => load<Exam>('juantools-exams'));
   const [day, setDay] = useState(() => Math.min(Math.max(new Date().getDay(), 1), 6));

@@ -2,6 +2,7 @@ import { useContext, useEffect, useState } from 'react';
 import { NameContext, greeting } from '../lib/greeting';
 import CalendarCard from '../components/CalendarCard';
 import Card from '../components/Card';
+import ExamCard from '../components/ExamCard';
 import ScheduleCard from '../components/ScheduleCard';
 import ScheduleSummary from '../components/ScheduleSummary';
 import { askDelete } from '../lib/confirm';
@@ -170,6 +171,7 @@ export default function Home() {
         <div className="dl-col">
           <div id="deadlines"><Deadlines list={list} setList={setList} ask={ask} /></div>
           <ScheduleCard />
+          <ExamCard />
         </div>
       </div>
 
