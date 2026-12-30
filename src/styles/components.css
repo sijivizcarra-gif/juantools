@@ -78,5 +78,24 @@ dialog.perm:focus{outline:none}
 html body .wask-body input{width:24px;height:24px;min-height:0;margin:0;flex:none;accent-color:var(--brand)}
 html body .wask-body button{width:100%;margin:0}
 .dl-form{display:grid;gap:12px;text-align:left}.dl-form label{display:grid;gap:4px}.dl-form input{width:100%;min-width:0;box-sizing:border-box}
-.dl-left{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;border:0;padding:0;margin:0;min-width:0}.dl-left legend{margin-bottom:6px}.dl-left label{text-align:center;font-size:.85rem}.dl-left input{text-align:center;font-size:1.6rem;font-weight:800;padding:10px 0}
-.dl-left button{align-self:start;min-height:62px;font-weight:800}.dl-count{margin:0;text-align:center}.dl-count b{display:block;font-size:1.5rem}
+
+/* Deadline page: siksik na ayos */
+.dl-form{gap:10px}.dl-form label,.dl-time legend{font-size:.85rem;font-weight:700}.dl-field{display:grid;gap:6px}
+.dl-form input,.dl-form button{min-height:40px;padding-block:6px}
+.dl-chips{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.dl-form .dl-chips button{min-height:34px;padding:2px 4px;font-size:.8rem}
+.dl-time{display:flex;align-items:center;gap:6px;border:0;padding:0;margin:0;min-width:0}.dl-time legend{margin-bottom:6px}.dl-time legend small{font-weight:400}
+.dl-form .dl-time input{width:56px;flex:none;text-align:center;font-weight:800;padding-inline:4px}
+.dl-ampm{display:flex;margin-left:auto;border:1px solid var(--line);border-radius:12px;padding:3px}
+.dl-form .dl-ampm button{min-height:34px;min-width:44px;border:0;box-shadow:none;background:none;border-radius:9px;padding:0 8px}
+.dl-form .dl-ampm button[aria-pressed=true],.dl-form .dl-chips button[aria-pressed=true]{background:var(--brand);color:var(--card)}
+.dl-count{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px;align-items:center;margin:0;padding:10px 12px;border-radius:12px;background:var(--soft)}
+.dl-actions{display:flex;justify-content:flex-end;gap:8px}.dl-actions button{padding-inline:22px}
+body:has(.dl-form) .ft{display:none}
+html body .dl-form .dl-ampm button{height:36px;min-width:52px;width:auto;border-radius:10px}
+/* isang hanay ang oras; pahaba ang AM/PM */
+html body .dl-form fieldset.dl-time{display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;justify-content:flex-start;gap:6px}
+html body .dl-form fieldset.dl-time>legend{float:none}
+html body .dl-form fieldset.dl-time>input{width:56px;margin:0}
+html body .dl-form fieldset.dl-time>.dl-ampm{display:flex;flex-direction:row;margin:0 0 0 auto}
+html body .dl-form fieldset.dl-time>.dl-ampm>button{height:40px;min-height:40px;width:52px;min-width:52px;padding:0;margin:0;border-radius:10px!important}
+html body .dl-form .dl-time>span{margin:0}
