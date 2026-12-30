@@ -14,12 +14,7 @@ const pieceColors = [
   'var(--block-pink)',
 ];
 
-const starterGoals: Goal[] = [
-  { id: 1, text: 'Finish 1 Pomodoro session', done: false },
-  { id: 2, text: 'Review flashcards today', done: false },
-  { id: 3, text: 'Log today’s expenses', done: false },
-  { id: 4, text: 'Plan tomorrow’s tasks', done: false },
-];
+const starterGoals: Goal[] = [];
 
 const loadGoals = (): Goal[] => {
   try {

@@ -5,7 +5,7 @@ import { askDelete } from '../lib/confirm';
 
 type Task = { id: number; text: string; done: boolean };
 const KEY = 'juantools-tasks';
-const samples: Task[] = ['Read Chapter 3 RRL', 'Outline thesis intro', 'Practice math quiz'].map((text, id) => ({ id, text, done: false }));
+const samples: Task[] = [];
 const load = (): Task[] => { try { return JSON.parse(localStorage.getItem(KEY) ?? 'null') ?? samples; } catch { return samples; } };
 
 const nextExam = () => {
