@@ -13,7 +13,7 @@ import LimitPage from './components/LimitPage';
 import WidgetPage from './components/WidgetPage';
 import WidgetAsk from './components/WidgetAsk';
 import Mascot from './components/Mascot';
-import { deadlinePage, coffeePage, installPage, companionPage, mathPage, pages } from './nav';
+import { deadlinePage, schedulePage, coffeePage, installPage, companionPage, mathPage, pages } from './nav';
 
 const THEME_KEY = 'juantools-theme';
 const INTRO_KEY = 'juantools-intro-seen';
@@ -73,8 +73,8 @@ export default function App() {
     try { localStorage.setItem(THEME_KEY, dark ? 'dark' : 'light'); } catch { /* walang storage */ }
   }, [dark]);
 
-  const extraPages = [mathPage, companionPage];
-  const allPages = [...pages, ...extraPages];
+  const extraPages = [mathPage, companionPage, schedulePage];
+  const allPages = [...pages, ...extraPages, schedulePage];
   const dockPages = pages.slice(0, 4);
   const morePages = [pages[4], pages[5], mathPage, companionPage];
   const current = [...allPages, deadlinePage, coffeePage, installPage].find(p => '#' + p.key === hash.split('~')[0]) ?? pages[0];
