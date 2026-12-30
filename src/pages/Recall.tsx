@@ -8,6 +8,7 @@ import SubjectForm from '../components/SubjectForm';
 import { dueCards, folderOf, type Folders, type Subject } from '../lib/subjects';
 import '../styles/subjects.css';
 import { forgetDocument, listDocuments, processDocument, type Doc } from '../lib/documents';
+import Progress from '../components/Progress';
 import { generate } from '../lib/generate';
 import { explainRules, fixTex, solveRules, termRules, validate, validateExplain, validateSolve, validateTerms, type Item } from '../../api/generate';
 import { buildQuiz, matches, newCard, rate, shuffle, type Card, type Deck, type Question, type QuizType } from '../lib/study';
@@ -242,14 +243,7 @@ export default function Recall() {
               ))}
             </section>
           )}
-          {tab === 'Progress' && (
-            <section className="card">
-              <h3>Recent quizzes</h3>
-              {inFolder(open).flatMap(d => (decks[title(d)]?.attempts ?? []).map(a => ({ ...a, name: title(d) }))).sort((a, b) => b.at - a.at).slice(0, 6)
-                .map(a => <p className="subj-head" key={a.name + a.at}><span>{a.name}<br /><small>{new Date(a.at).toLocaleDateString()}</small></span><b>{a.score}/{a.total}</b></p>)}
-              {!inFolder(open).some(d => decks[title(d)]?.attempts.length) && <p className="muted">No quizzes yet.</p>}
-            </section>
-          )}
+          {tab === 'Progress' && <Progress attempts={inFolder(open).flatMap(d => (decks[title(d)]?.attempts ?? []).map(a => ({ ...a, name: title(d) })))} />}
         </>
       ) : (
         <>
