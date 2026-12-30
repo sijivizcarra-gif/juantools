@@ -36,3 +36,8 @@ html body .streak-grid button{height:auto;min-height:82px;flex-direction:column;
 .streak-grid b{font-size:1.4rem}
 .streak-grid button[aria-pressed=true]{outline:3px solid #d81b72}
 .streak-share{width:100%;margin-top:14px}
+
+.wardrobe h3{margin:10px 0 6px;font-size:14px}
+.wardrobe-preview{display:flex;justify-content:center;padding:8px;border-radius:18px;background:var(--soft)}
+.wardrobe small{display:block;font-size:11px;opacity:.75}
+.custom .card{max-height:calc(100dvh - 32px);overflow-y:auto}

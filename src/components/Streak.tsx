@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Mascot from './Mascot';
-import { buddies, buddy, choose, count, load, mark, rewards, status, today, wear, wearing } from '../lib/streak';
+import Wardrobe from './Wardrobe';
+import { load, mark, rewards, status, today } from '../lib/streak';
 import '../styles/streak.css';
 
 const Flame = ({ size = 64 }: { size?: number }) => (
@@ -33,7 +34,7 @@ export default function Streak({ signedIn }: { signedIn: boolean }) {
   }, [signedIn]);
 
   if (!view || !signedIn) return null;
-  const { days, best } = load(), n = count(days);
+  const { days, best } = load(), state = status(days), n = state.n;
   const won = rewards.find(r => r.days === n), next = rewards.find(r => r.days > n);
 
   const share = async () => {
@@ -85,7 +86,7 @@ export default function Streak({ signedIn }: { signedIn: boolean }) {
           </header>
           <div className="streak-art" ref={art}><Mascot mine size={170} mood={n ? 'excited' : 'sleepy'} /><span className="streak-flame"><Flame /></span></div>
           <p className="streak-name">{petName()}</p>
-          <p>Streak freezes: {status(days).freezes} of 2. You earn one every 7 days, and it covers a missed day.</p>
+          <p>Freeze ngayong buwan: {state.freezes} of {state.limit}. Sinasalo nito ang naliban na araw. Kapag ubos na, balik sa 0 ang streak. Lima kapag 100 araw pataas.</p>
           <div className="streak-bar" role="progressbar" aria-valuenow={n} aria-valuemax={next?.days ?? n}>
             <span style={{ width: `${next ? Math.max(6, ((n - from) / (next.days - from)) * 100) : 100}%` }} />
             <em>{next ? `${n}/${next.days}` : n}</em>
@@ -104,21 +105,7 @@ export default function Streak({ signedIn }: { signedIn: boolean }) {
           </section>
 
           <section>
-            <h3>Your pet</h3>
-            <p>Shown on your Home page.</p>
-            <div className="streak-grid">
-              {buddies.map(p => <button type="button" key={p.id} disabled={best < p.days} aria-pressed={buddy() === p.id} onClick={() => { choose(p.id); refresh(x => x + 1); }}>
-                <b>{p.days || <Flame size={24} />}</b><span>{p.label}</span></button>)}
-            </div>
-          </section>
-
-          <section>
-            <h3>Carabao outfit</h3>
-            <p>Tap to equip. Tap again to remove.</p>
-            <div className="streak-grid">
-              {rewards.filter(r => !buddies.some(p => p.id === r.id)).map(r => <button type="button" key={r.id} disabled={best < r.days} aria-pressed={wearing() === r.id} onClick={() => { wear(wearing() === r.id ? 'none' : r.id); refresh(x => x + 1); }}>
-                <b>{r.days}</b><span>{r.label}</span></button>)}
-            </div>
+            <Wardrobe />
             <p>Best: {best} days · Active: {days.length} days</p>
           </section>
 

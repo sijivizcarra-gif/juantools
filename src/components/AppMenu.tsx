@@ -50,7 +50,7 @@ export default function AppMenu({ dark, onDark, user, setUser, logout }: Props) 
             {!user && <button type="button" className="menu-login" onClick={() => { setOpen(false); setAuthOpen(true); }}>Log in / Create account</button>}
             <h3>Settings</h3>
             <div className="menu-group">
-              <Customize />
+              <Customize signedIn={!!user} />
               <button type="button" aria-pressed={dark} onClick={onDark}>{dark ? 'Light mode' : 'Dark mode'}</button>
             </div>
             <button type="button" onClick={() => { setOpen(false); setReport(true); }}>Report or suggest</button>

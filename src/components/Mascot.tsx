@@ -35,10 +35,11 @@ const faces = {
   sad: <>{eyes(62)}<path d="M38 50l12-5M82 50l-12-5M50 96q10-9 20 0" {...line} /><path d="M80 68q7 10 0 12t0-12Z" fill="#7cc4f5" /></>,
 };
 
-function Gear({ wear }: { wear: Wear }) {
-  if (wear === 'glasses') return <g fill="none" stroke="#2e201b" strokeWidth="3"><circle cx="45" cy="60" r="11" /><circle cx="75" cy="60" r="11" /><path d="M56 60h8" /></g>;
-  if (wear === 'cap') return <g><path d="M60 6l44 16-44 16-44-16z" fill="#1e1b2e" /><path d="M38 31v12q22 10 44 0V31L60 39z" fill="#2f2b4a" /><path d="M96 25v20" stroke="#f5b700" strokeWidth="3" /></g>;
-  return null;
+function Gear({ wear }: { wear: Wear[] }) {
+  return <>
+    {wear.includes('glasses') && <g fill="none" stroke="#2e201b" strokeWidth="3"><circle cx="45" cy="60" r="11" /><circle cx="75" cy="60" r="11" /><path d="M56 60h8" /></g>}
+    {wear.includes('cap') && <g><path d="M60 6l44 16-44 16-44-16z" fill="#1e1b2e" /><path d="M38 31v12q22 10 44 0V31L60 39z" fill="#2f2b4a" /><path d="M96 25v20" stroke="#f5b700" strokeWidth="3" /></g>}
+  </>;
 }
 /** Tarsier at Philippine eagle: mga pet na nakukuha sa streak. */
 function Friend({ wear, size }: { wear: 'tarsier' | 'eagle'; size: number }) {
@@ -79,7 +80,7 @@ function JuanSvg({ size, mood, mine }: { size: number; mood: Mood; mine?: boolea
       <ellipse cx="50" cy="81" rx="3" ry="4" fill="#9a6255" /><ellipse cx="70" cy="81" rx="3" ry="4" fill="#9a6255" />
       <g fill="#ef9a9a" opacity=".6"><circle cx="34" cy="73" r="6" /><circle cx="86" cy="73" r="6" /></g>
       <g className="juan-hat">
-        <path d="M60 8Q86 20 108 42Q60 30 12 42Q34 20 60 8Z" fill={wear === 'gold' ? '#ffcc00' : '#f0c56e'} stroke={wear === 'gold' ? '#b07d00' : '#9a6d28'} strokeWidth="2.5" strokeLinejoin="round" />
+        <path d="M60 8Q86 20 108 42Q60 30 12 42Q34 20 60 8Z" fill={wear.includes('gold') ? '#ffcc00' : '#f0c56e'} stroke={wear.includes('gold') ? '#b07d00' : '#9a6d28'} strokeWidth="2.5" strokeLinejoin="round" />
       </g>
       {faces[mood]}
       <Gear wear={wear} />

@@ -5,28 +5,33 @@ export const rewards = [
   { days: 100, id: 'tarsier', label: 'Tarsier pet' },
   { days: 200, id: 'eagle', label: 'Philippine eagle pet' },
 ] as const;
-export type Wear = 'none' | (typeof rewards)[number]['id'];
+export type Wear = (typeof rewards)[number]['id'];
 type Data = { days: string[]; best: number };
 
 const KEY = 'juantools-streak';
 /** Araw sa Pilipinas, YYYY-MM-DD. */
 export const today = (now = Date.now()) => new Date(now + 8 * 3_600_000).toISOString().slice(0, 10);
 
-/** 1 streak freeze kada 7 araw (max 2). Awtomatikong sumasalo sa naliban na araw. */
+/** Libreng freeze kada buwan: 3, at 5 kapag 100 araw pataas ang streak. */
+export const allowance = (streak: number) => (streak >= 100 ? 5 : 3);
+
+/** Awtomatikong sinasalo ng freeze ang naliban na araw. Kapag ubos na ang freeze ng buwan, balik sa 0. */
 export function status(days: string[], now = Date.now()) {
-  let n = 0, freezes = 0, last: number | undefined;
-  const miss = (gap: number) => {
-    if (gap <= 0) return;
-    if (gap <= freezes) freezes -= gap; else n = freezes = 0;
-  };
-  for (const day of [...new Set(days)].sort()) {
-    const at = Date.parse(day) / 86_400_000;
-    if (last !== undefined) miss(at - last - 1);
-    last = at;
-    if (++n % 7 === 0) freezes = Math.min(2, freezes + 1);
+  const done = new Set(days), first = [...done].sort()[0], end = today(now);
+  const used: Record<string, number> = {};
+  let n = 0;
+  for (let at = Date.parse(first ?? end); ; at += 86_400_000) {
+    const day = new Date(at).toISOString().slice(0, 10);
+    if (day > end) break;
+    if (done.has(day)) n++;
+    else if (day < end && n > 0) { // ang araw ngayon ay hindi pa naliban
+      const month = day.slice(0, 7);
+      if ((used[month] ?? 0) < allowance(n)) used[month] = (used[month] ?? 0) + 1;
+      else n = 0;
+    }
   }
-  if (last !== undefined) miss(Date.parse(today(now)) / 86_400_000 - last - 1); // buhay pa hanggang matapos ang araw
-  return { n, freezes };
+  const limit = allowance(n);
+  return { n, limit, freezes: Math.max(0, limit - (used[end.slice(0, 7)] ?? 0)) };
 }
 export const count = (days: string[], now = Date.now()) => status(days, now).n;
 export function load(): Data {
@@ -39,7 +44,7 @@ export function load(): Data {
 export function mark(): number {
   const d = load(), day = today();
   if (d.days.includes(day)) return 0;
-  const days = [...d.days, day].sort().slice(-400), n = count(days);
+  const days = [...d.days, day].sort().slice(-800), n = count(days);
   try { localStorage.setItem(KEY, JSON.stringify({ days, best: Math.max(d.best, n) })); } catch { return 0; }
   return n;
 }
@@ -55,12 +60,14 @@ const set = (key: string, value: string) => {
   try { localStorage.setItem(key, value); } catch { /* preference lang */ }
   dispatchEvent(new Event('juantools-wear'));
 };
-/** Outfit ng carabao. */
-export const wearing = (): Wear => {
-  const w = get('juantools-wear') as Wear | null;
-  return w === 'glasses' || w === 'cap' || w === 'gold' ? w : 'none';
+/** Outfit ng carabao: puwedeng salamin at isang sumbrero nang sabay. */
+export const wearing = (): Wear[] => (get('juantools-wear') ?? '').split(',').filter((w): w is Wear => w === 'glasses' || w === 'cap' || w === 'gold');
+export const toggle = (id: Wear) => {
+  const now = wearing();
+  const hats: Wear[] = ['cap', 'gold'];
+  const next = now.includes(id) ? now.filter(w => w !== id) : [...now.filter(w => !(hats.includes(id) && hats.includes(w))), id];
+  set('juantools-wear', next.join(',') || 'none');
 };
-export const wear = (id: Wear) => set('juantools-wear', id);
 /** Pet sa Home. Carabao ang default; binabasa rin ang lumang setting. */
 export const buddy = (): Buddy => {
   const b = get('juantools-buddy') ?? get('juantools-wear');

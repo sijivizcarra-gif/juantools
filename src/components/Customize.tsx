@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { addWidget, isAndroid, showWidgetPage } from '../lib/widget';
 import { play, timer, tones, useTimer, type Tone } from '../lib/timer';
 import { isInstalled } from '../lib/pwa';
+import Wardrobe from './Wardrobe';
 
 const colors = [['', 'Default'], ['#1d63b8', 'Blue'], ['#0f766e', 'Green'], ['#b0306a', 'Pink'], ['#a8431a', 'Orange']];
 type Look = { color: string };
@@ -11,7 +12,7 @@ const KEY = 'juantools-look';
 const base: Look = { color: '' };
 const load = (): Look => { try { return { ...base, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }; } catch { return base; } };
 
-export default function Customize() {
+export default function Customize({ signedIn = false }: { signedIn?: boolean }) {
   const [saved, setSaved] = useState(load);
   const [draft, setDraft] = useState<Look>();
   const look = draft ?? saved;
@@ -33,6 +34,8 @@ export default function Customize() {
       {draft && createPortal(
         <div id="customize-panel" className="custom" role="dialog" aria-modal="true" aria-label="Customize design">
           <section className="card">
+            <h2>Si Juan mo</h2>
+            {signedIn ? <Wardrobe preview /> : <p>Mag-log in at mag-streak para mabihisan si Juan. <button type="button" onClick={() => { setDraft(undefined); dispatchEvent(new Event('juantools-login')); }}>Log in</button></p>}
             <h2>Color</h2>
             <div className="row">{colors.map(([c, name]) => <button type="button" key={name} aria-pressed={draft.color === c} onClick={() => setDraft({ ...draft, color: c })}>{c && <span className="dot" style={{ background: c }} />}{name}</button>)}</div>
             <h2>Timer sound</h2>
