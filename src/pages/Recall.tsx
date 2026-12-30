@@ -120,6 +120,12 @@ export default function Recall() {
     }
     setAsk(undefined); setManual(false); setPasted(''); setCopied('');
   };
+  // The free-limit page takes over, so the quiz dialog closes behind it.
+  useEffect(() => {
+    const close = () => { setAsk(undefined); setManual(false); setError(''); };
+    addEventListener('juantools-limit', close);
+    return () => removeEventListener('juantools-limit', close);
+  }, []);
   const go = async () => {
     if (!ask) return;
     setError(''); setBusy('Creating questions');
