@@ -1,12 +1,26 @@
 // Reminders that arrive even when the app is closed. Names stay on this device; the server only gets times.
 import { dueAt, dueLabel, type Deadline } from './deadlines';
 import { play, type Tone } from './timer';
+import { clock, examAt, load, type Class, type Exam } from './schedule';
 
 const FLAG = 'juantools-push';
 const CACHE = 'juantools-push';
 
 /** When to ring for a deadline with a time: a day before, an hour before, and at the time itself. */
-export function reminders(list: Deadline[], now = Date.now()) {
+export function reminders(list: Deadline[], now = Date.now(), classes = load<Class>('juantools-classes'), exams = load<Exam>('juantools-exams')) {
+  // Klase: 7 PM ng araw bago, sa susunod na 4 na linggo.
+  const lessons = Array.from({ length: 29 }, (_, i) => {
+    const d = new Date(now);
+    d.setDate(d.getDate() + i);
+    const at = d.setHours(19, 0, 0, 0), day = (d.getDay() + 1) % 7;
+    return classes.filter(c => c.day === day).map(c => ({ at, title: `Class tomorrow: ${c.subject}`, body: `${clock(c.start)}${c.room && `, ${c.room}`}` }));
+  }).flat();
+  // Exam: 1 linggo at 1 araw bago, 7 PM.
+  const tests = exams.flatMap(e => [[7, 'Exam in 1 week'], [1, 'Exam tomorrow']].map(([before, when]) => {
+    const d = examAt(e);
+    d.setDate(d.getDate() - (before as number));
+    return { at: d.setHours(19, 0, 0, 0), title: `${when}: ${e.subject}`, body: `${e.type}, ${clock(e.time)}${e.room && `, ${e.room}`}` };
+  }));
   // Araw-araw na aya, 7 PM sa oras ng phone, para sa susunod na 60 araw. Napapalitan tuwing bubuksan ang app.
   const daily = Array.from({ length: 61 }, (_, i) => {
     const d = new Date(now);
@@ -22,9 +36,11 @@ export function reminders(list: Deadline[], now = Date.now()) {
   const due = dated.concat(list.filter(x => x.time).flatMap(x => [[1440, 'Due in 1 day', 'Start now while there is time.'], [60, '1 hour left', 'Finish up and submit.'], [0, 'Due now', 'Time to hand it in.']].map(([before, when, tip]) => ({
     at: dueAt(x) - (before as number) * 60_000, title: `${when}: ${x.name}`, body: `${dueLabel(x)}. ${tip}`,
   }))));
-  // Huwag isabay ang aya sa paalala ng deadline.
-  const taken = new Set(due.map(r => r.at));
-  return daily.filter(r => !taken.has(r.at)).concat(due).filter(r => r.at > now).sort((a, b) => a.at - b.at).slice(0, 100);
+  // Huwag isabay ang aya sa ibang paalala. Mauuna ang tunay na paalala sa limit na 100.
+  const real = due.concat(lessons, tests).filter(r => r.at > now).sort((x, y) => x.at - y.at).slice(0, 100);
+  const taken = new Set(real.map(r => r.at));
+  const nudges = daily.filter(r => r.at > now && !taken.has(r.at)).slice(0, 100 - real.length);
+  return real.concat(nudges).sort((a, b) => a.at - b.at);
 }
 const bytes = (s: string) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
 

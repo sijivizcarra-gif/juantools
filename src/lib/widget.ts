@@ -36,7 +36,7 @@ export function widgetLink(pin?: 'tasks' | 'cal'): string {
     .slice(0, 20).map(([date, text]) => [date, String(text).slice(0, 60)]));
   const data = {
     c,
-    d: list('juantools-deadlines').filter(x => String(x.date) >= today).sort((a, b) => String(a.date).localeCompare(String(b.date)))
+    d: list('juantools-deadlines').concat(list('juantools-exams').map(x => ({ name: `${x.type}: ${x.subject}`, date: x.date, time: x.time }))).filter(x => String(x.date) >= today).sort((a, b) => String(a.date).localeCompare(String(b.date)))
       .slice(0, 30).map(x => [String(x.name).slice(0, 60), x.date, String(x.time ?? '')]),
     t: list('juantools-tasks').filter(x => !x.done).slice(0, 30).map(x => String(x.text).slice(0, 60)),
     g: [goals.filter(x => x.done).length, goals.length],

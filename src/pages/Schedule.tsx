@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import Card from '../components/Card';
+import { getNotifyEnabled } from '../lib/deadlines';
+import { syncPush } from '../lib/push';
 import { askDelete } from '../lib/confirm';
 import { clock, DAYS, examAt, load, overlap, until, type Class, type Exam } from '../lib/schedule';
 import { newSubject, type Subject } from '../lib/subjects';
@@ -17,6 +19,8 @@ export default function Schedule() {
   const [e, setE] = useState<Exam>();
   useEffect(() => save('juantools-classes', classes), [classes]);
   useEffect(() => save('juantools-exams', exams), [exams]);
+  // Palitan ang mga naka-schedule na paalala kapag may binago o binura.
+  useEffect(() => { void syncPush(load('juantools-deadlines'), getNotifyEnabled()); }, [classes, exams]);
   const subjects = load<Subject>('juantools-subjects');
   const clash = c && overlap(classes, c);
   const sorted = [...exams].sort((a, b) => +examAt(a) - +examAt(b)), now = new Date();
@@ -63,6 +67,7 @@ export default function Schedule() {
         <div className="sch-seg">{DAYS.map((d, i) => <button type="button" key={d} aria-pressed={day === i + 1} onClick={() => setDay(i + 1)}>{d}</button>)}</div>
         {shown.map(x => row(x.id, x.subject, `${clock(x.start)} to ${clock(x.end)}${x.room && `, ${x.room}`}`, () => setC(x), () => setClasses(classes.filter(y => y.id !== x.id))))}
         {!shown.length && <p>No classes on this day.</p>}
+        <p className="muted">Reminders follow the Reminders switch on Home.</p>
         <button type="button" className="sch-main" onClick={() => setC({ id: newId(), subject: '', day, start: '08:00', end: '09:00', room: '' })}>Add class</button>
       </> : <>
         {sorted.filter(x => examAt(x) > now).map(examRow)}
