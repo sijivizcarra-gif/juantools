@@ -7,3 +7,8 @@ import './styles/themes.css';
 import './styles/motion.css';
 
 createRoot(document.getElementById('root')!).render(<App />);
+
+const net = () => document.documentElement.toggleAttribute('data-offline', !navigator.onLine);
+addEventListener('online', net);
+addEventListener('offline', net);
+net();

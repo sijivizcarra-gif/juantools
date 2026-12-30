@@ -21,19 +21,22 @@ async function call(path: string, body?: object): Promise<Reply & { ok: boolean 
 
 /** Sino ang naka-log in. Kapag expired ang access cookie, nagre-refresh muna. */
 export function useUser() {
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<User | null>(() => { try { return JSON.parse(localStorage.getItem('juantools-user') ?? 'null'); } catch { return null; } });
+  useEffect(() => { try { if (user) localStorage.setItem('juantools-user', JSON.stringify(user)); } catch { /* puno */ } }, [user]);
   useEffect(() => {
     void (async () => {
       let r = await call('me');
       if (!r.ok) r = await call('refresh');
       if (r.ok && r.user) setUser(r.user);
+      // Sinabi ng server na hindi na naka-log in (hindi lang nawalan ng internet).
+      else if (navigator.onLine && r.error !== 'Cannot reach the server. Please try again.') { localStorage.removeItem('juantools-user'); setUser(null); }
     })();
   }, []);
   const logout = async () => {
     // I-upload muna ang lahat. Kapag pumalya, hindi buburahin ang nasa phone.
     if (!(await beforeLogout(user?.email ?? ''))) return false;
     const r = await call('logout', {});
-    if (r.ok) await wipeAndRestart();
+    if (r.ok) { localStorage.removeItem('juantools-user'); await wipeAndRestart(); }
     return r.ok;
   };
   return { user, setUser, logout };

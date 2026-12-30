@@ -178,3 +178,5 @@ html[data-page=install] body .ft{display:none}
 .limit-back{position:fixed;inset:0;z-index:120;display:flex;overflow-y:auto;padding:calc(16px + env(safe-area-inset-top,0px)) 16px calc(16px + env(safe-area-inset-bottom,0px));background:#0f0d1c99}
 html body .limit-back .limit-card{margin:auto;max-width:420px}
 .limit-juan{display:block;max-width:260px;margin:0 auto}
+
+html[data-offline]::after{content:'Offline';position:fixed;top:calc(8px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:9999;padding:4px 14px;border-radius:50px;background:var(--ink);color:var(--bg);font-size:12px;font-weight:800;pointer-events:none}

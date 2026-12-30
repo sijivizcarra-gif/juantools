@@ -1,4 +1,26 @@
-// Para sa notifications at pag-install. Walang caching, kaya laging bago ang app.
+// Offline: naka-save ang buong app. Ang /api/ at OCR ay laging kailangan ng internet.
+const VERSION = 'dev';
+const FILES = [];
+const CACHE = 'juantools-app-' + VERSION;
+self.addEventListener('install', event => {
+  event.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))));
+});
+self.addEventListener('activate', event => {
+  event.waitUntil(caches.keys()
+    .then(keys => Promise.all(keys.filter(k => k.startsWith('juantools-app-') && k !== CACHE).map(k => caches.delete(k))))
+    .then(() => self.clients.claim()));
+});
+self.addEventListener('fetch', event => {
+  const req = event.request, url = new URL(req.url);
+  if (req.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api/') || url.pathname.startsWith('/ocr/')) return;
+  if (req.mode === 'navigate') {
+    // Internet muna para laging bago; kapag walang sagot sa loob ng 4 na segundo, ang naka-save.
+    event.respondWith(fetch(req, { signal: AbortSignal.timeout(4000) }).catch(async () => (await caches.match('/', { cacheName: CACHE })) || Response.error()));
+    return;
+  }
+  event.respondWith(caches.match(req, { ignoreVary: true }).then(hit => hit || fetch(req)));
+});
+
 self.addEventListener('notificationclick', event => {
   event.notification.close();
   event.waitUntil(self.clients.matchAll({ type: 'window' }).then(all => all[0] ? all[0].focus() : self.clients.openWindow('/')));
