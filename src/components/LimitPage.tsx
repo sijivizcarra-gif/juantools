@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import LimitJuan from './LimitJuan';
+import '../styles/limit.css';
 
 /** Lumalabas kapag naubos ng guest ang libreng AI generate. Puwedeng isara. */
 export default function LimitPage() {
@@ -20,14 +21,17 @@ export default function LimitPage() {
   }, [open]);
   if (!open) return null;
   return createPortal(
-    <div className="limit-back" role="dialog" aria-modal="true" aria-labelledby="limit-title">
-      <section className="card coffee limit-card">
-        <LimitJuan />
-        <h2 id="limit-title">Ubos na ang limit mo ngayong araw</h2>
-        <p>Pagod na si Juan sa mga free generate mo. Log in para unlimited, o balik ka na lang bukas.</p>
-        <button type="button" className="main" ref={main} onClick={() => { setOpen(false); dispatchEvent(new Event('juantools-login')); }}>Log in</button>
-        <button type="button" onClick={() => setOpen(false)}>Not now, balik ako bukas</button>
-        <p>Libre pa rin ang ibang tools.</p>
-      </section>
+    <div className="lp" role="dialog" aria-modal="true" aria-labelledby="limit-title" aria-describedby="limit-text">
+      <button type="button" className="lp-close" aria-label="Close" onClick={() => setOpen(false)}>✕</button>
+      <main className="lp-body">
+        <div className="lp-art"><LimitJuan /></div>
+        <div className="lp-copy">
+          <h1 id="limit-title">You’ve reached today’s free limit</h1>
+          <p id="limit-text">Juan needs a rest. Log in to keep generating, or come back tomorrow for more free tries.</p>
+          <button type="button" className="lp-go" ref={main} onClick={() => { setOpen(false); dispatchEvent(new Event('juantools-login')); }}>Log in to continue</button>
+          <button type="button" className="lp-later" onClick={() => setOpen(false)}>Maybe tomorrow</button>
+          <p className="lp-note">All other tools are still free to use.</p>
+        </div>
+      </main>
     </div>, document.body);
 }
