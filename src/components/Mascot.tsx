@@ -1,4 +1,4 @@
-import { wearing, type Wear } from '../lib/streak';
+import { buddy, wearing, type Wear } from '../lib/streak';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 // Juan the carabao
@@ -59,14 +59,15 @@ function Friend({ wear, size }: { wear: 'tarsier' | 'eagle'; size: number }) {
   );
 }
 
-function JuanSvg({ size, mood }: { size: number; mood: Mood }) {
+function JuanSvg({ size, mood, mine }: { size: number; mood: Mood; mine?: boolean }) {
   const [wear, setWear] = useState(wearing);
+  const [pal, setPal] = useState(buddy);
   useEffect(() => {
-    const change = () => setWear(wearing());
+    const change = () => { setWear(wearing()); setPal(buddy()); };
     addEventListener('juantools-wear', change);
     return () => removeEventListener('juantools-wear', change);
   }, []);
-  if (wear === 'tarsier' || wear === 'eagle') return <Friend wear={wear} size={size} />;
+  if (mine && pal !== 'carabao') return <Friend wear={pal} size={size} />;
   return (
     <svg width={size} height={size} viewBox="0 0 120 120" role="img" aria-label={`Juan the carabao, ${mood}`}>
       <path d="M32 50C12 56 0 42 6 22q10 20 32 14ZM88 50c20 6 32-8 26-28q-10 20-32 14Z" fill="#6d5a50" />
@@ -86,7 +87,7 @@ function JuanSvg({ size, mood }: { size: number; mood: Mood }) {
   );
 }
 
-export default function Mascot({ size, mood = 'happy', interactive = false, hello }: { size: number; mood?: Mood; interactive?: boolean; hello?: string }) {
+export default function Mascot({ size, mood = 'happy', interactive = false, hello, mine = false }: { size: number; mood?: Mood; interactive?: boolean; hello?: string; mine?: boolean }) {
   const [pets, setPets] = useState(0);
   const [activeMood, setActiveMood] = useState<Mood | null>(null);
   const [quote, setQuote] = useState<string | null>(null);
@@ -131,7 +132,7 @@ export default function Mascot({ size, mood = 'happy', interactive = false, hell
     );
   }, [clearTimers, pets]);
 
-  if (!interactive) return <JuanSvg size={size} mood={mood} />;
+  if (!interactive) return <JuanSvg size={size} mood={mood} mine={mine} />;
 
   return (
     <span className="juan-wrap">
@@ -148,7 +149,7 @@ export default function Mascot({ size, mood = 'happy', interactive = false, hell
         onClick={pet}
       >
         <span key={hopKey} className={hopKey > 0 ? 'juan-hop' : undefined}>
-          <JuanSvg size={size} mood={activeMood ?? mood} />
+          <JuanSvg size={size} mood={activeMood ?? mood} mine={mine} />
         </span>
       </button>
       {hopKey > 0 && (

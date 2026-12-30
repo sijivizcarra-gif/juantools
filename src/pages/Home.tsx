@@ -138,7 +138,7 @@ export default function Home() {
     <>
       <div className="home-top wide">
         <section className="today">
-          <div className="who"><h2>Today</h2><Mascot size={82} mood={mood} interactive hello={greeting(name)} /></div>
+          <div className="who"><h2>Today</h2><Mascot mine size={82} mood={mood} interactive hello={greeting(name)} /></div>
           {!list.length && <button type="button" className="more" onClick={toDeadlines}>No deadlines yet. Add one →</button>}
           {sorted.slice(0, 3).map(x => {
             return <p key={x.id}><span>{x.name}</span><b className={minutesLeft(x) < 0 ? 'late' : ''}>{countdown(x)}</b></p>;

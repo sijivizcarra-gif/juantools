@@ -4,6 +4,11 @@ import { BAR, outline, type Item, type Page, type Photo } from './model';
 /** Loaded photos by asset id, filled by image() in files.ts. */
 export const pictures = new Map<string, HTMLImageElement>();
 
+/** Ang mga litrato ay nasa phone lang kung saan ito idinagdag. */
+function missing(c: CanvasRenderingContext2D, x: number, y: number) {
+  c.save(); c.fillStyle = '#6e6a86'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.font = '700 22px Nunito, system-ui, sans-serif'; c.fillText('Picture not available on this device', x, y); c.restore();
+}
 /** The title bar and resize corner are left out of exported files. */
 function drawPhoto(c: CanvasRenderingContext2D, p: Photo, chrome: boolean) {
   const [x, y] = [p.pts[0]!, p.pts[1]!], top = y + BAR, h = p.h - BAR, img = pictures.get(p.id);
@@ -12,6 +17,7 @@ function drawPhoto(c: CanvasRenderingContext2D, p: Photo, chrome: boolean) {
     const [l, t, r, b] = p.crop, W = img.naturalWidth, H = img.naturalHeight;
     c.drawImage(img, l * W, t * H, (r - l) * W, (b - t) * H, x, top, p.w, h);
   }
+  else missing(c, x + p.w / 2, top + h / 2);
   if (!chrome || p.locked) return;
   c.fillStyle = '#ffffff'; c.strokeStyle = '#c9c4f2'; c.lineWidth = 2;
   c.beginPath(); c.rect(x, y, p.w, BAR); c.fill(); c.stroke(); c.strokeRect(x, top, p.w, h);
@@ -81,6 +87,7 @@ export function drawPage(c: CanvasRenderingContext2D, page: Page, bg?: CanvasIma
   c.fillStyle = '#ffffff';
   c.fillRect(x1, y1, x2 - x1, y2 - y1);
   if (bg) c.drawImage(bg, 0, 0, page.w, page.h);
+  else if (page.bg) missing(c, page.w / 2, page.h / 2);
   else if (page.paper !== 'blank') {
     c.strokeStyle = '#dbe3ee'; c.lineWidth = 1; c.beginPath();
     for (let y = Math.ceil(y1 / 32) * 32; y < y2; y += 32) { c.moveTo(x1, y); c.lineTo(x2, y); }

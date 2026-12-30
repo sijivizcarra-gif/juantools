@@ -125,7 +125,12 @@ export default function Recall() {
     setError(''); setBusy('Creating questions');
     try {
       const saved = readyFor(ask.doc).filter(c => ask.mode === 'cards' || type !== 'True/False' || c.statement); // may sapat nang naka-save = walang bagong AI request
-      start(saved.length >= items ? saved : toCards(await generate(ask.doc, items, 'English', setBusy, kind, undefined, ask.mode === 'cards' ? 'cards' : 'quiz')));
+      if (saved.length >= items) start(saved);
+      else {
+        const made = await generate(ask.doc, items, 'English', setBusy, kind, undefined, ask.mode === 'cards' ? 'cards' : 'quiz');
+        if (made.length < items) alert(`Only ${made.length} of ${items} questions could be made. The file may be short, or the AI limit was reached.`);
+        start(toCards(made));
+      }
     } catch (e) { setError(e instanceof Error ? e.message : 'Something went wrong. Try again.'); }
     setBusy('');
   };

@@ -27,13 +27,20 @@ const handler = withAuth(['GET', 'PUT', 'DELETE'], async (request) => {
   }
   let body: { key?: unknown; hash?: unknown; data?: unknown } | null = null;
   try { body = await request.json(); } catch { /* sira ang JSON */ }
-  const { key: k, hash, data } = body ?? {};
+  const { key: k, hash, data, prev } = (body ?? {}) as { key?: unknown; hash?: unknown; data?: unknown; prev?: unknown };
   if (typeof k !== 'string' || !k || k.length > 300 || typeof hash !== 'string' || hash.length > 64
     || k.startsWith('asset:') || typeof data !== 'string' || data.length > MAX) return json(400, { error: 'Invalid data.' });
-  await supabaseAuth('/rest/v1/user_items?on_conflict=user_id,key', {
-    method: 'POST', accessToken, prefer: 'resolution=merge-duplicates', body: { key: k, hash, data },
-  });
-  return json(200, { ok: true });
+  // Lumang app (walang prev): gaya ng dati. Bago: isinusulat lang kapag walang ibang nagbago sa cloud.
+  if (prev === undefined) {
+    await supabaseAuth('/rest/v1/user_items?on_conflict=user_id,key', {
+      method: 'POST', accessToken, prefer: 'resolution=merge-duplicates', body: { key: k, hash, data },
+    });
+    return json(200, { ok: true });
+  }
+  const rows = typeof prev === 'string'
+    ? await supabaseAuth<unknown[]>(`/rest/v1/user_items?key=eq.${encodeURIComponent(k)}&hash=eq.${encodeURIComponent(prev)}`, { method: 'PATCH', accessToken, prefer: 'return=representation', body: { hash, data } })
+    : await supabaseAuth<unknown[]>('/rest/v1/user_items?on_conflict=user_id,key', { method: 'POST', accessToken, prefer: 'resolution=ignore-duplicates,return=representation', body: { key: k, hash, data } });
+  return rows?.length ? json(200, { ok: true }) : json(409, { error: 'Changed on another device.' });
 });
 
 export default { fetch: handler };
