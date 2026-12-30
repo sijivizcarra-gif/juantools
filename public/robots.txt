@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://juantools.vercel.app/sitemap.xml
