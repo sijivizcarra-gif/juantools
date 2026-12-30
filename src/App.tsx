@@ -9,6 +9,7 @@ import './lib/pwa';
 import InstallDialog from './components/InstallDialog';
 import PermissionDialog from './components/PermissionDialog';
 import FloatingTimer from './components/FloatingTimer';
+import LimitPage from './components/LimitPage';
 import WidgetPage from './components/WidgetPage';
 import WidgetAsk from './components/WidgetAsk';
 import Mascot from './components/Mascot';
@@ -173,6 +174,7 @@ export default function App() {
       )}
       <WidgetPage />
       <Streak signedIn={!!account.user} />
+      <LimitPage />
       <WidgetAsk ready={!showIntro && installDone && current.key === 'home'} />
       <FloatingTimer hidden={current.key === 'focus' || showIntro || moreOpen} />
     </>

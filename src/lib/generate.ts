@@ -31,7 +31,7 @@ async function start(retried = false): Promise<string> {
   if (res.ok) return data.pass ?? '';
   // Baka expired lang ang login: i-refresh muna.
   if (data.needLogin && !retried && (await fetch('/api/auth/refresh', { method: 'POST' })).ok) return start(true);
-  if (data.needLogin) dispatchEvent(new Event('juantools-login'));
+  if (data.needLogin) dispatchEvent(new Event('juantools-limit'));
   throw new Error(data.error ?? 'Could not reach the AI server.');
 }
 

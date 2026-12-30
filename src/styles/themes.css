@@ -173,3 +173,7 @@ html body .coffee-chips button[aria-pressed=true]{border:2px solid var(--brand);
 @media(prefers-reduced-motion:reduce){.hj-body,.hj-shadow,.hj-bits{animation:none}}
 .getapp-back{color:var(--brand)}
 html[data-page=install] body .ft{display:none}
+
+/* Ubos na ang libreng generate ng guest */
+.limit-back{position:fixed;inset:0;z-index:120;display:flex;overflow-y:auto;padding:calc(16px + env(safe-area-inset-top,0px)) 16px calc(16px + env(safe-area-inset-bottom,0px));background:#0f0d1c99}
+html body .limit-back .limit-card{margin:auto;max-width:420px}
