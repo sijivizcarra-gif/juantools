@@ -1,4 +1,3 @@
-import { activity } from './streak';
 import type { Item } from '../../api/generate';
 import type { Doc } from './documents';
 import { addFormulas } from './formulas';
@@ -73,7 +72,6 @@ export async function generate(doc: Doc, count: number, language: string, progre
     if (!found.size) { const bad = results.find(r => r.status === 'rejected'); if (bad?.status === 'rejected') throw bad.reason; }
   }
   if (!found.size) throw new Error('The lesson does not have enough content to make questions.');
-  activity();
   done.clear(); // pang-retry lang ito; ang bagong generate ay bagong tanong
   return [...found.values()];
 }

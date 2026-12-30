@@ -204,7 +204,7 @@ async function gate(env: Env, req: Request, body: { start?: unknown; pass?: unkn
   const user = await signedIn(env, req);
   if (user) {
     if (body.start) return reply(200, { pass: '' });
-    return await allow(env, 'user:' + user, 300, 86_400) ? null : reply(429, { error: 'Daily safety limit reached. Try again tomorrow.' });
+    return null; // walang limit ang naka-log in
   }
   const ip = (req.headers.get('x-real-ip') || req.headers.get('x-forwarded-for')?.split(',')[0] || 'unknown').trim();
   if (body.start) {
