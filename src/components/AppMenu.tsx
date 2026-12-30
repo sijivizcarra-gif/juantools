@@ -12,6 +12,11 @@ export default function AppMenu({ dark, onDark, user, setUser, logout }: Props) 
   const [authOpen, setAuthOpen] = useState(false);
   const [failed, setFailed] = useState(false);
   const closeAuth = useCallback(() => setAuthOpen(false), []);
+  useEffect(() => {
+    const login = () => setAuthOpen(true);
+    addEventListener('juantools-login', login);
+    return () => removeEventListener('juantools-login', login);
+  }, []);
   const name = typeof user?.user_metadata?.display_name === 'string' ? user.user_metadata.display_name : '';
   useEffect(() => {
     if (!open) return;
@@ -57,6 +62,7 @@ export default function AppMenu({ dark, onDark, user, setUser, logout }: Props) 
                 <p>JuanTools is a study toolkit for Filipino students.</p>
               </details>
             </div>
+            {user && <button type="button" onClick={() => { setOpen(false); dispatchEvent(new Event('juantools-streak')); }}>Study streak</button>}
             {user && <button type="button" className="menu-logout" onClick={async () => setFailed(!(await logout()))}>Log out</button>}
             {failed && <p role="status">Could not back up and log out. Check your internet and try again.</p>}
           </section>

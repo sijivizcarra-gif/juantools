@@ -1,3 +1,4 @@
+import { activity } from '../lib/streak';
 import { askDelete } from '../lib/confirm';
 import { useEffect, useState } from 'react';
 import '../styles/recall.css';
@@ -48,6 +49,7 @@ export default function Recall() {
   const correct = (q: Question, v?: string, marks?: Record<string, boolean>) => v !== undefined && (q.points ? !!marks?.[q.id] : q.choices.length ? v === q.a : matches(v, q.a));
   const score = (x: Session) => x.questions.filter(q => correct(q, x.picked[q.id], x.marks)).length;
   const finish = () => {
+    activity();
     if (!active) return;
     setS({ ...active, done: true });
     setDecks(d => {
@@ -155,6 +157,7 @@ export default function Recall() {
   const q = active?.questions[active.index];
   const card = flash && decks[flash.lesson]?.cards.find(c => c.id === flash.queue[0]);
   const rateCard = (r: 'Again' | 'Good') => {
+    activity();
     if (!flash || !card) return;
     setDecks(d => ({ ...d, [flash.lesson]: { ...d[flash.lesson], cards: d[flash.lesson].cards.map(c => c.id === card.id ? rate(c, r) : c) } }));
     setFlash({ ...flash, queue: flash.queue.slice(1), back: false });

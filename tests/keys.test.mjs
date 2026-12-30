@@ -21,8 +21,28 @@ test('key per feature, origin and limit', async () => {
     }
     used = [];
     assert.equal((await call({}, { origin: 'https://other.test' })).status, 403);
-    allowed = false;
-    assert.equal((await call({}, { 'x-real-ip': '1.2.3.4' })).status, 429);
-    assert.equal(used.length, 0);
+  } finally { globalThis.fetch = real; }
+});
+
+test('guest gets a signed pass and is blocked after the daily limit', async () => {
+  const real = fetch;
+  let starts = 0;
+  globalThis.fetch = async (url, init) => {
+    if (String(url).includes('auth_throttle')) return Response.json(JSON.parse(init.body).p_max === 3 ? ++starts <= 3 : true);
+    if (String(url).includes('/auth/v1/user')) return Response.json({ id: 'u1' });
+    return new Response('', { status: 500 });
+  };
+  Object.assign(process.env, { DEVICE_SECRET: 's'.repeat(40), SUPABASE_URL: 'https://db.test', SUPABASE_ANON_KEY: 'anon' });
+  try {
+    const first = await (await call({ start: true })).json();
+    assert.ok(first.pass);
+    assert.notEqual((await call({ pass: first.pass })).status, 429);
+    assert.equal((await call({ pass: first.pass + 'x' })).status, 429);
+    assert.equal((await call({})).status, 429);
+    await call({ start: true }); await call({ start: true });
+    const blocked = await call({ start: true });
+    assert.equal(blocked.status, 429);
+    assert.equal((await blocked.json()).needLogin, true);
+    assert.equal((await call({ start: true }, { cookie: '__Host-jt_access=t' })).status, 200);
   } finally { globalThis.fetch = real; }
 });

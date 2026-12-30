@@ -1,3 +1,4 @@
+import Streak from './components/Streak';
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import AppMenu from './components/AppMenu';
 import { useUser } from './components/Auth';
@@ -171,6 +172,7 @@ export default function App() {
         </div>
       )}
       <WidgetPage />
+      <Streak signedIn={!!account.user} />
       <WidgetAsk ready={!showIntro && installDone && current.key === 'home'} />
       <FloatingTimer hidden={current.key === 'focus' || showIntro || moreOpen} />
     </>

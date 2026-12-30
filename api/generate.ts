@@ -149,26 +149,6 @@ async function logCalls(env: Record<string, string | undefined>, rows: Call[]) {
   } catch { console.warn('AI log failed'); }
 }
 
-/** Limit kada IP gamit ang auth_throttle ng Supabase. false = sobra na. Kapag hindi ma-check, pinapayagan. */
-async function withinLimit(env: Record<string, string | undefined>, req: Request): Promise<boolean> {
-  const ip = (req.headers.get('x-real-ip') || req.headers.get('x-forwarded-for')?.split(',')[0] || '').trim();
-  const url = env.SUPABASE_URL?.trim(), key = env.SUPABASE_ANON_KEY?.trim();
-  if (env.LOCAL_DEV || !ip || !url || !key) return true;
-  try {
-    const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${env.DEVICE_SECRET ?? ''}:${ip}`));
-    const id = Array.from(new Uint8Array(hash), n => n.toString(16).padStart(2, '0')).join('');
-    for (const [name, max, seconds] of [['10m', 40, 600], ['day', 150, 86_400]] as const) {
-      const res = await fetch(`${new URL(url).origin}/rest/v1/rpc/auth_throttle`, {
-        method: 'POST', signal: AbortSignal.timeout(3000),
-        headers: { 'content-type': 'application/json', apikey: key, ...(key.startsWith('eyJ') ? { authorization: `Bearer ${key}` } : {}) },
-        body: JSON.stringify({ p_key: `ai:${name}:${id}`, p_max: max, p_seconds: seconds }),
-      });
-      if (!res.ok) console.warn('AI limit check failed', res.status);
-      else if (await res.json() === false) return false;
-    }
-  } catch { console.warn('AI limit check failed'); }
-  return true;
-}
 
 const sleep = (ms: number) => new Promise(done => setTimeout(done, ms));
 
@@ -186,12 +166,66 @@ async function geminiSlot(env: Record<string, string | undefined>, project: stri
   } catch { return true; }
 }
 
+// Guest: 3 AI generate kada araw (kada IP). Naka-login: walang bilang na nakikita, safety cap lang.
+const DAILY = 3;
+type Env = Record<string, string | undefined>;
+const hex = (b: ArrayBuffer) => Array.from(new Uint8Array(b), n => n.toString(16).padStart(2, '0')).join('');
+
+/** Naka-login ba? Tinatanong ang Supabase gamit ang access cookie. */
+async function signedIn(env: Env, req: Request): Promise<string> {
+  const token = (req.headers.get('cookie') ?? '').split(';').map(p => p.trim()).find(p => p.startsWith('__Host-jt_access='))?.slice(17);
+  if (!token) return '';
+  try {
+    const res = await fetch(`${new URL(env.SUPABASE_URL!.trim()).origin}/auth/v1/user`, { signal: AbortSignal.timeout(5000), headers: { apikey: env.SUPABASE_ANON_KEY!.trim(), authorization: `Bearer ${decodeURIComponent(token)}` } });
+    return res.ok ? String((await res.json()).id ?? '') : '';
+  } catch { return ''; }
+}
+async function sign(env: Env, text: string) {
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey('raw', enc.encode(env.DEVICE_SECRET ?? ''), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return hex(await crypto.subtle.sign('HMAC', key, enc.encode(text)));
+}
+async function allow(env: Env, name: string, max: number, seconds: number) {
+  const url = env.SUPABASE_URL?.trim(), key = env.SUPABASE_ANON_KEY?.trim();
+  try {
+    const res = await fetch(`${new URL(url!).origin}/rest/v1/rpc/auth_throttle`, {
+      method: 'POST', signal: AbortSignal.timeout(3000),
+      headers: { 'content-type': 'application/json', apikey: key!, ...(key!.startsWith('eyJ') ? { authorization: `Bearer ${key}` } : {}) },
+      body: JSON.stringify({ p_key: await sign(env, name), p_max: max, p_seconds: seconds }),
+    });
+    return !res.ok || (await res.json()) !== false; // kapag hindi ma-check, pinapayagan
+  } catch { return true; }
+}
+const needLogin = () => reply(429, { needLogin: true, error: 'You have used your free generations for today. Log in to continue.' });
+
+/** null = ituloy ang AI. Kapag may Response, iyon ang isasagot. */
+async function gate(env: Env, req: Request, body: { start?: unknown; pass?: unknown }): Promise<Response | null> {
+  if (env.LOCAL_DEV || !env.SUPABASE_URL || !env.SUPABASE_ANON_KEY || !env.DEVICE_SECRET) return body.start ? reply(200, { pass: '' }) : null;
+  const user = await signedIn(env, req);
+  if (user) {
+    if (body.start) return reply(200, { pass: '' });
+    return await allow(env, 'user:' + user, 300, 86_400) ? null : reply(429, { error: 'Daily safety limit reached. Try again tomorrow.' });
+  }
+  const ip = (req.headers.get('x-real-ip') || req.headers.get('x-forwarded-for')?.split(',')[0] || 'unknown').trim();
+  if (body.start) {
+    if (!await allow(env, 'guest:' + ip, DAILY, 86_400)) return needLogin();
+    const id = `${Date.now() + 600_000}.${crypto.randomUUID()}`;
+    return reply(200, { pass: `${id}.${await sign(env, `pass:${ip}:${id}`)}` });
+  }
+  const [until = '', nonce = '', mac = ''] = String(body.pass ?? '').split('.');
+  if (!(Number(until) > Date.now()) || mac !== await sign(env, `pass:${ip}:${until}.${nonce}`)) return needLogin();
+  return await allow(env, 'pass:' + nonce, 20, 600) ? null : needLogin();
+}
+
 export async function POST(req: Request) {
   const env = process.env;
   // Tanggihan ang tawag na galing sa ibang website.
   const origin = req.headers.get('origin');
   if (origin && !env.LOCAL_DEV && URL.parse(origin)?.host !== new URL(req.url).host) return reply(403, { error: 'Request origin is not allowed.' });
   const body = await req.json().catch(() => null);
+  const blocked = await gate(env, req, body ?? {});
+  if (blocked) return blocked;
+  if (body?.start) return reply(200, { pass: '' });
   // Sariling Gemini key kada feature; AI_KEY kapag walang laman.
   const feature = body?.kind === 'solve' && typeof body.style === 'string' ? 'MATH' : body?.feature === 'cards' ? 'CARDS' : 'QUIZ';
   // Sunod-sunod: Gemini (AI_*), tapos Groq, tapos OpenRouter. Kapag busy, ubos ang limit, o sira ang sagot, lilipat sa susunod.
@@ -205,7 +239,6 @@ export async function POST(req: Request) {
   if (!Number.isInteger(count) || count < 1 || count > 30 || !Array.isArray(source) || !source.length
     || !source.every(p => Number.isInteger(p?.n) && typeof p.text === 'string')
     || source.reduce((n, p) => n + p.text.length, 0) > 14_000) return reply(400, { error: 'Invalid request.' });
-  if (!await withinLimit(env, req)) return reply(429, { error: 'Too many requests. Please try again later.' });
   const difficulty = ['Easy', 'Normal', 'Hard'].includes(body.difficulty) ? body.difficulty : 'Normal';
   const avoid = Array.isArray(body.avoid) ? body.avoid.slice(0, 30).map((q: unknown) => text(q, 400)) : [];
   const cards = body.feature === 'cards';

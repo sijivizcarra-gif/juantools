@@ -52,6 +52,7 @@ function tick() {
   // Kapag may ibang tab na nakauna, huwag nang tumunog ulit.
   if (read(KEY)?.end !== state.end) return set({ ...loadTimer() });
   const isBreak = state.mode !== 0;
+  if (!isBreak) dispatchEvent(new Event('juantools-activity'));
   set({ left: 0, end: 0, notice: isBreak ? 'Break is over. Time to focus.' : 'Focus session done. Take a break.' });
   play(state.tone, isBreak);
   navigator.vibrate?.([200, 100, 200]);

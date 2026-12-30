@@ -1,3 +1,4 @@
+import { activity } from './streak';
 import type { Item } from '../../api/generate';
 import type { Doc } from './documents';
 import { addFormulas } from './formulas';
@@ -23,11 +24,23 @@ export function split(doc: Doc, count: number) {
 
 const done = new Map<string, Item[]>(); // tapos na parts, para hindi ulit bayaran sa retry
 
+/** Isang "start" kada generate: dito binibilang ang libreng gamit ng guest. */
+async function start(retried = false): Promise<string> {
+  const res = await fetch('/api/generate', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ start: true }) });
+  const data = await res.json().catch(() => ({}));
+  if (res.ok) return data.pass ?? '';
+  // Baka expired lang ang login: i-refresh muna.
+  if (data.needLogin && !retried && (await fetch('/api/auth/refresh', { method: 'POST' })).ok) return start(true);
+  if (data.needLogin) dispatchEvent(new Event('juantools-login'));
+  throw new Error(data.error ?? 'Could not reach the AI server.');
+}
+
 export async function generate(doc: Doc, count: number, language: string, progress: (m: string) => void, kind: 'choice' | 'identification' | 'solve' | 'explain' = 'choice',
   // Used by the Math Workspace only: a problem style, questions to skip, and each batch as soon as it arrives.
   more?: { style: string; avoid: string[]; onItems: (items: Item[]) => void },
   // Recall: kung aling button ang pinindot, para sa tamang API key.
   feature: 'cards' | 'quiz' = 'quiz') {
+  const pass = await start();
   const all = split(doc, count), parts = all.length;
   const found = new Map<string, Item>();
   // Dagdag na rounds kapag kulang: may mga item na hindi pumapasa sa check.
@@ -47,7 +60,7 @@ export async function generate(doc: Doc, count: number, language: string, progre
       };
       const saved = done.get(key);
       if (saved) return take(saved);
-      const res = await fetch('/api/generate', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pages, count: share, language, difficulty: 'Normal', kind, feature, formulas: true, avoid: [...(more?.avoid ?? []), ...found.keys()].slice(-30), style: more?.style }) });
+      const res = await fetch('/api/generate', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pass, pages, count: share, language, difficulty: 'Normal', kind, feature, formulas: true, avoid: [...(more?.avoid ?? []), ...found.keys()].slice(-30), style: more?.style }) });
       const data = await res.json().catch(() => ({}));
       if (res.status === 429) limited = true;
       if (!res.ok || !data.items) throw new Error(data.error ?? 'Could not reach the AI server.');
@@ -60,6 +73,7 @@ export async function generate(doc: Doc, count: number, language: string, progre
     if (!found.size) { const bad = results.find(r => r.status === 'rejected'); if (bad?.status === 'rejected') throw bad.reason; }
   }
   if (!found.size) throw new Error('The lesson does not have enough content to make questions.');
+  activity();
   done.clear(); // pang-retry lang ito; ang bagong generate ay bagong tanong
   return [...found.values()];
 }

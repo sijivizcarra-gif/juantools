@@ -1,3 +1,4 @@
+import { wearing, type Wear } from '../lib/streak';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 // Juan the carabao
@@ -34,7 +35,38 @@ const faces = {
   sad: <>{eyes(62)}<path d="M38 50l12-5M82 50l-12-5M50 96q10-9 20 0" {...line} /><path d="M80 68q7 10 0 12t0-12Z" fill="#7cc4f5" /></>,
 };
 
+function Gear({ wear }: { wear: Wear }) {
+  if (wear === 'glasses') return <g fill="none" stroke="#2e201b" strokeWidth="3"><circle cx="45" cy="60" r="11" /><circle cx="75" cy="60" r="11" /><path d="M56 60h8" /></g>;
+  if (wear === 'cap') return <g><path d="M60 6l44 16-44 16-44-16z" fill="#1e1b2e" /><path d="M38 31v12q22 10 44 0V31L60 39z" fill="#2f2b4a" /><path d="M96 25v20" stroke="#f5b700" strokeWidth="3" /></g>;
+  return null;
+}
+/** Tarsier at Philippine eagle: mga pet na nakukuha sa streak. */
+function Friend({ wear, size }: { wear: 'tarsier' | 'eagle'; size: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 120 120" role="img" aria-label={wear === 'eagle' ? 'Philippine eagle' : 'Tarsier'}>
+      {wear === 'tarsier' ? <>
+        <path d="M24 46Q2 30 14 12q20 4 28 22ZM96 46q22-16 10-34-20 4-28 22Z" fill="#b98a63" />
+        <circle cx="60" cy="66" r="42" fill="#b98a63" />
+        {[40, 80].map(x => <g key={x}><circle cx={x} cy="60" r="19" fill="#f5c15a" /><circle cx={x} cy="60" r="12" fill="#2e201b" /><circle cx={x + 4} cy="55" r="4" fill="#fff" /></g>)}
+        <path d="M54 88q6 6 12 0" fill="none" stroke="#2e201b" strokeWidth="3" strokeLinecap="round" />
+      </> : <>
+        <path d="M22 50L6 24l26 12L30 6l20 24L60 2l10 28L90 6l-2 30 26-12-16 26Z" fill="#8a5a36" />
+        <circle cx="60" cy="68" r="40" fill="#f4ead8" />
+        {[44, 76].map(x => <g key={x}><circle cx={x} cy="60" r="7" fill="#4a7fb5" /><circle cx={x} cy="60" r="3.500" fill="#1e1b2e" /></g>)}
+        <path d="M49 72q11-8 22 0 2 18-11 28-4-8-11-28Z" fill="#59606b" />
+      </>}
+    </svg>
+  );
+}
+
 function JuanSvg({ size, mood }: { size: number; mood: Mood }) {
+  const [wear, setWear] = useState(wearing);
+  useEffect(() => {
+    const change = () => setWear(wearing());
+    addEventListener('juantools-wear', change);
+    return () => removeEventListener('juantools-wear', change);
+  }, []);
+  if (wear === 'tarsier' || wear === 'eagle') return <Friend wear={wear} size={size} />;
   return (
     <svg width={size} height={size} viewBox="0 0 120 120" role="img" aria-label={`Juan the carabao, ${mood}`}>
       <path d="M32 50C12 56 0 42 6 22q10 20 32 14ZM88 50c20 6 32-8 26-28q-10 20-32 14Z" fill="#6d5a50" />
@@ -46,9 +78,10 @@ function JuanSvg({ size, mood }: { size: number; mood: Mood }) {
       <ellipse cx="50" cy="81" rx="3" ry="4" fill="#9a6255" /><ellipse cx="70" cy="81" rx="3" ry="4" fill="#9a6255" />
       <g fill="#ef9a9a" opacity=".6"><circle cx="34" cy="73" r="6" /><circle cx="86" cy="73" r="6" /></g>
       <g className="juan-hat">
-        <path d="M60 8Q86 20 108 42Q60 30 12 42Q34 20 60 8Z" fill="#f0c56e" stroke="#9a6d28" strokeWidth="2.5" strokeLinejoin="round" />
+        <path d="M60 8Q86 20 108 42Q60 30 12 42Q34 20 60 8Z" fill={wear === 'gold' ? '#ffcc00' : '#f0c56e'} stroke={wear === 'gold' ? '#b07d00' : '#9a6d28'} strokeWidth="2.5" strokeLinejoin="round" />
       </g>
       {faces[mood]}
+      <Gear wear={wear} />
     </svg>
   );
 }
