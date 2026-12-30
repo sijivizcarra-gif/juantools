@@ -177,3 +177,4 @@ html[data-page=install] body .ft{display:none}
 /* Ubos na ang libreng generate ng guest */
 .limit-back{position:fixed;inset:0;z-index:120;display:flex;overflow-y:auto;padding:calc(16px + env(safe-area-inset-top,0px)) 16px calc(16px + env(safe-area-inset-bottom,0px));background:#0f0d1c99}
 html body .limit-back .limit-card{margin:auto;max-width:420px}
+.limit-juan{display:block;max-width:260px;margin:0 auto}

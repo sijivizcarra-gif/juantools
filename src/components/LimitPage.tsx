@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import TiredJuan from './TiredJuan';
+import LimitJuan from './LimitJuan';
 
 /** Lumalabas kapag naubos ng guest ang libreng AI generate. Puwedeng isara. */
 export default function LimitPage() {
@@ -22,7 +22,7 @@ export default function LimitPage() {
   return createPortal(
     <div className="limit-back" role="dialog" aria-modal="true" aria-labelledby="limit-title">
       <section className="card coffee limit-card">
-        <TiredJuan />
+        <LimitJuan />
         <h2 id="limit-title">Ubos na ang limit mo ngayong araw</h2>
         <p>Pagod na si Juan sa mga free generate mo. Log in para unlimited, o balik ka na lang bukas.</p>
         <button type="button" className="main" ref={main} onClick={() => { setOpen(false); dispatchEvent(new Event('juantools-login')); }}>Log in</button>
