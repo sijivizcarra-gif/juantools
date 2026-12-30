@@ -1,0 +1,44 @@
+name: Screens
+on: workflow_dispatch
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm i playwright@1.55.0 && npx playwright install --with-deps chromium
+      - run: |
+          cat > shots.mjs <<'JS'
+          import { chromium } from 'playwright';
+          import fs from 'node:fs';
+          const sizes = { phone360: [360, 740], phone390: [390, 844], tablet: [768, 1024], desktop: [1366, 768] };
+          const pages = ['home','focus','recall','pdf','grades','baon','math','companion','coffee','deadline','install'];
+          const browser = await chromium.launch(), report = [];
+          fs.mkdirSync('out');
+          for (const [name, [width, height]] of Object.entries(sizes)) {
+            const context = await browser.newContext({ viewport: { width, height }, isMobile: width < 800, hasTouch: width < 800, timezoneId: 'Asia/Manila' });
+            await context.addInitScript(() => {
+              for (const k of ['juantools-perms', 'juantools-install-seen', 'juantools-widget-asked']) localStorage.setItem(k, '1');
+              sessionStorage.setItem('juantools-intro-seen', '1');
+            });
+            for (const p of pages) {
+              const page = await context.newPage(), errors = [];
+              page.on('pageerror', e => errors.push(e.message));
+              try {
+                await page.goto('https://juantools.vercel.app/#' + p, { waitUntil: 'networkidle', timeout: 45000 });
+                await page.waitForTimeout(3500);
+                const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+                await page.screenshot({ path: `out/${name}-${p}.jpg`, type: 'jpeg', quality: 55, fullPage: true });
+                if (wide > 1 || errors.length) report.push(`${name} ${p}: overflow ${wide}px ${errors.join(' | ')}`);
+              } catch (e) { report.push(`${name} ${p}: ${e.message.split('\n')[0]}`); }
+              await page.close();
+            }
+            await context.close();
+          }
+          fs.writeFileSync('out/report.txt', report.join('\n') || 'No overflow or page errors found.');
+          console.log(fs.readFileSync('out/report.txt', 'utf8'));
+          await browser.close();
+          JS
+          node shots.mjs
+      - uses: actions/upload-artifact@v4
+        with: { name: screens, path: out }
