@@ -1,8 +1,12 @@
 name: Screens
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/screens.yml']
 jobs:
   shots:
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
@@ -11,26 +15,63 @@ jobs:
           cat > shots.mjs <<'JS'
           import { chromium } from 'playwright';
           import fs from 'node:fs';
-          const sizes = { phone360: [360, 740], phone390: [390, 844], tablet: [768, 1024], desktop: [1366, 768] };
-          const pages = ['home','focus','recall','pdf','grades','baon','math','companion','coffee','deadline','install'];
+          const site = 'https://juantools.vercel.app/';
+          const sizes = {
+            'phone-portrait': [390, 844, true], 'phone-landscape': [844, 390, true],
+            'tablet-portrait': [820, 1180, true], 'tablet-landscape': [1180, 820, true],
+            'laptop-portrait': [768, 1366, false], 'laptop-landscape': [1366, 768, false],
+          };
+          // [file name, page, buttons to press in order]
+          const shots = ['home','focus','recall','pdf','grades','baon','math','companion','schedule','coffee','deadline','install'].map(p => [p, p, []]).concat([
+            ['menu', 'home', ['.menu-btn >> visible=true']],
+            ['more-tools', 'home', ['.tab-more']],
+            ['recall-folder', 'recall', ['.folder >> nth=0']],
+            ['schedule-options', 'schedule', ['[aria-label="Classes options"]']],
+            ['schedule-class-days', 'schedule', ['[aria-label="Classes options"]', '.sch-menu >> text=Class days']],
+            ['schedule-add-class', 'schedule', ['[aria-label="Classes options"]', '.sch-menu >> text=Add class']],
+            ['schedule-add-exam', 'schedule', ['[aria-label="Exams options"]', '.sch-menu >> text=Add exam']],
+          ]);
           const browser = await chromium.launch(), report = [];
           fs.mkdirSync('out');
-          for (const [name, [width, height]] of Object.entries(sizes)) {
-            const context = await browser.newContext({ viewport: { width, height }, isMobile: width < 800, hasTouch: width < 800, timezoneId: 'Asia/Manila' });
+          for (const [size, [width, height, touch]] of Object.entries(sizes)) {
+            const context = await browser.newContext({ viewport: { width, height }, isMobile: touch, hasTouch: touch, timezoneId: 'Asia/Manila' });
             await context.addInitScript(() => {
-              for (const k of ['juantools-perms', 'juantools-install-seen', 'juantools-widget-asked']) localStorage.setItem(k, '1');
-              sessionStorage.setItem('juantools-intro-seen', '1');
+              for (const k of ['juantools-perms', 'juantools-install-seen', 'juantools-widget-asked', 'juantools-intro-seen']) {
+                localStorage.setItem(k, '1'); sessionStorage.setItem(k, '1');
+              }
+              // Sample data only, so the pages are not empty.
+              const date = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);
+              const put = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+              put('juantools-classes', [
+                { id: 'a', subject: 'Math', day: 1, start: '08:00', end: '09:00', room: 'CE 22' },
+                { id: 'b', subject: 'Araling Panlipunan', day: 1, start: '09:30', end: '11:00', room: 'CE 25' },
+                { id: 'c', subject: 'Science', day: 4, start: '13:00', end: '14:30', room: '' },
+              ]);
+              put('juantools-exams', [{ id: 'e', subject: 'Math', type: 'Midterm', date, time: '08:00', room: 'CE 22', notes: '' }]);
+              put('juantools-subjects', [{ id: 's1', name: 'Math', color: '#c9b6f5' }, { id: 's2', name: 'Science', color: '#d2e8d0' }]);
+              put('juantools-deadlines', [{ id: 1, name: 'Research paper', date, time: '17:00' }]);
             });
-            for (const p of pages) {
+            for (const [name, hash, clicks] of shots) {
               const page = await context.newPage(), errors = [];
               page.on('pageerror', e => errors.push(e.message));
               try {
-                await page.goto('https://juantools.vercel.app/#' + p, { waitUntil: 'networkidle', timeout: 45000 });
-                await page.waitForTimeout(3500);
-                const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-                await page.screenshot({ path: `out/${name}-${p}.jpg`, type: 'jpeg', quality: 55, fullPage: true });
-                if (wide > 1 || errors.length) report.push(`${name} ${p}: overflow ${wide}px ${errors.join(' | ')}`);
-              } catch (e) { report.push(`${name} ${p}: ${e.message.split('\n')[0]}`); }
+                await page.goto(site + '#' + hash, { waitUntil: 'networkidle', timeout: 45000 });
+                await page.waitForTimeout(2500);
+                let missing = false;
+                for (const c of clicks) {
+                  const target = page.locator(c).first();
+                  if (!(await target.isVisible())) { missing = c; break; }
+                  await target.click({ timeout: 5000 });
+                  await page.waitForTimeout(700);
+                }
+                if (missing) report.push(`${size} ${name}: skipped, no ${missing} on this screen`);
+                else {
+                  const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+                  fs.mkdirSync('out/' + size, { recursive: true });
+                  await page.screenshot({ path: `out/${size}/${name}.jpg`, type: 'jpeg', quality: 60, fullPage: !clicks.length });
+                  if (wide > 1 || errors.length) report.push(`${size} ${name}: overflow ${wide}px ${errors.join(' | ')}`);
+                }
+              } catch (e) { report.push(`${size} ${name}: ${e.message.split('\n')[0]}`); }
               await page.close();
             }
             await context.close();
