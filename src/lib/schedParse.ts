@@ -9,6 +9,8 @@ const DAY: [RegExp, number[]][] = [[/\bMWF\b/i, [1, 3, 5]], [/\bT\.?TH\b/i, [2, 
 const ROOM = /\b(?:room|rm\.?|lab)\s*[-:#]?\s*[A-Za-z]?\d{1,4}[A-Za-z]?\b(?![:.]\d)/i;
 const EXAM = /\b(prelims?|midterms?|semi[- ]?finals?|finals?|quiz|exam)\b/i;
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+/** Room na walang bracket at sobrang space. */
+export const cleanRoom = (s: string) => s.replace(/^[(\[{]+|[)\]}]+$/g, '').replace(/\s+/g, ' ').trim();
 const two = (n: number) => String(n).padStart(2, '0');
 
 /** Walang AM/PM: ang 7 hanggang 11 ay umaga, ang 12 hanggang 6 ay hapon. */
@@ -17,7 +19,16 @@ function clock24(h: number, m: number, ap?: string) {
   if (ap) h = (h % 12) + (/p/i.test(ap) ? 12 : 0); else if (h >= 1 && h <= 6) h += 12;
   return `${two(h)}:${two(m)}`;
 }
+const COMPACT = /\b(\d{2})(\d{2})\s*(?:-|–|—|to)\s*(\d{2})(\d{2})\b/;
 export function times(s: string): [string, string] | null {
+  // 0700-0930 (24-oras, walang colon). Hindi ito taon tulad ng 2024-2025.
+  if (!/(19|20)\d\d\s*[-–—]\s*(19|20)\d\d/.test(s)) {
+    const c = s.match(COMPACT);
+    if (c) {
+      const a = clock24(+c[1]!, +c[2]!), b = clock24(+c[3]!, +c[4]!);
+      if (a && b && a < b) return [a, b];
+    }
+  }
   const m = s.match(TIME);
   if (m) {
     const end = clock24(+m[4]!, +(m[5] ?? 0), m[6]);
@@ -60,7 +71,7 @@ export function parseLines(text: string, now = new Date()): Found[] {
     if (days.length && !t && !subject) { current = days; continue; }
     if (!subject || !/[a-z]{2}/i.test(subject) || (!t && !date)) continue;
     if (/^(day|days|time|room|subject|section|course|date)$/i.test(subject)) continue;
-    const base = { subject, start: t?.[0] ?? '', end: t?.[1] ?? '', room };
+    const base = { subject, start: t?.[0] ?? '', end: t?.[1] ?? '', room: cleanRoom(room) };
     if (date) out.push({ ...base, kind: 'exam', day: 1, date, type: type });
     else for (const day of days.length ? days : current.length ? current : [-1]) out.push({ ...base, kind: 'class', day, date: '', type: '' });
   }
@@ -102,7 +113,7 @@ export function parseTimetable(lines: Line[]): Found[] {
     if (!subject || !/[a-z]{2}/i.test(subject)) continue;
     const day = days[row]!.day;
     if (out.some(x => x.day === day && x.start === range[0] && x.subject === subject)) continue;
-    out.push({ kind: 'class', subject, day, date: '', type: '', start: range[0], end: range[1], room: below.join(' ').replace(/\s+/g, ' ').trim() });
+    out.push({ kind: 'class', subject, day, date: '', type: '', start: range[0], end: range[1], room: cleanRoom(below.join(' ')) });
   }
   return out;
 }

@@ -1,5 +1,6 @@
 import { processDocument } from './documents';
-import { parseGrid, parseLines, parseTimetable, type Found, type Line, type Word } from './schedParse';
+import { detect } from './schedLayout';
+import type { Found, Line, Word } from './schedParse';
 
 /** Lahat ay binabasa sa phone; walang ipinapadala. */
 export async function readSchedule(file: File, progress: (m: string) => void): Promise<Found[]> {
@@ -37,8 +38,5 @@ export async function readSchedule(file: File, progress: (m: string) => void): P
       } finally { await task.destroy(); }
     }
   }
-  const tt = parseTimetable(lines);
-  if (tt.length) return tt;
-  const grid = parseGrid(words);
-  return grid.length ? grid : parseLines(text);
+  return detect(words, lines, text).items;
 }
