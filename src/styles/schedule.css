@@ -11,7 +11,7 @@
 .sch-list{flex:1;min-width:0;padding:4px 12px;display:flex;flex-direction:column;justify-content:center}
 .sch-list p{margin:0;font-size:13px;opacity:.7}
 /* Pare-pareho ang tatlong column, kahit ilang klase at kahit walang room */
-html body .sch-list button{display:grid;grid-template-columns:64px minmax(0,1fr) 58px;align-items:center;column-gap:10px;width:100%;min-height:52px;margin:0;padding:8px 0;border:0;border-radius:0;background:none;box-shadow:none;color:var(--ink);text-align:left}
+html body .sch-list button{display:grid;grid-template-columns:64px minmax(0,1fr) 58px;align-items:center;column-gap:10px;width:100%;min-height:52px;margin:0;padding:8px 0;border:0;border-radius:0!important;background:none;box-shadow:none;color:var(--ink);text-align:left}
 html body .sch-list button+button{border-top:1.5px dashed var(--line)}
 .sch-list i{grid-column:1;font-style:normal;font-size:11px;line-height:1.4;font-variant-numeric:tabular-nums;white-space:nowrap;opacity:.7}
 .sch-list i::first-line{font-size:12px;font-weight:800}
