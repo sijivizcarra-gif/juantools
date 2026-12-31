@@ -2,6 +2,8 @@ import { useContext, useEffect, useState } from 'react';
 import { NameContext, firstName } from '../lib/greeting';
 import '../styles/schedule.css';
 import Card from '../components/Card';
+import ScheduleImport from '../components/ScheduleImport';
+import type { Found } from '../lib/schedParse';
 import { isNotifySupported } from '../lib/deadlines';
 import { useReminders } from '../lib/useReminders';
 import '../styles/home.css';
@@ -36,6 +38,22 @@ export default function Schedule() {
   useEffect(() => { void syncPush(deadlines, reminders.on); }, [classes, exams, days, reminders.on]);
   const [menu, setMenu] = useState('');
   const [picking, setPicking] = useState(false);
+  const [importing, setImporting] = useState(false);
+  // Dagdag lang: walang binubura, at nilalaktawan ang dati nang nandoon.
+  const addImported = (rows: Found[]) => {
+    const nextC = [...classes], nextE = [...exams];
+    for (const r of rows) {
+      const subject = r.subject.trim();
+      ensureSubject(subject);
+      if (r.kind === 'class') {
+        if (!nextC.some(x => x.day === r.day && x.start === r.start && x.subject.toLowerCase() === subject.toLowerCase())) nextC.push({ id: newId(), subject, day: r.day, start: r.start, end: r.end, room: r.room });
+      } else if (!nextE.some(x => x.date === r.date && x.time === r.start && x.subject.toLowerCase() === subject.toLowerCase())) nextE.push({ id: newId(), subject, type: r.type || 'Exam', date: r.date, time: r.start, room: r.room, notes: '' });
+    }
+    // Ipakita ang araw na may bagong klase.
+    const nextDays = WEEK.filter(d => days.includes(d) || rows.some(r => r.kind === 'class' && r.day === d));
+    save('juantools-class-days', nextDays); setDays(nextDays);
+    setClasses(nextC); setExams(nextE); setImporting(false);
+  };
   const toggleDay = (d: number) => {
     const next = WEEK.filter(x => (x === d ? !days.includes(d) : days.includes(x)));
     if (!next.length) return;
@@ -57,6 +75,7 @@ export default function Schedule() {
   // Magsimula sa itaas ang form, hindi sa gitna.
   const editing = !!c || !!e;
   useEffect(() => { if (editing) scrollTo(0, 0); }, [editing]);
+  if (importing) return <ScheduleImport onSave={addImported} onClose={() => setImporting(false)} />;
   if (c) return (
     <Card className="sch-edit"><form className="sch-form" onSubmit={ev => { ev.preventDefault(); if (c.end <= c.start || !c.subject.trim()) return; ensureSubject(c.subject); setClasses([...classes.filter(x => x.id !== c.id), c]); setC(undefined); }}>
       <h2>{classes.some(x => x.id === c.id) ? 'Edit class' : 'Add class'}</h2>{list}
@@ -107,6 +126,7 @@ export default function Schedule() {
           <div className="sch-shade" onClick={() => setMenu('')} />
           <div className="sch-menu">
             <button type="button" onClick={() => { setMenu(''); onAdd(); }}>{add}</button>
+            <button type="button" onClick={() => { setMenu(''); setImporting(true); scrollTo(0, 0); }}>Import from file</button>
             {kind === 'classes' && <button type="button" onClick={() => { setMenu(''); setPicking(true); }}>Class days</button>}
             {isNotifySupported() && <button type="button" onClick={() => { setMenu(''); reminders.toggle(); }}>{reminders.on ? 'Turn reminders off' : 'Turn reminders on'}</button>}
             <button type="button" onClick={() => toggleHome(kind)}>{onHome[kind] ? 'Remove from Home' : 'Show on Home'}</button>
