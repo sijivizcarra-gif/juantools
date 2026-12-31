@@ -46,6 +46,8 @@ function Deadlines({ list, setList, ask }: { list: Deadline[]; setList: (l: Dead
     setList(next);
     try { localStorage.setItem(KEY, JSON.stringify(next)); } catch { /* hindi ma-save */ }
   };
+  // Lalabas lang ang card kapag may deadline. Naka-mount pa rin para ma-update ang reminders.
+  if (!list.length) return null;
   return (
     <Card>
       <div className="dl-head">
@@ -60,7 +62,6 @@ function Deadlines({ list, setList, ask }: { list: Deadline[]; setList: (l: Dead
         </div>
       </div>
       {notifyMsg && <p className="muted" role="status" style={{ textAlign: 'left', fontSize: 12.5 }}>{notifyMsg}</p>}
-      {list.length === 0 && <button type="button" onClick={() => goDeadline()}>No deadlines yet. Add one</button>}
       {list.map(x => {
         const m = minutesLeft(x), a = Math.abs(m);
         const [big, unit] = a >= 1440 ? [Math.floor(a / 1440), a >= 2880 ? 'days' : 'day'] : a >= 60 ? [Math.floor(a / 60), a >= 120 ? 'hrs' : 'hr'] : [a, 'min'];
@@ -129,6 +130,14 @@ export default function Home() {
         </nav>
       </div>
 
+      <div className="home-bottom wide">
+        <CalendarCard deadlines={list} />
+        <div className="dl-col">
+          <HomeSchedule />
+          <div id="deadlines"><Deadlines list={list} setList={setList} ask={ask} /></div>
+        </div>
+      </div>
+
       <section className="fel-promo wide" aria-label="Fel Reviewers">
         <Mascot size={58} mood="thinking" />
         <div className="fel-copy">
@@ -137,15 +146,6 @@ export default function Home() {
         </div>
         <a className="cta fel-btn" href="https://fel-reviewers.web.app/" target="_blank" rel="noopener noreferrer">Try Fel Reviewers ↗</a>
       </section>
-
-      <HomeSchedule />
-
-      <div className="home-bottom wide">
-        <CalendarCard deadlines={list} />
-        <div className="dl-col">
-          <div id="deadlines"><Deadlines list={list} setList={setList} ask={ask} /></div>
-        </div>
-      </div>
 
       <section className="home-hero wide" aria-label="JuanTools study focus">
         <span className="hero-eyebrow">Study workspace</span>

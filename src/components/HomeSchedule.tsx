@@ -20,9 +20,10 @@ export default function HomeSchedule() {
     items = classes.filter(x => x.day === day && (i > 0 || x.end > hhmm)).sort((a, b) => a.start.localeCompare(b.start));
   }
   const exams = load<Exam>('juantools-exams').filter(x => examAt(x) > now).sort((a, b) => +examAt(a) - +examAt(b)).slice(0, 2);
+  if (!showClasses && !exams.length) return null;
   const open = (toExams: boolean) => { if (toExams) sessionStorage.setItem('juantools-goto-exams', '1'); location.hash = 'schedule'; };
 
-  return <div className="home-sched wide">
+  return <div className="home-sched">
     {showClasses && <Card>
       <div className="dl-head"><h2>Classes</h2><span className="hs-when">{!items.length ? '' : day === now.getDay() ? 'Today' : dayName(day)}</span></div>
       {!items.length && <button type="button" onClick={() => open(false)}>No classes yet. Add one</button>}
@@ -30,9 +31,8 @@ export default function HomeSchedule() {
         <b>{clock(x.start)}</b><span>{x.subject}<small>Until {clock(x.end)}{x.room && `, ${x.room}`}</small></span>
       </button>)}
     </Card>}
-    {showExams && <Card>
+    {showExams && exams.length > 0 && <Card>
       <div className="dl-head"><h2>Exams</h2></div>
-      {!exams.length && <button type="button" onClick={() => open(true)}>No upcoming exams. Add one</button>}
       {exams.map(x => <button type="button" className="hs-row" key={x.id} onClick={() => open(true)}>
         <b>{until(+examAt(x) - +now)}</b><span>{x.subject}<small>{x.type}, {examAt(x).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}, {clock(x.time)}</small></span>
       </button>)}

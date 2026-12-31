@@ -147,3 +147,8 @@ html body .home-sched button.hs-row{display:grid;grid-template-columns:76px minm
 .hs-row>b{font-size:13px;line-height:1.3}
 .hs-row span{font-weight:800;overflow-wrap:anywhere}
 .hs-row small{display:block;font-size:12px;font-weight:600;color:var(--mute)}
+/* Walang card sa kanan: igitna ang calendar para walang bakanteng kalahati. */
+@media(min-width:900px){
+  .home-bottom:not(:has(.dl-col .card)){grid-template-columns:minmax(0,1fr)}
+  .home-bottom:not(:has(.dl-col .card))>:first-child{width:100%;max-width:600px;justify-self:center}
+}
