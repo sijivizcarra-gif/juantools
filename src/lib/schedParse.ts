@@ -59,9 +59,50 @@ export function parseLines(text: string, now = new Date()): Found[] {
     const subject = tidy(rest.replace(EXAM, ' '));
     if (days.length && !t && !subject) { current = days; continue; }
     if (!subject || !/[a-z]{2}/i.test(subject) || (!t && !date)) continue;
+    if (/^(day|days|time|room|subject|section|course|date)$/i.test(subject)) continue;
     const base = { subject, start: t?.[0] ?? '', end: t?.[1] ?? '', room };
     if (date) out.push({ ...base, kind: 'exam', day: 1, date, type: type });
     else for (const day of days.length ? days : current.length ? current : [-1]) out.push({ ...base, kind: 'class', day, date: '', type: '' });
+  }
+  return out;
+}
+
+
+export type Line = { text: string; x0: number; x1: number; y: number };
+const DAY_NAMES = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+const dayOf = (t: string) => { const m = t.trim().toLowerCase().match(/^(sun|mon|tue|wed|thu|fri|sat)[a-z]*\.?$/); return m ? DAY_NAMES.indexOf(m[1]!) : -1; };
+const median = (a: number[]) => { const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)] ?? 0; };
+
+/**
+ * Timetable na araw ang nasa kaliwa (row) at oras ang nasa itaas (column).
+ * Bawat cell na may oras ay isang klase: subject ang nasa itaas nito, room ang nasa ibaba.
+ */
+export function parseTimetable(lines: Line[]): Found[] {
+  const days = lines.flatMap(l => { const d = dayOf(l.text); return d >= 0 && l.text.trim().length <= 12 ? [{ ...l, day: d }] : []; }).sort((a, b) => a.y - b.y);
+  if (days.length < 3) return [];
+  const gap = median(days.slice(1).map((d, i) => d.y - days[i]!.y)) || 1;
+  // Kung aling araw ang row ng linya; -1 kung nasa header o footer.
+  const rowOf = (y: number) => {
+    let best = -1, dist = Infinity;
+    days.forEach((d, i) => { const k = Math.abs(d.y - y); if (k < dist) { dist = k; best = i; } });
+    return dist <= gap / 2 ? best : -1;
+  };
+  const rest = lines.filter(l => dayOf(l.text) < 0);
+  const PAD = 15;
+  const out: Found[] = [];
+  for (const anchor of rest) {
+    const range = times(anchor.text);
+    if (!range?.[1]) continue; // ang cell ay may buong oras (may end)
+    const row = rowOf(anchor.y);
+    if (row < 0) continue;
+    const cell = rest.filter(l => rowOf(l.y) === row && l.x0 <= anchor.x1 + PAD && l.x1 >= anchor.x0 - PAD);
+    const above = cell.filter(l => l.y < anchor.y - 1).sort((a, b) => a.y - b.y).map(l => l.text);
+    const below = cell.filter(l => l.y > anchor.y + 1).sort((a, b) => a.y - b.y).map(l => l.text);
+    const subject = above.join(' ').replace(/\s+/g, ' ').trim();
+    if (!subject || !/[a-z]{2}/i.test(subject)) continue;
+    const day = days[row]!.day;
+    if (out.some(x => x.day === day && x.start === range[0] && x.subject === subject)) continue;
+    out.push({ kind: 'class', subject, day, date: '', type: '', start: range[0], end: range[1], room: below.join(' ').replace(/\s+/g, ' ').trim() });
   }
   return out;
 }

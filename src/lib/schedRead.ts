@@ -1,10 +1,10 @@
 import { processDocument } from './documents';
-import { parseGrid, parseLines, type Found, type Word } from './schedParse';
+import { parseGrid, parseLines, parseTimetable, type Found, type Line, type Word } from './schedParse';
 
 /** Lahat ay binabasa sa phone; walang ipinapadala. */
 export async function readSchedule(file: File, progress: (m: string) => void): Promise<Found[]> {
   if (file.size > 20 * 1024 * 1024) throw new Error('The file must be 20 MB or smaller.');
-  let words: Word[] = [], text = '';
+  let words: Word[] = [], lines: Line[] = [], text = '';
   if (file.type.startsWith('image/')) {
     progress('Reading the picture');
     const { createWorker } = await import('tesseract.js');
@@ -13,7 +13,9 @@ export async function readSchedule(file: File, progress: (m: string) => void): P
     try {
       const { data } = await worker.recognize(file, {}, { text: true, blocks: true });
       text = data.text;
-      words = (data.blocks ?? []).flatMap(b => b.paragraphs.flatMap(p => p.lines.flatMap(l => l.words))).map(w => ({ text: w.text, x: (w.bbox.x0 + w.bbox.x1) / 2, y: (w.bbox.y0 + w.bbox.y1) / 2 }));
+      const all = (data.blocks ?? []).flatMap(b => b.paragraphs.flatMap(p => p.lines));
+      words = all.flatMap(l => l.words).map(w => ({ text: w.text, x: (w.bbox.x0 + w.bbox.x1) / 2, y: (w.bbox.y0 + w.bbox.y1) / 2 }));
+      lines = all.map(l => ({ text: l.text.trim(), x0: l.bbox.x0, x1: l.bbox.x1, y: (l.bbox.y0 + l.bbox.y1) / 2 })).filter(l => l.text);
     } finally { await worker.terminate(); }
   } else {
     const doc = await processDocument(file, progress, false);
@@ -25,9 +27,18 @@ export async function readSchedule(file: File, progress: (m: string) => void): P
         const page = await (await task.promise).getPage(1);
         const height = page.getViewport({ scale: 1 }).height;
         words = (await page.getTextContent()).items.flatMap(i => ('str' in i && i.str.trim() ? [{ text: i.str, x: i.transform[4] + i.width / 2, y: height - i.transform[5] }] : []));
+        // Pagsamahin ang mga salita sa parehong linya (malapit ang y).
+        const sorted = [...words].sort((a, b) => a.y - b.y || a.x - b.x);
+        for (const w of sorted) {
+          const last = lines[lines.length - 1];
+          if (last && Math.abs(last.y - w.y) < 4) { last.text += ' ' + w.text; last.x0 = Math.min(last.x0, w.x); last.x1 = Math.max(last.x1, w.x); }
+          else lines.push({ text: w.text, x0: w.x, x1: w.x, y: w.y });
+        }
       } finally { await task.destroy(); }
     }
   }
+  const tt = parseTimetable(lines);
+  if (tt.length) return tt;
   const grid = parseGrid(words);
   return grid.length ? grid : parseLines(text);
 }
