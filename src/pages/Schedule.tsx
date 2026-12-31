@@ -97,7 +97,6 @@ export default function Schedule() {
     <div className="dl-head sch-head" id={kind === 'exams' ? 'sch-exams' : undefined}>
       <h3>{title}</h3>
       <div className="dl-actions">
-        {isNotifySupported() && <button type="button" className="dl-chip-btn" aria-pressed={reminders.on} onClick={reminders.toggle}>{reminders.on ? 'Reminders on' : 'Reminders'}</button>}
         <button type="button" className="sch-more" aria-label={`${title} options`} aria-expanded={menu === kind} onClick={() => setMenu(menu === kind ? '' : kind)}>
           <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="12" cy="19" r="2" /></svg>
         </button>
@@ -106,6 +105,7 @@ export default function Schedule() {
           <div className="sch-menu">
             <button type="button" onClick={() => { setMenu(''); onAdd(); }}>{add}</button>
             {kind === 'classes' && <button type="button" onClick={() => { setMenu(''); setPicking(true); }}>Class days</button>}
+            {isNotifySupported() && <button type="button" onClick={() => { setMenu(''); reminders.toggle(); }}>{reminders.on ? 'Turn reminders off' : 'Turn reminders on'}</button>}
             <button type="button" onClick={() => toggleHome(kind)}>{onHome[kind] ? 'Remove from Home' : 'Show on Home'}</button>
           </div>
         </>}

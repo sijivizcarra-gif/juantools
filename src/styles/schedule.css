@@ -29,7 +29,7 @@ html body button.sch-del{color:#c0362c}
 /* Curly title, centered, with a little space before the schedule */
 @font-face{font-family:'Pacifico';src:url('../assets/fonts/pacifico.woff2') format('woff2');font-weight:400;font-display:swap}
 .sch-page header{text-align:center}
-.sch-page header h2.sch-title{font-family:'Pacifico',cursive;font-weight:400;font-size:clamp(26px,8vw,36px);line-height:1.5;color:var(--brand);margin:0 0 6px;overflow-wrap:anywhere}
+.sch-page header h2.sch-title{font-family:'Pacifico',cursive;font-weight:400;font-size:clamp(32px,10vw,46px);line-height:1.5;color:var(--brand);margin:2vh 0;overflow-wrap:anywhere}
 .sch-head{position:relative;scroll-margin-top:90px}
 .sch-page .sch-head h3{margin:0}
 html body .sch-head button.sch-more{width:40px;min-height:40px;padding:0;border:0;background:transparent;box-shadow:none;color:var(--ink);display:grid;place-items:center}
