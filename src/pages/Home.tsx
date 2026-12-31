@@ -3,6 +3,8 @@ import { NameContext, greeting } from '../lib/greeting';
 import CalendarCard from '../components/CalendarCard';
 import Card from '../components/Card';
 import ScheduleSummary from '../components/ScheduleSummary';
+import HomeSchedule from '../components/HomeSchedule';
+import { useReminders } from '../lib/useReminders';
 import { askDelete } from '../lib/confirm';
 import Mascot from '../components/Mascot';
 import { GooeyText } from '../components/ui/gooey-text-morphing';
@@ -30,8 +32,7 @@ const load = (): Deadline[] => {
 
 const goDeadline = (id = 0) => { sessionStorage.setItem('juantools-goto-edit', String(id)); location.hash = 'deadline'; };
 function Deadlines({ list, setList, ask }: { list: Deadline[]; setList: (l: Deadline[]) => void; ask: number }) {
-  const [notifyOn, setNotifyOn] = useState(getNotifyEnabled);
-  const [notifyMsg, setNotifyMsg] = useState('');
+  const { on: notifyOn, message: notifyMsg, toggle: toggleNotify } = useReminders(list);
 
   useEffect(() => { if (ask) goDeadline(); }, [ask]);
   useEffect(() => {
@@ -45,32 +46,6 @@ function Deadlines({ list, setList, ask }: { list: Deadline[]; setList: (l: Dead
     setList(next);
     try { localStorage.setItem(KEY, JSON.stringify(next)); } catch { /* hindi ma-save */ }
   };
-  useEffect(() => {
-    const sync = () => {
-      setNotifyOn(getNotifyEnabled());
-      if (getNotifyEnabled()) { setNotifyMsg('Reminders enabled!'); notifyDueDeadlines(list, true); }
-    };
-    addEventListener('juantools-perms', sync);
-    return () => removeEventListener('juantools-perms', sync);
-  }, [list]);
-
-  const toggleNotify = () => {
-    setNotifyMsg('');
-    if (notifyOn) {
-      setNotifyEnabled(false);
-      setNotifyOn(false);
-      setNotifyMsg('Reminders paused.');
-      return;
-    }
-    if (!isNotifySupported()) { setNotifyMsg('Notifications are not supported here.'); return; }
-    // Hindi pa pinapayagan: sariling pop-up muna bago ang tanong ng browser.
-    if (Notification.permission !== 'granted') { dispatchEvent(new Event('juantools-ask-perms')); return; }
-    setNotifyEnabled(true);
-    setNotifyOn(true);
-    notifyDueDeadlines(list, true);
-    setNotifyMsg('Reminders enabled!');
-  };
-
   return (
     <Card>
       <div className="dl-head">
@@ -162,6 +137,8 @@ export default function Home() {
         </div>
         <a className="cta fel-btn" href="https://fel-reviewers.web.app/" target="_blank" rel="noopener noreferrer">Try Fel Reviewers ↗</a>
       </section>
+
+      <HomeSchedule />
 
       <div className="home-bottom wide">
         <CalendarCard deadlines={list} />

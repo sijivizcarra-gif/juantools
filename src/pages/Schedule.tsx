@@ -2,7 +2,9 @@ import { useContext, useEffect, useState } from 'react';
 import { NameContext, firstName } from '../lib/greeting';
 import '../styles/schedule.css';
 import Card from '../components/Card';
-import { getNotifyEnabled } from '../lib/deadlines';
+import { isNotifySupported } from '../lib/deadlines';
+import { useReminders } from '../lib/useReminders';
+import '../styles/home.css';
 import { syncPush } from '../lib/push';
 import { askDelete } from '../lib/confirm';
 import { clock, DAYS, examAt, load, overlap, until, type Class, type Exam } from '../lib/schedule';
@@ -27,8 +29,13 @@ export default function Schedule() {
   const [e, setE] = useState<Exam>();
   useEffect(() => save('juantools-classes', classes), [classes]);
   useEffect(() => save('juantools-exams', exams), [exams]);
+  const [deadlines] = useState(() => load<never>('juantools-deadlines'));
+  const reminders = useReminders(deadlines);
   // Palitan ang mga naka-schedule na paalala kapag may binago o binura.
-  useEffect(() => { void syncPush(load('juantools-deadlines'), getNotifyEnabled()); }, [classes, exams]);
+  useEffect(() => { void syncPush(deadlines, reminders.on); }, [classes, exams, reminders.on]);
+  const [menu, setMenu] = useState('');
+  const [onHome, setOnHome] = useState(() => ({ classes: localStorage.getItem('juantools-home-classes') === '1', exams: localStorage.getItem('juantools-home-exams') === '1' }));
+  const toggleHome = (kind: 'classes' | 'exams') => { save(`juantools-home-${kind}`, onHome[kind] ? 0 : 1); setOnHome({ ...onHome, [kind]: !onHome[kind] }); setMenu(''); };
   const subjects = load<Subject>('juantools-subjects');
   const clash = c && overlap(classes, c);
   const sorted = [...exams].sort((a, b) => +examAt(a) - +examAt(b)), now = new Date();
@@ -77,13 +84,33 @@ export default function Schedule() {
       <span className="sch-left">{examAt(x) > now ? until(+examAt(x) - +now) : 'Done'}</span>
     </button>
   );
+  const head = (kind: 'classes' | 'exams', title: string, add: string, onAdd: () => void) => (
+    <div className="dl-head sch-head" id={kind === 'exams' ? 'sch-exams' : undefined}>
+      <h3>{title}</h3>
+      <div className="dl-actions">
+        {isNotifySupported() && <button type="button" className="dl-chip-btn" aria-pressed={reminders.on} onClick={reminders.toggle}>{reminders.on ? 'Reminders on' : 'Reminders'}</button>}
+        <button type="button" className="sch-more" aria-label={`${title} options`} aria-expanded={menu === kind} onClick={() => setMenu(menu === kind ? '' : kind)}>
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="12" cy="19" r="2" /></svg>
+        </button>
+        {menu === kind && <>
+          <div className="sch-shade" onClick={() => setMenu('')} />
+          <div className="sch-menu">
+            <button type="button" onClick={() => { setMenu(''); onAdd(); }}>{add}</button>
+            <button type="button" onClick={() => toggleHome(kind)}>{onHome[kind] ? 'Remove from Home' : 'Show on Home'}</button>
+          </div>
+        </>}
+      </div>
+    </div>
+  );
   return (
     <div className="sch-page">
-      <header><h2>{name ? `${firstName(name)}’s` : 'My'} Schedule</h2><small>{now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</small></header>
+      <header><h2 className="sch-title">{name ? `${firstName(name)}’s` : 'My'} Schedule</h2></header>
+      {head('classes', 'Classes', 'Add class', () => setC({ id: newId(), subject: '', day: Math.max(today, 1), start: '08:00', end: '09:00', room: '' }))}
+      {reminders.message && <p className="muted" role="status">{reminders.message}</p>}
       {order.map((d, i) => {
         const items = classes.filter(x => x.day === d).sort((a, b) => a.start.localeCompare(b.start));
         return (
-          <section key={d} className={`sch-day${i % 2 ? ' flip' : ''}${d === today ? ' today' : ''}`} aria-label={DAYS[d - 1]}>
+          <section key={d} className={`sch-day${i % 2 ? ' flip' : ''}${d === today ? ' is-today' : ''}`} aria-label={DAYS[d - 1]}>
             <div className="sch-tab" style={{ background: tones[d - 1] }}>{DAYS[d - 1]!.toUpperCase()}{d === today && <small>Today</small>}</div>
             <div className="sch-list">
               {items.map(x => <button type="button" key={x.id} onClick={() => setC(x)}><i>{clock(x.start)}<br />{clock(x.end)}</i><b>{x.subject}</b>{x.room && <em>{x.room}</em>}</button>)}
@@ -92,13 +119,11 @@ export default function Schedule() {
           </section>
         );
       })}
-      <button type="button" className="sch-main" onClick={() => setC({ id: newId(), subject: '', day: Math.max(today, 1), start: '08:00', end: '09:00', room: '' })}>Add class</button>
-      <h3 id="sch-exams">Exams</h3>
+      {head('exams', 'Exams', 'Add exam', () => setE({ id: newId(), subject: '', type: 'Midterm', date: '', time: '08:00', room: '', notes: '' }))}
       {upcoming.map(examRow)}
       {!upcoming.length && <p className="muted">No upcoming exams.</p>}
       {done.length > 0 && <><h3>Done</h3>{done.map(examRow)}</>}
-      <button type="button" className="sch-main" onClick={() => setE({ id: newId(), subject: '', type: 'Midterm', date: '', time: '08:00', room: '', notes: '' })}>Add exam</button>
-      <p className="muted">Tap a class or exam to edit. Reminders follow the Reminders switch on Home.</p>
+      <p className="muted">Tap a class or exam to edit it.</p>
     </div>
   );
 }

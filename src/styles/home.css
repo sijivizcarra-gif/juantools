@@ -140,3 +140,10 @@ html body .today .more{display:block;width:100%;margin-bottom:8px;background:tra
 
 html[data-page=home] body .tools .t-schedule{background:var(--block-lime)}
 html[data-page=home] body .tools .t-exams{background:var(--block-pink)}
+/* Schedule cards added to Home */
+.home-sched{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.hs-when{font-size:13px;font-weight:800;color:var(--mute)}
+html body .home-sched button.hs-row{display:grid;grid-template-columns:76px minmax(0,1fr);align-items:center;gap:10px;width:100%;margin:8px 0 0;padding:10px 12px;border:0;border-radius:16px;background:var(--soft);box-shadow:none;color:var(--ink);text-align:left}
+.hs-row>b{font-size:13px;line-height:1.3}
+.hs-row span{font-weight:800;overflow-wrap:anywhere}
+.hs-row small{display:block;font-size:12px;font-weight:600;color:var(--mute)}
