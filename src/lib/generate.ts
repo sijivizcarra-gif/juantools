@@ -34,7 +34,7 @@ async function start(retried = false): Promise<string> {
   throw new Error(data.error ?? 'Could not reach the AI server.');
 }
 
-export async function generate(doc: Doc, count: number, language: string, progress: (m: string) => void, kind: 'choice' | 'identification' | 'solve' | 'explain' = 'choice',
+export async function generate(doc: Doc, count: number, language: string, progress: (m: string, done?: number) => void, kind: 'choice' | 'identification' | 'solve' | 'explain' = 'choice',
   // Used by the Math Workspace only: a problem style, questions to skip, and each batch as soon as it arrives.
   more?: { style: string; avoid: string[]; onItems: (items: Item[]) => void },
   // Recall: kung aling button ang pinindot, para sa tamang API key.
@@ -44,9 +44,10 @@ export async function generate(doc: Doc, count: number, language: string, progre
   const found = new Map<string, Item>();
   // Dagdag na rounds kapag kulang: may mga item na hindi pumapasa sa check.
   let limited = false; // 429: huwag nang umulit, nauubos lang lalo ang limit
-  for (let round = 0; round < 3 && found.size < count && !limited; round++) {
+  for (let round = 0; round < 3 && found.size < (round ? Math.ceil(count * 0.8) : count) && !limited; round++) {
     const need = count - found.size, calls = Math.min(parts, need);
     progress(round ? `Adding ${need} more questions` : 'Reading the whole lesson and creating questions');
+    let finished = 0;
     const results = await Promise.allSettled(Array.from({ length: calls }, async (_, i) => {
       const pages = all[(Math.floor(i * all.length / calls) + round) % all.length];
       const share = Math.floor(need / calls) + (i < need % calls ? 1 : 0);
@@ -64,6 +65,7 @@ export async function generate(doc: Doc, count: number, language: string, progre
       if (res.status === 429) limited = true;
       if (!res.ok || !data.items) throw new Error(data.error ?? 'Could not reach the AI server.');
       done.set(key, data.items);
+      progress(`${++finished} of ${calls} parts done`, finished / calls);
       // Personal formulas are a bonus: a problem here must never stop the questions.
       try { if (Array.isArray(data.formulas)) addFormulas(data.formulas); } catch { /* skipped */ }
       return take(data.items as Item[]);

@@ -2,8 +2,8 @@
 import katex from 'katex';
 import { mathRules } from './_lib/prompts/shared.js';
 import { checkRules, solveRules, styleRule, workspaceRules } from './_lib/prompts/math.js';
-import { explainRules, quizRules, reviewRules, termRules } from './_lib/prompts/quiz.js';
-import { cardRules, cardReviewRules } from './_lib/prompts/cards.js';
+import { explainRules, quizRules, termRules } from './_lib/prompts/quiz.js';
+import { cardRules } from './_lib/prompts/cards.js';
 export { mathRules, solveRules, styleRule, workspaceRules, explainRules, termRules };
 declare const process: { env: Record<string, string | undefined> };
 export type Item = { q: string; a: string; wrong: string[]; explanation: string; page: number; statement?: string; falseStatement?: string; points?: string[] };
@@ -251,7 +251,7 @@ export async function POST(req: Request) {
   // collect: ang unang request lang ang humihingi ng formulas.
   const ask = async (instructions: string, content: unknown, collect = false): Promise<unknown> => {
     const extra = collect && body.formulas === true ? formulaRules : '';
-    const queue = [...providers.entries()], retried = new Set<number>();
+    const queue = [...providers.entries()], retried = new Set<number>(), plain = new Set<number>();
     for (let q = 0; q < queue.length; q++) {
       const [i, { url, key, model }] = queue[q]!;
       const gemini = url.includes('googleapis');
@@ -268,9 +268,10 @@ export async function POST(req: Request) {
         const res = await fetch(url, {
           method: 'POST', signal: AbortSignal.timeout(30_000),
           headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },
-          body: JSON.stringify({ model, messages: [{ role: 'system', content: instructions + extra }, { role: 'user', content: JSON.stringify(content) }] }),
+          body: JSON.stringify({ model, ...(gemini && !plain.has(i) ? { reasoning_effort: 'low' } : {}), messages: [{ role: 'system', content: instructions + extra }, { role: 'user', content: JSON.stringify(content) }] }),
         });
         call.s = res.status;
+        if (res.status === 400 && gemini && !plain.has(i)) { plain.add(i); queue.splice(q + 1, 0, queue[q]!); continue; }
         if (res.status === 429) limited = true;
         // Daily quota ba ang 429? Binabasa lang ang error message para sa log.
         if (res.status === 429) {
@@ -332,9 +333,8 @@ export async function POST(req: Request) {
   if (!draft.length) return limited
     ? reply(429, { error: 'AI limit reached. Try again later.' })
     : reply(502, { error: 'No usable reply from the AI. Try again.' });
-  const review = cards ? cardReviewRules : reviewRules;
-  const checked = validate(await ask(review, { lesson: source, draft }), pages, count);
-  return done(checked.length ? checked : draft.slice(0, count));
+  // Isang pasada lang para sa quiz at flashcards: kalahati ang hintay. Sinasala pa rin ng validate().
+  return done(draft.slice(0, count));
   } finally {
     await logCalls(env, calls);
   }

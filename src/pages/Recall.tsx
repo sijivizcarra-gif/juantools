@@ -5,6 +5,9 @@ import { useEffect, useState } from 'react';
 import '../styles/recall.css';
 import M from '../components/MathText';
 import Mascot from '../components/Mascot';
+import LoadingPop from '../components/LoadingPop';
+import { cleanPasted } from '../lib/pasted';
+import '../styles/loading.css';
 import SubjectForm from '../components/SubjectForm';
 import { dueCards, ensureSubject, folderOf, same, textOn, type Folders, type Subject } from '../lib/subjects';
 import { urgency } from '../lib/urgency';
@@ -57,6 +60,7 @@ export default function Recall() {
   const [editing, setEditing] = useState<Subject | 'new'>();
   useEffect(() => save('juantools-subjects', subjects), [subjects]);
   useEffect(() => save('juantools-lesson-folders', folders), [folders]);
+  const [progressDone, setDone] = useState(0);
   useEffect(() => { listDocuments().then(setDocs); }, []);
   useEffect(() => save('juantools-decks', decks), [decks]);
   useEffect(() => save('juantools-study', s), [s]);
@@ -157,7 +161,7 @@ export default function Recall() {
       const saved = readyFor(ask.doc).filter(c => ask.mode === 'cards' || type !== 'True/False' || c.statement); // may sapat nang naka-save = walang bagong AI request
       if (saved.length >= items) start(saved);
       else {
-        const made = await generate(ask.doc, items, 'English', setBusy, kind, undefined, ask.mode === 'cards' ? 'cards' : 'quiz');
+        const made = await generate(ask.doc, items, 'English', (m, d) => { setBusy(m); setDone(d ?? 0); }, kind, undefined, ask.mode === 'cards' ? 'cards' : 'quiz');
         if (made.length < items) alert(`Only ${made.length} of ${items} questions could be made. The file may be short, or the AI limit was reached.`);
         start(toCards(made));
       }
@@ -175,7 +179,7 @@ export default function Recall() {
     if (pasted.trimStart().startsWith('Using ONLY the lesson') || pasted.trimStart().startsWith('[page '))
       return setError('That is the prompt, not the AI reply. Send the prompt to your AI chat app first, then paste its answer here.');
     let made: Item[] = [];
-    try { made = ({ cards: validate, terms: validateTerms, solve: validateSolve, explain: validateExplain })[slot](JSON.parse(fixTex(pasted.slice(pasted.indexOf('{'), pasted.lastIndexOf('}') + 1))).items, new Set(ask!.doc.pages.map(p => p.n)), items); } catch { /* sira ang JSON */ }
+    try { made = ({ cards: validate, terms: validateTerms, solve: validateSolve, explain: validateExplain })[slot](JSON.parse(fixTex(cleanPasted(pasted))).items, new Set(ask!.doc.pages.map(p => p.n)), items); } catch { /* sira ang JSON */ }
     if (!made.length) return setError('Could not read the answer. Copy the whole AI reply and paste it again.');
     setError(''); start(toCards(made));
   };
@@ -342,8 +346,8 @@ export default function Recall() {
                     {type !== 'Explain' && per > 0 && pick(per, setPer, [10, 15, 30, 60], n => `${n} sec`)}</>
                   : <><h2>How many flashcards?</h2>{pick(items, setItems, [5, 10, 20])}</>}
                 <p><small>The lesson text will be sent to an external AI.</small></p>
-                <button type="button" className="main" disabled={!!busy} onClick={go}>{busy || 'Start'}</button>
-                {busy && <div className="spinner" role="status" aria-label="Loading" />}
+                <button type="button" className="main" disabled={!!busy} onClick={go}>{busy ? 'Generating...' : 'Start'}</button>
+                {busy && <LoadingPop message={busy} done={progressDone} />}
                 <button type="button" disabled={!!busy} onClick={() => { setManual(!manual); setError(''); }}>Not working? Copy-paste mode</button>
                 {manual && <>
                   <p>1. Copy the prompt and paste it into your AI chat app.</p>
