@@ -65,3 +65,4 @@ html body .sch-form select{border:1.5px solid var(--line);border-radius:14px;bac
   .sch-import select[aria-label=Day]{grid-column:1/-1}
   .sch-import input[aria-label=Date],.sch-import input[aria-label="Exam type"]{grid-column:auto}
 }
+.sch-import .sch-warn{color:#c62828;font-weight:800;margin:0;font-size:14px;line-height:1.35}

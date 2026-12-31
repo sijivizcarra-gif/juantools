@@ -1,9 +1,14 @@
 import { processDocument } from './documents';
-import { detect } from './schedLayout';
+import { detect, type Reading } from './schedLayout';
 import type { Found, Line, Word } from './schedParse';
 
 /** Lahat ay binabasa sa phone; walang ipinapadala. */
 export async function readSchedule(file: File, progress: (m: string) => void): Promise<Found[]> {
+  return (await readScheduleDetail(file, progress)).items;
+}
+
+/** Kasama ang layout na napili at ang bilang ng valid at flagged. */
+export async function readScheduleDetail(file: File, progress: (m: string) => void): Promise<Reading> {
   if (file.size > 20 * 1024 * 1024) throw new Error('The file must be 20 MB or smaller.');
   let words: Word[] = [], lines: Line[] = [], text = '';
   if (file.type.startsWith('image/')) {
@@ -38,5 +43,5 @@ export async function readSchedule(file: File, progress: (m: string) => void): P
       } finally { await task.destroy(); }
     }
   }
-  return detect(words, lines, text).items;
+  return detect(words, lines, text);
 }

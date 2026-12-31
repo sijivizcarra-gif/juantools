@@ -23,9 +23,7 @@ export function problems(f: Found): string[] {
     if (!f.date) why.push('date missing');
     if (!f.start) why.push('time missing');
   }
-  for (const t of [f.start, f.end]) {
-    if (t && (mins(t) < LOW || mins(t) > HIGH)) why.push('time outside 06:00 to 22:00');
-  }
+  if ([f.start, f.end].some(t => t && (mins(t) < LOW || mins(t) > HIGH))) why.push('time outside 06:00 to 22:00');
   return why;
 }
 
