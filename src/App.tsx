@@ -75,7 +75,7 @@ export default function App() {
   }, [dark]);
 
   const extraPages = [mathPage, companionPage, schedulePage];
-  const allPages = [...pages, ...extraPages, schedulePage];
+  const allPages = [...pages, ...extraPages];
   const dockPages = pages.slice(0, 4);
   const morePages = [pages[4], pages[5], mathPage, companionPage, schedulePage];
   const current = [...allPages, deadlinePage, coffeePage, installPage].find(p => '#' + p.key === hash.split('~')[0]) ?? pages[0];

@@ -41,3 +41,12 @@ html body .sch-menu button{width:100%;min-height:44px;margin:0;border:0;backgrou
 .sch-days>div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 html body .sch-days>div button{min-width:0;padding:0}
 html body .sch-days button[aria-pressed=true]{background:var(--brand);color:var(--on);border-color:transparent}
+/* Tablet, laptop: gamitin ang buong lapad. Classes sa kaliwa, exams sa kanan. */
+.sch-page{grid-column:1/-1;width:100%;margin:0 auto}
+.sch-col{display:flex;flex-direction:column;gap:10px;min-width:0}
+@media(min-width:900px){
+  .sch-page{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);column-gap:28px;align-items:start;max-width:1040px}
+  .sch-page>header{grid-column:1/-1}
+}
+.sch-edit{grid-column:1/-1;width:100%;max-width:560px;justify-self:center}
+html body .sch-form select{border:1.5px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);padding:0 12px;font-family:inherit;font-weight:700}

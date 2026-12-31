@@ -54,8 +54,11 @@ export default function Schedule() {
     <label>{label}<select value={value} onChange={ev => set(ev.target.value)}>{TIMES.map(t => <option key={t} value={t}>{clock(t)}</option>)}</select></label>;
   const list = <datalist id="sch-subjects">{subjects.map(s => <option key={s.id} value={s.name} />)}</datalist>;
 
+  // Magsimula sa itaas ang form, hindi sa gitna.
+  const editing = !!c || !!e;
+  useEffect(() => { if (editing) scrollTo(0, 0); }, [editing]);
   if (c) return (
-    <Card><form className="sch-form" onSubmit={ev => { ev.preventDefault(); if (c.end <= c.start || !c.subject.trim()) return; ensureSubject(c.subject); setClasses([...classes.filter(x => x.id !== c.id), c]); setC(undefined); }}>
+    <Card className="sch-edit"><form className="sch-form" onSubmit={ev => { ev.preventDefault(); if (c.end <= c.start || !c.subject.trim()) return; ensureSubject(c.subject); setClasses([...classes.filter(x => x.id !== c.id), c]); setC(undefined); }}>
       <h2>{classes.some(x => x.id === c.id) ? 'Edit class' : 'Add class'}</h2>{list}
       {field('Subject', c.subject, v => setC({ ...c, subject: v }), { list: 'sch-subjects', required: true })}
       <label>Day<select value={c.day} onChange={ev => setC({ ...c, day: Number(ev.target.value) })}>{WEEK.filter(d => days.includes(d) || d === c.day).map(d => <option key={d} value={d}>{dayName(d)}</option>)}</select></label>
@@ -67,7 +70,7 @@ export default function Schedule() {
     </form></Card>
   );
   if (e) return (
-    <Card><form className="sch-form" onSubmit={ev => { ev.preventDefault(); if (!e.subject.trim() || !e.date) return; ensureSubject(e.subject); setExams([...exams.filter(x => x.id !== e.id), e]); setE(undefined); }}>
+    <Card className="sch-edit"><form className="sch-form" onSubmit={ev => { ev.preventDefault(); if (!e.subject.trim() || !e.date) return; ensureSubject(e.subject); setExams([...exams.filter(x => x.id !== e.id), e]); setE(undefined); }}>
       <h2>{exams.some(x => x.id === e.id) ? 'Edit exam' : 'Add exam'}</h2>{list}
       {field('Subject', e.subject, v => setE({ ...e, subject: v }), { list: 'sch-subjects', required: true })}
       {field('Type', e.type, v => setE({ ...e, type: v }), { list: 'sch-types', required: true })}
@@ -115,6 +118,7 @@ export default function Schedule() {
   return (
     <div className="sch-page">
       <header><h2 className="sch-title">{name ? `${firstName(name)}’s` : 'My'} Schedule</h2></header>
+      <div className="sch-col">
       {head('classes', 'Classes', 'Add class', () => setC({ id: newId(), subject: '', day: order[0]!, start: '08:00', end: '09:00', room: '' }))}
       {picking && <section className="card sch-days" aria-label="Class days">
         <h3>Class days</h3>
@@ -135,11 +139,14 @@ export default function Schedule() {
           </section>
         );
       })}
+      </div>
+      <div className="sch-col">
       {head('exams', 'Exams', 'Add exam', () => setE({ id: newId(), subject: '', type: 'Midterm', date: '', time: '08:00', room: '', notes: '' }))}
       {upcoming.map(examRow)}
       {!upcoming.length && <p className="muted">No upcoming exams.</p>}
       {done.length > 0 && <><h3>Done</h3>{done.map(examRow)}</>}
       <p className="muted">Tap a class or exam to edit it.</p>
+      </div>
     </div>
   );
 }

@@ -200,3 +200,11 @@ html body button.sch-main{width:100%;min-height:46px;margin-top:8px}
 .pg-bars{display:flex;align-items:flex-end;gap:8px;height:120px;margin:10px 0 14px}
 .pg-bars span{flex:1;max-width:44px;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px}
 .pg-bars i{display:block;width:100%;max-height:calc(100% - 20px);border-radius:10px;background:var(--brand)}
+/* Phone na nakahiga: mababa ang screen, kaya siksikan ang sidebar at header. */
+@media(max-height:500px) and (min-width:761px){
+  aside{width:184px;padding:10px 8px;gap:8px}
+  aside .menu{gap:2px}
+  aside .menu a{min-height:34px;gap:8px;padding:0 10px;font-size:12px;line-height:1.2}
+  html body .top{padding-top:8px}
+  html body main{padding-top:10px}
+}
