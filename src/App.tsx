@@ -40,6 +40,7 @@ const moreTileColors: Record<string, string> = {
   baon: 'var(--block-cream)',
   math: 'var(--block-lilac)',
   companion: 'var(--block-mint)',
+  schedule: 'var(--block-lime)',
 };
 
 export default function App() {
@@ -76,7 +77,7 @@ export default function App() {
   const extraPages = [mathPage, companionPage, schedulePage];
   const allPages = [...pages, ...extraPages, schedulePage];
   const dockPages = pages.slice(0, 4);
-  const morePages = [pages[4], pages[5], mathPage, companionPage];
+  const morePages = [pages[4], pages[5], mathPage, companionPage, schedulePage];
   const current = [...allPages, deadlinePage, coffeePage, installPage].find(p => '#' + p.key === hash.split('~')[0]) ?? pages[0];
   const isMoreActive = morePages.some(p => p.key === current.key);
   useEffect(() => { document.documentElement.dataset.page = current.key; }, [current.key]);

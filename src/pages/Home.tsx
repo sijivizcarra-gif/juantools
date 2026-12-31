@@ -2,8 +2,6 @@ import { useContext, useEffect, useState } from 'react';
 import { NameContext, greeting } from '../lib/greeting';
 import CalendarCard from '../components/CalendarCard';
 import Card from '../components/Card';
-import ExamCard from '../components/ExamCard';
-import ScheduleCard from '../components/ScheduleCard';
 import ScheduleSummary from '../components/ScheduleSummary';
 import { askDelete } from '../lib/confirm';
 import Mascot from '../components/Mascot';
@@ -113,6 +111,8 @@ const tools = [
   ['grades', 'GWA', 'Check your grades'],
   ['math', 'Math Workspace', 'Write and solve'],
   ['companion', 'Companion & Goals', 'Goal puzzle, notes & custom pet'],
+  ['schedule', 'Class Schedule', 'Your classes and rooms'],
+  ['exams', 'Exams', 'Dates and countdown'],
 ];
 
 export default function Home() {
@@ -150,7 +150,7 @@ export default function Home() {
         </section>
 
         <nav className="tools" aria-label="Tools">
-          {tools.map(([key, name, text]) => <a key={key} className={'t-' + key} href={'#' + key}><h2>{name}</h2><span>{text}</span></a>)}
+          {tools.map(([key, name, text]) => <a key={key} className={'t-' + key} href={'#' + (key === 'exams' ? 'schedule' : key)} onClick={() => { if (key === 'exams') sessionStorage.setItem('juantools-goto-exams', '1'); }}><h2>{name}</h2><span>{text}</span></a>)}
         </nav>
       </div>
 
@@ -167,8 +167,6 @@ export default function Home() {
         <CalendarCard deadlines={list} />
         <div className="dl-col">
           <div id="deadlines"><Deadlines list={list} setList={setList} ask={ask} /></div>
-          <ScheduleCard />
-          <ExamCard />
         </div>
       </div>
 

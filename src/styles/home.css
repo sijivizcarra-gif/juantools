@@ -137,3 +137,6 @@ html body .today .more{display:block;width:100%;margin-bottom:8px;background:tra
 .dl-col{display:flex;flex-direction:column;gap:16px;min-width:0}
 .dl-col .cta{display:flex;align-items:center;justify-content:center;margin-top:8px;text-decoration:none}
 #deadlines>.card{height:auto}
+
+html[data-page=home] body .tools .t-schedule{background:var(--block-lime)}
+html[data-page=home] body .tools .t-exams{background:var(--block-pink)}
