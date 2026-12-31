@@ -14,6 +14,8 @@ const newId = () => newSubject('x', '').id;
 
 export default function Schedule() {
   const name = useContext(NameContext);
+  const [, setTick] = useState(0);
+  useEffect(() => { const id = setInterval(() => setTick(t => t + 1), 60_000); return () => clearInterval(id); }, []);
   // Galing sa Exams tile: dumiretso sa exams.
   useEffect(() => {
     if (sessionStorage.getItem('juantools-goto-exams')) document.getElementById('sch-exams')?.scrollIntoView();
