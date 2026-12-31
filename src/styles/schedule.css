@@ -1,0 +1,27 @@
+/* Lingguhang schedule */
+.sch-page{display:flex;flex-direction:column;gap:10px;max-width:720px}
+.sch-page header h2,.sch-page h3{margin:0;font-family:'Bricolage Grotesque',sans-serif}
+.sch-page h3{margin-top:10px;scroll-margin-top:90px}
+.sch-day{display:flex;overflow:hidden;border-radius:24px;border:1.5px solid var(--line);background:var(--card)}
+.sch-day.flip{flex-direction:row-reverse}
+.sch-day.today{border:3px solid var(--brand)}
+.sch-tab{width:66px;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:72px;color:var(--ink);font:800 19px 'Bricolage Grotesque',sans-serif}
+.sch-tab small{font:800 11px Nunito,sans-serif}
+.sch-day.today .sch-tab{background:var(--brand)!important;color:var(--on)}
+.sch-list{flex:1;min-width:0;padding:4px 12px;display:flex;flex-direction:column;justify-content:center}
+.sch-list p{margin:0;font-size:13px;opacity:.7}
+/* Pare-pareho ang tatlong column, kahit ilang klase at kahit walang room */
+html body .sch-list button{display:grid;grid-template-columns:64px minmax(0,1fr) 58px;align-items:center;column-gap:10px;width:100%;min-height:52px;margin:0;padding:8px 0;border:0;border-radius:0;background:none;box-shadow:none;color:var(--ink);text-align:left}
+html body .sch-list button+button{border-top:1.5px dashed var(--line)}
+.sch-list i{grid-column:1;font-style:normal;font-size:11px;line-height:1.4;font-variant-numeric:tabular-nums;white-space:nowrap;opacity:.7}
+.sch-list i::first-line{font-size:12px;font-weight:800}
+.sch-list b{grid-column:2;font-size:13.5px;line-height:1.25;overflow-wrap:anywhere}
+/* Walang room: gamitin ng subject ang buong lapad */
+.sch-list b:last-child{grid-column:2 / 4}
+.sch-list em{grid-column:3;justify-self:stretch;text-align:center;font-style:normal;font-size:11px;font-weight:800;padding:3px 4px;border-radius:10px;background:var(--bg);border:1px solid var(--line);overflow-wrap:anywhere}
+html body button.sch-exam{display:grid;grid-template-columns:60px minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;margin:0;padding:10px;border-radius:22px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);text-align:left;box-shadow:none}
+.sch-date{display:flex;flex-direction:column;align-items:center;padding:6px 0;border-radius:16px;font-size:12px;font-weight:800;color:var(--ink)}
+.sch-date b{font:800 22px/1.1 'Bricolage Grotesque',sans-serif}
+.sch-info{display:flex;flex-direction:column;min-width:0;overflow-wrap:anywhere}
+.sch-left{font-weight:800;font-size:13px;white-space:nowrap}
+html body button.sch-del{color:#c0362c}
