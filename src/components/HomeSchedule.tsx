@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import Card from './Card';
-import { clock, DAYS, examAt, load, until, type Class, type Exam } from '../lib/schedule';
+import { clock, dayName, examAt, load, shownClasses, until, type Class, type Exam } from '../lib/schedule';
 
 /** Cards on Home for what was added with "Show on Home" in Schedule. */
 export default function HomeSchedule() {
@@ -11,7 +11,7 @@ export default function HomeSchedule() {
   if (!showClasses && !showExams) return null;
 
   const now = new Date();
-  const classes = load<Class>('juantools-classes');
+  const classes = shownClasses();
   // Today's classes that have not ended; when there are none, the next day that has a class.
   const hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
   let day = 0, items: Class[] = [];
@@ -24,7 +24,7 @@ export default function HomeSchedule() {
 
   return <div className="home-sched wide">
     {showClasses && <Card>
-      <div className="dl-head"><h2>Classes</h2><span className="hs-when">{!items.length ? '' : day === now.getDay() ? 'Today' : DAYS[day - 1]}</span></div>
+      <div className="dl-head"><h2>Classes</h2><span className="hs-when">{!items.length ? '' : day === now.getDay() ? 'Today' : dayName(day)}</span></div>
       {!items.length && <button type="button" onClick={() => open(false)}>No classes yet. Add one</button>}
       {items.map(x => <button type="button" className="hs-row" key={x.id} onClick={() => open(false)}>
         <b>{clock(x.start)}</b><span>{x.subject}<small>Until {clock(x.end)}{x.room && `, ${x.room}`}</small></span>

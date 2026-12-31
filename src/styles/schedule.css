@@ -36,3 +36,8 @@ html body .sch-head button.sch-more{width:40px;min-height:40px;padding:0;border:
 .sch-shade{position:fixed;inset:0;z-index:40}
 .sch-menu{position:absolute;right:0;top:100%;z-index:41;display:flex;flex-direction:column;min-width:190px;padding:6px;border:1.5px solid var(--line);border-radius:18px;background:var(--card);box-shadow:0 12px 32px rgba(0,0,0,.18)}
 html body .sch-menu button{width:100%;min-height:44px;margin:0;border:0;background:transparent;box-shadow:none;color:var(--ink);text-align:left;justify-content:flex-start;border-radius:12px}
+
+/* Class days picker */
+.sch-days>div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+html body .sch-days>div button{min-width:0;padding:0}
+html body .sch-days button[aria-pressed=true]{background:var(--brand);color:var(--on);border-color:transparent}

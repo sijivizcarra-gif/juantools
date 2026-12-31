@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { clock, examAt, load, nextClass, until, type Class, type Exam } from '../lib/schedule';
+import { clock, examAt, load, nextClass, shownClasses, until, type Exam } from '../lib/schedule';
 import { countdown, dueAt, minutesLeft, type Deadline } from '../lib/deadlines';
 import { dueCards } from '../lib/subjects';
 
@@ -13,7 +13,7 @@ const due = () => {
 export default function ScheduleSummary({ deadlines }: { deadlines: Deadline[] }) {
   const [, setTick] = useState(0);
   useEffect(() => { const id = setInterval(() => setTick(n => n + 1), 60_000); return () => clearInterval(id); }, []);
-  const now = new Date(), next = nextClass(load<Class>('juantools-classes'), now), cards = due();
+  const now = new Date(), next = nextClass(shownClasses(), now), cards = due();
   const exams = load<Exam>('juantools-exams').filter(e => examAt(e) > now).sort((a, b) => +examAt(a) - +examAt(b)).slice(0, 2);
   // Iisang listahan: klase, exam, at deadline. Pinakamaliit na oras ang nasa itaas.
   const rows = [

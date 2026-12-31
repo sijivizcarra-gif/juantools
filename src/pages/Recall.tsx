@@ -11,6 +11,7 @@ import '../styles/loading.css';
 import SubjectForm from '../components/SubjectForm';
 import { dueCards, ensureSubject, folderOf, same, textOn, type Folders, type Subject } from '../lib/subjects';
 import { urgency } from '../lib/urgency';
+import { shownClasses } from '../lib/schedule';
 import '../styles/subjects.css';
 import { forgetDocument, listDocuments, processDocument, type Doc } from '../lib/documents';
 import Progress from '../components/Progress';
@@ -272,7 +273,7 @@ export default function Recall() {
           <div className="subj-grid">
             {[...subjects, ...(inFolder('general').length ? [general] : [])].map(x => {
               const list = inFolder(x.id), n = list.reduce((sum, d) => sum + due(d).length, 0);
-              return { x, list, n, u: urgency(x.name, n, load('juantools-classes', []), load('juantools-exams', [])) };
+              return { x, list, n, u: urgency(x.name, n, shownClasses(), load('juantools-exams', [])) };
             }).sort((a, b) => a.u.rank - b.u.rank || a.u.at - b.u.at || a.x.name.localeCompare(b.x.name)).map(({ x, list, n, u }) => {
               return (
                 <button type="button" className="folder" key={x.id} style={{ '--c': x.color, '--t': textOn(x.color) } as React.CSSProperties} onClick={() => { setOpen(x.id); setTab('Lessons'); }}>

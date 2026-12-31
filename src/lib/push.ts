@@ -1,13 +1,13 @@
 // Reminders that arrive even when the app is closed. Names stay on this device; the server only gets times.
 import { dueAt, dueLabel, type Deadline } from './deadlines';
 import { play, type Tone } from './timer';
-import { clock, examAt, load, type Class, type Exam } from './schedule';
+import { clock, examAt, load, shownClasses, type Exam } from './schedule';
 
 const FLAG = 'juantools-push';
 const CACHE = 'juantools-push';
 
 /** When to ring for a deadline with a time: a day before, an hour before, and at the time itself. */
-export function reminders(list: Deadline[], now = Date.now(), classes = load<Class>('juantools-classes'), exams = load<Exam>('juantools-exams')) {
+export function reminders(list: Deadline[], now = Date.now(), classes = shownClasses(), exams = load<Exam>('juantools-exams')) {
   // Klase: 7 PM ng araw bago, sa susunod na 4 na linggo.
   const lessons = Array.from({ length: 29 }, (_, i) => {
     const d = new Date(now);

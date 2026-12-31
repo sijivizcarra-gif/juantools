@@ -5,7 +5,7 @@ import { GONE, decide, merge, snap, type Snap } from './syncRule';
 const META = 'juantools-sync';
 // Para sa phone lang ang mga ito, hindi sa account.
 const DEVICE = [META, 'juantools-widget-ready', 'juantools-widget-asked', 'juantools-perms', 'juantools-install-seen', 'juantools-deadline-sent', 'juantools-deadline-notified-day', 'juantools-math-doomed', 'juantools-push', 'juantools-install', 'juantools-widget-choose', 'juantools-goto'];
-const CONTENT = /^(ls:(juantools-(deadlines|tasks|goals|journal|decks|cal-notes|formulas|grades|baon|streak|wear|buddy|subjects|lesson-folders|classes|exams))$|note:|doc:)/;
+const CONTENT = /^(ls:(juantools-(deadlines|tasks|goals|journal|decks|cal-notes|formulas|grades|baon|streak|wear|buddy|subjects|lesson-folders|classes|exams|class-days))$|note:|doc:)/;
 const DBS = { note: ['juantools-math', 'notes'], asset: ['juantools-math', 'assets'], doc: ['juantools-docs', 'docs'] } as const;
 type Kind = keyof typeof DBS;
 type Meta = { owner: string; base: Record<string, string>; items?: Record<string, Snap> };

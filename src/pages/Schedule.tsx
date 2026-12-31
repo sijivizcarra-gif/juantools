@@ -7,7 +7,7 @@ import { useReminders } from '../lib/useReminders';
 import '../styles/home.css';
 import { syncPush } from '../lib/push';
 import { askDelete } from '../lib/confirm';
-import { clock, DAYS, examAt, load, overlap, until, type Class, type Exam } from '../lib/schedule';
+import { clock, classDays, dayName, WEEK, examAt, load, overlap, until, type Class, type Exam } from '../lib/schedule';
 import { ensureSubject, newSubject, type Subject } from '../lib/subjects';
 
 const TIMES = Array.from({ length: 65 }, (_, i) => `${String(6 + Math.floor(i / 4)).padStart(2, '0')}:${String((i % 4) * 15).padStart(2, '0')}`);
@@ -29,11 +29,19 @@ export default function Schedule() {
   const [e, setE] = useState<Exam>();
   useEffect(() => save('juantools-classes', classes), [classes]);
   useEffect(() => save('juantools-exams', exams), [exams]);
+  const [days, setDays] = useState(() => classDays());
   const [deadlines] = useState(() => load<never>('juantools-deadlines'));
   const reminders = useReminders(deadlines);
   // Palitan ang mga naka-schedule na paalala kapag may binago o binura.
-  useEffect(() => { void syncPush(deadlines, reminders.on); }, [classes, exams, reminders.on]);
+  useEffect(() => { void syncPush(deadlines, reminders.on); }, [classes, exams, days, reminders.on]);
   const [menu, setMenu] = useState('');
+  const [picking, setPicking] = useState(false);
+  const toggleDay = (d: number) => {
+    const next = WEEK.filter(x => (x === d ? !days.includes(d) : days.includes(x)));
+    if (!next.length) return;
+    // Saved right away, so the reminder sync below already sees it.
+    save('juantools-class-days', next); setDays(next);
+  };
   const [onHome, setOnHome] = useState(() => ({ classes: localStorage.getItem('juantools-home-classes') === '1', exams: localStorage.getItem('juantools-home-exams') === '1' }));
   const toggleHome = (kind: 'classes' | 'exams') => { save(`juantools-home-${kind}`, onHome[kind] ? 0 : 1); setOnHome({ ...onHome, [kind]: !onHome[kind] }); setMenu(''); };
   const subjects = load<Subject>('juantools-subjects');
@@ -50,7 +58,7 @@ export default function Schedule() {
     <Card><form className="sch-form" onSubmit={ev => { ev.preventDefault(); if (c.end <= c.start || !c.subject.trim()) return; ensureSubject(c.subject); setClasses([...classes.filter(x => x.id !== c.id), c]); setC(undefined); }}>
       <h2>{classes.some(x => x.id === c.id) ? 'Edit class' : 'Add class'}</h2>{list}
       {field('Subject', c.subject, v => setC({ ...c, subject: v }), { list: 'sch-subjects', required: true })}
-      <label>Day<select value={c.day} onChange={ev => setC({ ...c, day: Number(ev.target.value) })}>{DAYS.map((d, i) => <option key={d} value={i + 1}>{d}</option>)}</select></label>
+      <label>Day<select value={c.day} onChange={ev => setC({ ...c, day: Number(ev.target.value) })}>{WEEK.filter(d => days.includes(d) || d === c.day).map(d => <option key={d} value={d}>{dayName(d)}</option>)}</select></label>
       {time('Start', c.start, v => setC({ ...c, start: v }))}{time('End', c.end, v => setC({ ...c, end: v }))}
       {field('Room', c.room, v => setC({ ...c, room: v }))}
       {c.end <= c.start ? <p className="sch-warn">End time must be after the start time.</p> : clash && <p className="sch-warn">Overlaps with {clash.subject}, {clock(clash.start)} to {clock(clash.end)}. You can still save.</p>}
@@ -72,11 +80,11 @@ export default function Schedule() {
       {exams.some(x => x.id === e.id) && <button type="button" className="sch-del" onClick={async () => { if (await askDelete('Delete this exam?', e.subject)) { setExams(exams.filter(x => x.id !== e.id)); setE(undefined); } }}>Delete exam</button>}<button type="button" onClick={() => setE(undefined)}>Cancel</button>
     </form></Card>
   );
-  const today = now.getDay(); // 0 = Linggo
-  // Ngayong araw muna, saka ang mga susunod. Kapag Linggo, simula Lunes.
-  const order = DAYS.map((_, i) => ((Math.max(today, 1) - 1 + i) % 6) + 1);
+  const today = now.getDay(); // 0 = Sunday
+  // Today first, then the days that follow.
+  const order = [...days].sort((a, b) => ((a - today + 7) % 7) - ((b - today + 7) % 7));
   const upcoming = sorted.filter(x => examAt(x) > now), done = sorted.filter(x => examAt(x) <= now);
-  const tones = ['var(--block-mint)', 'var(--block-lime)', 'var(--block-lilac)', 'var(--block-cream)', 'var(--block-coral)', 'var(--block-pink)'];
+  const tones = ['var(--block-mint)', 'var(--block-lime)', 'var(--block-lilac)', 'var(--block-cream)', 'var(--block-coral)', 'var(--block-pink)', 'var(--block-navy)'];
   const examRow = (x: Exam, i: number) => (
     <button type="button" className="sch-exam" key={x.id} onClick={() => setE(x)}>
       <span className="sch-date" style={{ background: tones[i % 6] }}>{examAt(x).toLocaleDateString('en-US', { month: 'short' })}<b>{examAt(x).getDate()}</b></span>
@@ -84,6 +92,7 @@ export default function Schedule() {
       <span className="sch-left">{examAt(x) > now ? until(+examAt(x) - +now) : 'Done'}</span>
     </button>
   );
+  const hidden = WEEK.filter(d => !days.includes(d) && classes.some(x => x.day === d));
   const head = (kind: 'classes' | 'exams', title: string, add: string, onAdd: () => void) => (
     <div className="dl-head sch-head" id={kind === 'exams' ? 'sch-exams' : undefined}>
       <h3>{title}</h3>
@@ -96,6 +105,7 @@ export default function Schedule() {
           <div className="sch-shade" onClick={() => setMenu('')} />
           <div className="sch-menu">
             <button type="button" onClick={() => { setMenu(''); onAdd(); }}>{add}</button>
+            {kind === 'classes' && <button type="button" onClick={() => { setMenu(''); setPicking(true); }}>Class days</button>}
             <button type="button" onClick={() => toggleHome(kind)}>{onHome[kind] ? 'Remove from Home' : 'Show on Home'}</button>
           </div>
         </>}
@@ -105,13 +115,19 @@ export default function Schedule() {
   return (
     <div className="sch-page">
       <header><h2 className="sch-title">{name ? `${firstName(name)}’s` : 'My'} Schedule</h2></header>
-      {head('classes', 'Classes', 'Add class', () => setC({ id: newId(), subject: '', day: Math.max(today, 1), start: '08:00', end: '09:00', room: '' }))}
+      {head('classes', 'Classes', 'Add class', () => setC({ id: newId(), subject: '', day: order[0]!, start: '08:00', end: '09:00', room: '' }))}
+      {picking && <section className="card sch-days" aria-label="Class days">
+        <h3>Class days</h3>
+        <div>{WEEK.map(d => <button type="button" key={d} aria-pressed={days.includes(d)} onClick={() => toggleDay(d)}>{dayName(d)}</button>)}</div>
+        {hidden.length > 0 && <p className="sch-warn" role="status">Classes on {hidden.map(dayName).join(', ')} are hidden, with no reminders. They are not deleted. Turn the day on to bring them back.</p>}
+        <button type="button" className="sch-main" onClick={() => setPicking(false)}>Done</button>
+      </section>}
       {reminders.message && <p className="muted" role="status">{reminders.message}</p>}
       {order.map((d, i) => {
         const items = classes.filter(x => x.day === d).sort((a, b) => a.start.localeCompare(b.start));
         return (
-          <section key={d} className={`sch-day${i % 2 ? ' flip' : ''}${d === today ? ' is-today' : ''}`} aria-label={DAYS[d - 1]}>
-            <div className="sch-tab" style={{ background: tones[d - 1] }}>{DAYS[d - 1]!.toUpperCase()}{d === today && <small>Today</small>}</div>
+          <section key={d} className={`sch-day${i % 2 ? ' flip' : ''}${d === today ? ' is-today' : ''}`} aria-label={dayName(d)}>
+            <div className="sch-tab" style={{ background: tones[(d + 6) % 7], color: d ? undefined : '#fff' }}>{dayName(d).toUpperCase()}{d === today && <small>Today</small>}</div>
             <div className="sch-list">
               {items.map(x => <button type="button" key={x.id} onClick={() => setC(x)}><i>{clock(x.start)}<br />{clock(x.end)}</i><b>{x.subject}</b>{x.room && <em>{x.room}</em>}</button>)}
               {!items.length && <p>No class</p>}
