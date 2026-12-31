@@ -16,3 +16,15 @@ export const textOn = (color: string) => {
   const [r, g, b] = [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16));
   return 0.299 * r! + 0.587 * g! + 0.114 * b! < 140 ? '#ffffff' : '#1e1b2e';
 };
+
+/** Gumagawa ng folder para sa bagong subject mula sa schedule (walang doble kahit iba ang laki ng letra). */
+export function ensureSubject(name: string) {
+  const clean = name.trim().slice(0, 40);
+  if (!clean) return;
+  try {
+    const list: Subject[] = JSON.parse(localStorage.getItem('juantools-subjects') ?? '[]');
+    if (list.some(s => same(s.name, clean))) return;
+    localStorage.setItem('juantools-subjects', JSON.stringify([...list, newSubject(clean, COLORS[list.length % COLORS.length]!)]));
+  } catch { /* walang storage */ }
+}
+export const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();

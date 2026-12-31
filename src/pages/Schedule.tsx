@@ -4,7 +4,7 @@ import { getNotifyEnabled } from '../lib/deadlines';
 import { syncPush } from '../lib/push';
 import { askDelete } from '../lib/confirm';
 import { clock, DAYS, examAt, load, overlap, until, type Class, type Exam } from '../lib/schedule';
-import { newSubject, type Subject } from '../lib/subjects';
+import { ensureSubject, newSubject, type Subject } from '../lib/subjects';
 
 const TIMES = Array.from({ length: 65 }, (_, i) => `${String(6 + Math.floor(i / 4)).padStart(2, '0')}:${String((i % 4) * 15).padStart(2, '0')}`);
 const save = (key: string, v: unknown) => { try { localStorage.setItem(key, JSON.stringify(v)); } catch { /* puno */ } };
@@ -35,7 +35,7 @@ export default function Schedule() {
     <div className="sch-row" key={id}><span><b>{title}</b><small>{sub}</small></span><button type="button" onClick={edit}>Edit</button><button type="button" aria-label={'Delete ' + title} onClick={async () => { if (await askDelete('Delete this item?', title)) remove(); }}>✕</button></div>;
 
   if (c) return (
-    <Card><form className="sch-form" onSubmit={ev => { ev.preventDefault(); if (c.end <= c.start || !c.subject.trim()) return; setClasses([...classes.filter(x => x.id !== c.id), c]); setDay(c.day); setC(undefined); }}>
+    <Card><form className="sch-form" onSubmit={ev => { ev.preventDefault(); if (c.end <= c.start || !c.subject.trim()) return; ensureSubject(c.subject); setClasses([...classes.filter(x => x.id !== c.id), c]); setDay(c.day); setC(undefined); }}>
       <h2>{classes.some(x => x.id === c.id) ? 'Edit class' : 'Add class'}</h2>{list}
       {field('Subject', c.subject, v => setC({ ...c, subject: v }), { list: 'sch-subjects', required: true })}
       <label>Day<select value={c.day} onChange={ev => setC({ ...c, day: Number(ev.target.value) })}>{DAYS.map((d, i) => <option key={d} value={i + 1}>{d}</option>)}</select></label>
@@ -46,7 +46,7 @@ export default function Schedule() {
     </form></Card>
   );
   if (e) return (
-    <Card><form className="sch-form" onSubmit={ev => { ev.preventDefault(); if (!e.subject.trim() || !e.date) return; setExams([...exams.filter(x => x.id !== e.id), e]); setE(undefined); }}>
+    <Card><form className="sch-form" onSubmit={ev => { ev.preventDefault(); if (!e.subject.trim() || !e.date) return; ensureSubject(e.subject); setExams([...exams.filter(x => x.id !== e.id), e]); setE(undefined); }}>
       <h2>{exams.some(x => x.id === e.id) ? 'Edit exam' : 'Add exam'}</h2>{list}
       {field('Subject', e.subject, v => setE({ ...e, subject: v }), { list: 'sch-subjects', required: true })}
       {field('Type', e.type, v => setE({ ...e, type: v }), { list: 'sch-types', required: true })}

@@ -5,7 +5,8 @@ import '../styles/recall.css';
 import M from '../components/MathText';
 import Mascot from '../components/Mascot';
 import SubjectForm from '../components/SubjectForm';
-import { dueCards, folderOf, textOn, type Folders, type Subject } from '../lib/subjects';
+import { dueCards, ensureSubject, folderOf, same, textOn, type Folders, type Subject } from '../lib/subjects';
+import { urgency } from '../lib/urgency';
 import '../styles/subjects.css';
 import { forgetDocument, listDocuments, processDocument, type Doc } from '../lib/documents';
 import Progress from '../components/Progress';
@@ -38,7 +39,17 @@ export default function Recall() {
   const [copied, setCopied] = useState('');
   const [typed, setTyped] = useState('');
 
-  const [subjects, setSubjects] = useState(() => load<Subject[]>('juantools-subjects', []));
+  const [subjects, setSubjects] = useState(() => {
+    // Isang beses: gawan ng folder ang mga subject na nasa schedule na.
+    if (!load('juantools-folders-made', 0)) {
+      [...load<{ subject: string }[]>('juantools-classes', []), ...load<{ subject: string }[]>('juantools-exams', [])].forEach(x => ensureSubject(x.subject));
+      save('juantools-folders-made', 1);
+    }
+    return load<Subject[]>('juantools-subjects', []);
+  });
+  // Para kusang umayos ang mga folder habang lumilipas ang oras.
+  const [, setMinute] = useState(0);
+  useEffect(() => { const t = setInterval(() => setMinute(n => n + 1), 60_000); return () => clearInterval(t); }, []);
   const [folders, setFolders] = useState(() => load<Folders>('juantools-lesson-folders', {}));
   const [open, setOpen] = useState('');
   const [tab, setTab] = useState<'Lessons' | 'Practice' | 'Progress'>('Lessons');
@@ -186,24 +197,28 @@ export default function Recall() {
     setFlash({ ...flash, queue: flash.queue.slice(1), back: false });
   };
 
-  const subject = subjects.find(x => x.id === open);
-  const inFolder = (id: string) => docs.filter(d => folderOf(d.hash, folders, subjects) === id);
+  // "General" ang folder ng mga lesson na wala pang subject, para walang nawawala.
+  const general: Subject = { id: 'general', name: 'General', color: '#c5defa' };
+  const subject = open === 'general' ? general : subjects.find(x => x.id === open);
+  const inFolder = (id: string) => docs.filter(d => folderOf(d.hash, folders, subjects) === (id === 'general' ? '' : id));
   const due = (doc: Doc) => (ready(doc).length ? dueCards(decks[title(doc)]?.cards, now) : []);
   const removeFolder = async (x: Subject) => {
-    if (!(await askDelete('Delete this folder? The lessons will move to No folder.', x.name))) return;
+    if (!(await askDelete('Delete this folder? The lessons will move to General.', x.name))) return;
     setSubjects(list => list.filter(y => y.id !== x.id)); setOpen('');
   };
   return (
     <div className="recall lessons">
       <div className="bar">
         <h2>My lessons ({docs.length})</h2>
+      {subject ? (
       <label className="upload add">
         <b>{busy && !ask ? busy : '+ Upload'}</b>
                 <input type="file" accept=".pdf,.pptx" disabled={!!busy} onChange={e => { upload(e.target.files?.[0]); e.target.value = ''; }} />
       </label>
+      ) : <button type="button" className="upload add" onClick={() => setEditing('new')}><b>+ Add folder</b></button>}
       </div>
       {docs.length > 1 && <input type="search" aria-label="Search lesson" placeholder="Search lesson" value={find} onChange={e => setFind(e.target.value)} />}
-      {!docs.length && <p className="muted">Upload a PDF or PPTX to start.</p>}
+      {!docs.length && <p className="muted">Add a folder, then upload your lessons inside it.</p>}
       {busy && !ask && <div className="spinner" role="status" aria-label="Loading" />}
       {error && !ask && <p role="alert">{error}</p>}
 
@@ -225,7 +240,7 @@ export default function Recall() {
             <button type="button" aria-label="Back to all subjects" onClick={() => setOpen('')}>←</button>
             <h2>{subject.name}</h2>
             <details>
-              <summary aria-label="Folder options">⋮</summary>
+              <summary aria-label="Folder options" hidden={open === 'general'}>⋮</summary>
               <button type="button" onClick={() => setEditing(subject)}>Edit</button>
               <button type="button" onClick={() => removeFolder(subject)}>Delete folder</button>
             </details>
@@ -247,11 +262,13 @@ export default function Recall() {
         </>
       ) : (
         <>
-          <div className="subj-head"><h3>My subjects</h3><button type="button" onClick={() => setEditing('new')}>Add subject</button></div>
-          {!subjects.length && <p className="muted">Group your lessons by subject.</p>}
+          <div className="subj-head"><h3>My subjects</h3></div>
+          {!subjects.length && !inFolder('general').length && <p className="muted">Add a class in Schedule or tap Add folder.</p>}
           <div className="subj-grid">
-            {subjects.map(x => {
+            {[...subjects, ...(inFolder('general').length ? [general] : [])].map(x => {
               const list = inFolder(x.id), n = list.reduce((sum, d) => sum + due(d).length, 0);
+              return { x, list, n, u: urgency(x.name, n, load('juantools-classes', []), load('juantools-exams', [])) };
+            }).sort((a, b) => a.u.rank - b.u.rank || a.u.at - b.u.at || a.x.name.localeCompare(b.x.name)).map(({ x, list, n, u }) => {
               return (
                 <button type="button" className="folder" key={x.id} style={{ '--c': x.color, '--t': textOn(x.color) } as React.CSSProperties} onClick={() => { setOpen(x.id); setTab('Lessons'); }}>
                   <svg viewBox="0 0 128 100" preserveAspectRatio="none" aria-hidden="true">
@@ -260,19 +277,20 @@ export default function Recall() {
                     <path className="f-front" d="M0 36Q0 27 10 27H128V90Q128 100 118 100H10Q0 100 0 90Z" />
                     <path className="f-shine" d="M0 36Q0 27 10 27H128V90Q128 100 118 100H10Q0 100 0 90Z" />
                   </svg>
-                  <b>{x.name}</b><small>{n ? `${n} due` : `${list.length} ${list.length === 1 ? 'lesson' : 'lessons'}`}</small>
+                  <b>{x.name}</b><small>{u.label || (n ? `${n} due` : `${list.length} ${list.length === 1 ? 'lesson' : 'lessons'}`)}</small>
                 </button>
               );
             })}
           </div>
-          {!!subjects.length && !!inFolder('').length && <h3>No folder</h3>}
         </>
       )}
       {editing && <SubjectForm subject={editing === 'new' ? undefined : editing} onClose={() => setEditing(undefined)} onSave={x => {
+        if (editing !== 'new' && !same(editing.name, x.name)) for (const key of ['juantools-classes', 'juantools-exams'])
+          save(key, load<{ subject: string }[]>(key, []).map(c => (same(c.subject, editing.name) ? { ...c, subject: x.name } : c)));
         setSubjects(list => (list.some(y => y.id === x.id) ? list.map(y => (y.id === x.id ? x : y)) : [...list, x])); setEditing(undefined);
       }} />}
 
-      {(!subject || tab === 'Lessons') && (subject || !find.trim() ? inFolder(open) : docs).filter(d => title(d).toLowerCase().includes(find.trim().toLowerCase())).map(doc => {
+      {(!subject || tab === 'Lessons') && (subject ? inFolder(open) : find.trim() ? docs : []).filter(d => title(d).toLowerCase().includes(find.trim().toLowerCase())).map(doc => {
         const last = decks[title(doc)]?.attempts.at(-1);
         return (
           <section className="card lesson" key={doc.hash}>
@@ -284,7 +302,7 @@ export default function Recall() {
                 {!!subjects.length && (
                   <label>Move to folder
                     <select className="subj-move" value={folderOf(doc.hash, folders, subjects)} onChange={e => setFolders(f => ({ ...f, [doc.hash]: e.target.value }))}>
-                      <option value="">No folder</option>
+                      <option value="">General</option>
                       {subjects.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}
                     </select>
                   </label>
