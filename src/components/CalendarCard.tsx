@@ -1,3 +1,4 @@
+import Chevron from './Chevron';
 import { useEffect, useMemo, useState } from 'react';
 import Card from './Card';
 import type { Deadline } from '../lib/deadlines';
@@ -124,11 +125,11 @@ export default function CalendarCard({ deadlines }: { deadlines: Deadline[] }) {
       {open && (
         <div id="study-calendar-body" className="cal-body">
           <div className="cal-nav">
-            <button type="button" className="icon-btn" aria-label="Previous month" onClick={() => shiftMonth(-1)}>‹</button>
+            <button type="button" className="nav-btn" aria-label="Previous month" onClick={() => shiftMonth(-1)}><Chevron /></button>
             <b className="cal-month">{monthLabel}</b>
             <div className="cal-nav-right">
               <button type="button" className="cal-today-btn" onClick={goToday}>Today</button>
-              <button type="button" className="icon-btn" aria-label="Next month" onClick={() => shiftMonth(1)}>›</button>
+              <button type="button" className="nav-btn" aria-label="Next month" onClick={() => shiftMonth(1)}><Chevron right /></button>
             </div>
           </div>
 

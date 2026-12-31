@@ -1,3 +1,4 @@
+import Chevron from '../components/Chevron';
 import { askDelete } from '../lib/confirm';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -302,7 +303,7 @@ export default function MathSpace() {
   return createPortal(
     <div className="mw">
       <header>
-        <a href="#home" aria-label="Back to Home"><Icon name="back" /></a>
+        <a href="#home" className="nav-btn" aria-label="Back to Home"><Chevron /></a>
         <b>{note.name}</b>
         <small role="status">{busy || status}</small>
         <button type="button" aria-label="Calculator" aria-pressed={calc} onClick={() => setCalc(!calc)}><Icon name="calc" /></button>

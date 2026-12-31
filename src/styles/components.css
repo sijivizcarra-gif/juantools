@@ -99,3 +99,8 @@ html body .dl-form fieldset.dl-time>input{width:56px;margin:0}
 html body .dl-form fieldset.dl-time>.dl-ampm{display:flex;flex-direction:row;margin:0 0 0 auto}
 html body .dl-form fieldset.dl-time>.dl-ampm>button{height:40px;min-height:40px;width:52px;min-width:52px;padding:0;margin:0;border-radius:10px!important}
 html body .dl-form .dl-time>span{margin:0}
+html body .nav-btn.nav-btn{display:inline-grid;place-items:center;flex:none;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;margin:0;border:1px solid var(--line);border-radius:50%;background:var(--card);color:var(--ink);box-shadow:none}
+html body .nav-btn.nav-btn:disabled{opacity:.35}
+.subj-head summary{list-style:none;width:44px;height:44px;display:grid;place-items:center;font-size:22px;cursor:pointer}
+.subj-head summary::-webkit-details-marker{display:none}
+.subj-head summary[hidden]{visibility:hidden;display:grid}

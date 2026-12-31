@@ -8,4 +8,3 @@ html body .rp .rp-tabs button{flex:1;border-radius:50px}
 html body .rp .rp-tabs button[aria-pressed=true],html body .rp button.rp-go{background:var(--brand);border-color:var(--brand);color:var(--on);font-weight:800}
 html body .rp button.rp-go{width:100%;min-height:50px;border-radius:50px}
 .rp textarea{width:100%;min-height:150px;box-sizing:border-box;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);padding:14px;font:inherit;resize:vertical}
-html body .rp button.rp-back{width:44px;min-width:44px;min-height:44px;padding:0;border:0;border-radius:0;background:none;box-shadow:none;color:var(--ink);font-size:22px}

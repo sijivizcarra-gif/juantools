@@ -1,3 +1,4 @@
+import Chevron from '../components/Chevron';
 import { useMemo, useState, type FormEvent } from 'react';
 import TiredJuan from '../components/TiredJuan';
 import { qrMatrix } from '../lib/qr';
@@ -21,7 +22,7 @@ function save(grid: boolean[][], label: string) {
   link.click();
 }
 
-const Back = ({ go }: { go: () => void }) => <button type="button" aria-label="Back" style={{ alignSelf: "flex-start", background: "none", border: 0, borderRadius: 0, boxShadow: "none", color: "inherit", width: 44, minWidth: 44, minHeight: 44, padding: 0 }} onClick={go}><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7" /></svg></button>;
+const Back = ({ go }: { go: () => void }) => <button type="button" className="nav-btn" aria-label="Back" style={{ alignSelf: 'flex-start' }} onClick={go}><Chevron /></button>;
 const leave = () => { if (history.length > 1) history.back(); else location.hash = ''; };
 
 export default function Coffee() {

@@ -1,4 +1,5 @@
 "use client";
+import Chevron from '../../../components/Chevron';
 
 import { Plus, TriangleAlert, X } from "lucide-react";
 import Button, { segmentClasses } from "@/components/ui/Button";
@@ -320,7 +321,7 @@ export default function PhotosOptions({
                 }}
                 disabled={busy || idx === 0}
                 aria-label="Move this photo earlier">
-                ← Earlier
+                <Chevron /> Earlier
               </Button>
               <Button variant="ghost" size="sm"
                 type="button"
@@ -330,7 +331,7 @@ export default function PhotosOptions({
                 }}
                 disabled={busy || idx === files.length - 1}
                 aria-label="Move this photo later">
-                Later →
+                Later <Chevron right />
               </Button>
             </>
           )}

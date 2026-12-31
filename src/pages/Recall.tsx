@@ -1,3 +1,4 @@
+import Chevron from '../components/Chevron';
 import { activity } from '../lib/streak';
 import { askDelete } from '../lib/confirm';
 import { useEffect, useState } from 'react';
@@ -237,7 +238,7 @@ export default function Recall() {
       {subject ? (
         <>
           <div className="subj-head">
-            <button type="button" aria-label="Back to all subjects" onClick={() => setOpen('')}>←</button>
+            <button type="button" className="nav-btn" aria-label="Back to all subjects" onClick={() => setOpen('')}><Chevron /></button>
             <h2>{subject.name}</h2>
             <details>
               <summary aria-label="Folder options" hidden={open === 'general'}>⋮</summary>

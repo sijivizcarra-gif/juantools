@@ -1,4 +1,5 @@
 "use client";
+import Chevron from '../../../components/Chevron';
 
 import { OctagonAlert } from "lucide-react";
 import Button from "@/components/ui/Button";
@@ -29,8 +30,6 @@ type PageImage = { src: string; w: number; h: number };
 const PREVIEW_PX = 900;
 const CACHE_LIMIT = 6;
 
-const navBtn =
-  "px-3 py-2 rounded-md bg-white text-sm font-extrabold text-charcoal/80 hover:bg-sky/40 transition disabled:opacity-40";
 
 export default function SignPagePlacer({
   file,
@@ -219,12 +218,12 @@ export default function SignPagePlacer({
           <div className="flex items-center gap-2">
             <button
               type="button"
-              className={navBtn}
+              className="nav-btn"
               onClick={() => setPageIdx((i) => Math.max(0, i - 1))}
               disabled={busy || pageIdx === 0}
               aria-label="Previous page"
             >
-              ‹
+              <Chevron />
             </button>
             <select
               value={pageIdx}
@@ -242,12 +241,12 @@ export default function SignPagePlacer({
             </select>
             <button
               type="button"
-              className={navBtn}
+              className="nav-btn"
               onClick={() => setPageIdx((i) => Math.min(numPages - 1, i + 1))}
               disabled={busy || pageIdx >= numPages - 1}
               aria-label="Next page"
             >
-              ›
+              <Chevron right />
             </button>
           </div>
 
