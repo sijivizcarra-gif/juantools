@@ -1,6 +1,9 @@
 import { processDocument } from './documents';
-import { detect, type Reading } from './schedLayout';
-import type { Found, Line, Word } from './schedParse';
+import { detect, withCheck, type Reading } from './schedLayout';
+import { linesFromWords, parseLines, type Found, type Line, type Word } from './schedParse';
+
+// 300 DPI: tesseract guesses about 200 for these pictures and misses words (measured on the suite: 49 to 63 of 63 subject words).
+const DPI = '300';
 
 /** Lahat ay binabasa sa phone; walang ipinapadala. */
 export async function readSchedule(file: File, progress: (m: string) => void): Promise<Found[]> {
@@ -10,7 +13,7 @@ export async function readSchedule(file: File, progress: (m: string) => void): P
 /** Kasama ang layout na napili at ang bilang ng valid at flagged. */
 export async function readScheduleDetail(file: File, progress: (m: string) => void): Promise<Reading> {
   if (file.size > 20 * 1024 * 1024) throw new Error('The file must be 20 MB or smaller.');
-  let words: Word[] = [], lines: Line[] = [], text = '';
+  let words: Word[] = [], lines: Line[] = [], text = '', sparse: Word[] = [];
   if (file.type.startsWith('image/')) {
     progress('Reading the picture');
     const { createWorker, PSM } = await import('tesseract.js');
@@ -18,11 +21,16 @@ export async function readScheduleDetail(file: File, progress: (m: string) => vo
     const worker = await createWorker(['eng', 'fil'], 1, { workerPath: `${base}/worker.min.js`, corePath: `${base}/core`, langPath: `${base}/lang` });
     try {
       // Buong page, kasama ang table at list: default ng Tesseract ay halos walang nababasa sa table.
-      await worker.setParameters({ tessedit_pageseg_mode: PSM.AUTO });
+      await worker.setParameters({ tessedit_pageseg_mode: PSM.AUTO, user_defined_dpi: DPI });
       const { data } = await worker.recognize(file, {}, { text: true, blocks: true });
       text = data.text;
       const all = (data.blocks ?? []).flatMap(b => b.paragraphs.flatMap(p => p.lines));
-      words = all.flatMap(l => l.words).map(w => ({ text: w.text, x: (w.bbox.x0 + w.bbox.x1) / 2, y: (w.bbox.y0 + w.bbox.y1) / 2, x0: w.bbox.x0, x1: w.bbox.x1 }));
+      const wordsOf = (ws: typeof all[number]['words']) => ws.map(w => ({ text: w.text, x: (w.bbox.x0 + w.bbox.x1) / 2, y: (w.bbox.y0 + w.bbox.y1) / 2, x0: w.bbox.x0, x1: w.bbox.x1, h: w.bbox.y1 - w.bbox.y0 }));
+      words = wordsOf(all.flatMap(l => l.words));
+      // Pangalawang pasada, sparse text: lumalabas ang bawat cell ng table bilang sariling salita.
+      await worker.setParameters({ tessedit_pageseg_mode: PSM.SPARSE_TEXT, user_defined_dpi: DPI });
+      const sparseRes = await worker.recognize(file, {}, { blocks: true });
+      sparse = wordsOf((sparseRes.data.blocks ?? []).flatMap(b => b.paragraphs.flatMap(p => p.lines.flatMap(l => l.words))));
       lines = all.map(l => ({ text: l.text.trim(), x0: l.bbox.x0, x1: l.bbox.x1, y: (l.bbox.y0 + l.bbox.y1) / 2 })).filter(l => l.text);
     } finally { await worker.terminate(); }
   } else {
@@ -45,5 +53,8 @@ export async function readScheduleDetail(file: File, progress: (m: string) => vo
       } finally { await task.destroy(); }
     }
   }
-  return detect(words, lines, text);
+  const now = new Date();
+  const reading = detect(words, lines, text, now, sparse);
+  // Cross-check sa larawan: ang pangalawang basa (sparse) ay dapat sumang-ayon, kundi naka-flag.
+  return sparse.length ? withCheck(reading, parseLines(linesFromWords(sparse), now)) : reading;
 }
