@@ -82,6 +82,26 @@ export default function MathSpace() {
   const pickSize = (n: number) => { const next = Math.max(1, Math.min(16, n)); setSize(next); remember('pen-size', String(next)); };
   const [shape, setShape] = useState<ShapeKind>('line');
   const [finger, setFinger] = useState(() => pref('finger') !== '0');
+  // Natatandaan kung nakatago ang toolbar.
+  const [folded, setFolded] = useState(() => pref('folded') === '1');
+  const fold = (v: boolean) => { setFolded(v); try { localStorage.setItem('juantools-math-folded', v ? '1' : '0'); } catch { /* walang storage */ } };
+  // Keyboard: Ctrl+Z, Ctrl+Y o Ctrl+Shift+Z, at hawak na Space para gumalaw.
+  const keys = useRef<{ undo: () => unknown; redo: () => unknown }>({ undo: () => {}, redo: () => {} });
+  const held = useRef<Tool | null>(null), current = useRef(tool);
+  current.current = tool;
+  useEffect(() => {
+    const typing = (e: KeyboardEvent) => e.composedPath().some(n => n instanceof HTMLElement && (n.matches('input,textarea,select,math-field,.mw-calc') || n.isContentEditable));
+    const down = (e: KeyboardEvent) => {
+      if (typing(e) || document.querySelector('dialog[open]')) return;
+      const key = e.key.toLowerCase();
+      if ((e.ctrlKey || e.metaKey) && (key === 'z' || key === 'y')) { e.preventDefault(); if (key === 'y' || e.shiftKey) keys.current.redo(); else keys.current.undo(); }
+      else if (e.code === 'Space' && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); if (!e.repeat && current.current !== 'hand') { held.current = current.current; setTool('hand'); } }
+    };
+    const release = () => { if (held.current) { setTool(held.current); held.current = null; } };
+    const up = (e: KeyboardEvent) => { if (e.code === 'Space') release(); };
+    addEventListener('keydown', down); addEventListener('keyup', up); addEventListener('blur', release);
+    return () => { removeEventListener('keydown', down); removeEventListener('keyup', up); removeEventListener('blur', release); };
+  }, []);
   const [snapGrid, setSnapGrid] = useState(() => pref('snap-grid') === '1');
   const [texMode, setTexMode] = useState(() => pref('latex') === '1');
   const [panel, setPanel] = useState<'pages' | 'tools' | null>(null);
@@ -263,6 +283,7 @@ export default function MathSpace() {
   const change = (items: Item[], via?: Item[]) => { for (const i of page.items) if (i.t === 'photo' && !items.some(x => x.t === 'photo' && x.id === i.id)) doom(i.id); log.undo.push(page.items); if (via) log.undo.push(via); log.undo.splice(0, log.undo.length - 100); log.redo = []; setItems(items); setTick(t => t + 1); };
   const undo = () => { const items = log.undo.pop(); if (items) { log.redo.push(page.items); setItems(items); } return !!items; };
   const redo = () => { const items = log.redo.pop(); if (items) { log.undo.push(page.items); setItems(items); } return !!items; };
+  keys.current = { undo, redo };
   repeat.undo = undo; repeat.redo = redo;
   const shift = (i: number, by: number) => {
     const pages = [...note.pages];
@@ -372,7 +393,8 @@ export default function MathSpace() {
         </div>}
         {calc && <Calculator onClose={() => setCalc(false)} />}
       </main>
-      <footer ref={foot}>
+      <footer ref={foot} className={folded ? 'folded' : ''}>
+        <button type="button" className="mw-fold" aria-expanded={!folded} aria-label={folded ? 'Show toolbar' : 'Hide toolbar'} onClick={() => fold(!folded)}>{folded ? 'Show toolbar' : 'Hide toolbar'}</button>
         {['pen', 'hi', 'text', 'shape'].includes(tool) && <div className="mw-options">
           {tool === 'shape' && shapes.map(k => <button type="button" key={k} aria-label={k} aria-pressed={shape === k} onClick={() => setShape(k)}><Icon name={k} /></button>)}
           {colors.map(c => <button type="button" key={c} className="mw-dot" aria-label={'Color ' + c} aria-pressed={color === c} style={{ background: c }} onClick={() => setColor(c)} />)}
