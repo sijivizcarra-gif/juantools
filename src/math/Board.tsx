@@ -2,7 +2,8 @@ import { askDelete } from '../lib/confirm';
 import { useEffect, useRef, useState, type PointerEvent as RPointer } from 'react';
 import { HEAD, layout, onFonts } from './card';
 import { drawItem, drawPage } from './draw';
-import { inkOn, isDark } from './paper';
+import { inkOn, isDark, toGrid } from './paper';
+import { measure } from './measure';
 import { image, loadPhotos } from './files';
 import Icon from './icons';
 import { recognize, type Snap } from './shape';
@@ -10,7 +11,7 @@ import { area, visible, BAR, bounds, erase, extent, hits, inkHalf, inside, lasso
 
 export type Eraser = { area: boolean; size: number; hiOnly: boolean };
 export type Tool = 'pen' | 'hi' | 'eraser' | 'lasso' | 'text' | 'shape' | 'hand';
-type Props = { page: Page; tool: Tool; color: string; size: number; shape: ShapeKind; finger: boolean; eraser: Eraser; onStart: () => void; onCard: (k: number) => void; onNotice: (text: string) => void; onPen: () => void; onChange: (items: Item[], via?: Item[]) => void };
+type Props = { snapGrid: boolean; page: Page; tool: Tool; color: string; size: number; shape: ShapeKind; finger: boolean; eraser: Eraser; onStart: () => void; onCard: (k: number) => void; onNotice: (text: string) => void; onPen: () => void; onChange: (items: Item[], via?: Item[]) => void };
 type Gesture = { id: number; kind: 'draw' | 'erase' | 'lasso' | 'move' | 'pan' | 'text' | 'card'; card?: { k: number; zone: 'head' | 'close' | 'button' | 'size' }; x: number; y: number; sx: number; sy: number; item?: Item; poly?: number[]; items?: Item[]; dx: number; dy: number; snap?: Snap; moved?: boolean; card_hit?: boolean; hit?: number };
 /** Only a stylus changes the line width; a finger or mouse draws exactly the chosen size. */
 const pressureOf = (e: { pointerType: string; pressure: number }) => (e.pointerType === 'pen' && e.pressure) || 0.5;
@@ -105,6 +106,14 @@ export default function Board(props: Props) {
     }
     if (g?.snap) g.snap.items.forEach(i => drawItem(over, i, true, ink => inkOn(ink, isDark(page.color))));
     else if (g?.item) drawItem(over, g.item, true, ink => inkOn(ink, isDark(page.color)));
+    // Length or area of a shape while it is drawn, in paper units.
+    const shaping = g?.item;
+    if (g?.kind === 'draw' && shaping?.t === 'shape' && shaping.kind !== 'poly') {
+      const [x1, y1, x2, y2] = shaping.pts as [number, number, number, number];
+      over.save(); over.fillStyle = '#6353e5'; over.font = `800 ${16 / s}px Nunito, system-ui, sans-serif`; over.textBaseline = 'bottom';
+      over.fillText(measure(shaping.kind, x1, y1, x2, y2), Math.max(x1, x2) + 8 / s, Math.min(y1, y2) - 8 / s);
+      over.restore();
+    }
     over.strokeStyle = '#6353e5'; over.lineWidth = 1.5 / s; over.setLineDash([6 / s, 4 / s]);
     if (g?.poly) { over.beginPath(); for (let k = 0; k < g.poly.length; k += 2) over.lineTo(g.poly[k]!, g.poly[k + 1]!); over.stroke(); }
     for (const k of selected) if (items[k]) {
@@ -250,7 +259,7 @@ export default function Board(props: Props) {
     if (!panOnly) {
       const [px, py] = clamp(x, y, inkHalf(size, tool === 'hi') + 0.01);
       if (tool === 'pen' || tool === 'hi') { g.kind = 'draw'; g.item = { t: 'stroke', hi: tool === 'hi', color, size, pts: [px, py, pressureOf(e)] }; }
-      else if (tool === 'shape') { g.kind = 'draw'; g.x = px; g.y = py; g.item = { t: 'shape', kind: shape, color, size, pts: [px, py, px, py] }; }
+      else if (tool === 'shape') { const sx0 = props.snapGrid ? toGrid(px) : px, sy0 = props.snapGrid ? toGrid(py) : py; g.kind = 'draw'; g.x = sx0; g.y = sy0; g.item = { t: 'shape', kind: shape, color, size, pts: [sx0, sy0, sx0, sy0] }; }
       else if (tool === 'eraser') { g.kind = 'erase'; g.items = erase(page.items, [x, y], [x, y], reach(props.eraser) / view.current.s, props.eraser.area, props.eraser.hiOnly); }
       else if (tool === 'text') { g.kind = 'text'; g.hit = page.items.findIndex(i => i.t === 'text' && hits(i, x, y, 8 / view.current.s)); }
       else {
@@ -301,7 +310,9 @@ export default function Board(props: Props) {
     else if (g.item?.t === 'shape') {
       const r = inkHalf(g.item.size, false) + 0.01;
       let end = clamp(x, y, r);
-      if (g.item.kind === 'line') { const [a, b, c, d] = area(page); end = snapLine(g.x, g.y, ...end, [a + r, b + r, c - r, d - r]); }
+      // With snap to grid on, the end goes to the grid instead of the 15 degree angle.
+      if (props.snapGrid) end = [toGrid(end[0]), toGrid(end[1])];
+      else if (g.item.kind === 'line') { const [a, b, c, d] = area(page); end = snapLine(g.x, g.y, ...end, [a + r, b + r, c - r, d - r]); }
       g.item.pts = [g.x, g.y, ...end];
     }
     else if (g.item?.t === 'stroke') {

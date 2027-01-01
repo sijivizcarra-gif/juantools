@@ -80,6 +80,7 @@ export default function MathSpace() {
   const pickSize = (n: number) => { const next = Math.max(1, Math.min(16, n)); setSize(next); remember('pen-size', String(next)); };
   const [shape, setShape] = useState<ShapeKind>('line');
   const [finger, setFinger] = useState(() => pref('finger') !== '0');
+  const [snapGrid, setSnapGrid] = useState(() => pref('snap-grid') === '1');
   const [panel, setPanel] = useState<'pages' | 'tools' | null>(null);
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
@@ -321,7 +322,7 @@ export default function MathSpace() {
       </div>}
       <main>
         {notice && <div className="mw-notice" role="status">{notice}</div>}
-        <Board page={page} eraser={eraser} onStart={() => { setEraserOpen(false); setPenOpen(false); setPicked(null); }} onNotice={setNotice} onCard={k => setPicked({ page: page.id, k })} tool={tool} color={color} size={size} shape={shape} finger={finger} onChange={change}
+        <Board page={page} eraser={eraser} onStart={() => { setEraserOpen(false); setPenOpen(false); setPicked(null); }} onNotice={setNotice} onCard={k => setPicked({ page: page.id, k })} tool={tool} color={color} size={size} shape={shape} finger={finger} snapGrid={snapGrid} onChange={change}
           onPen={() => { if (pref('finger') === null) { setFinger(false); remember('finger', '0'); } }} />
         {edge('pages')}{edge('tools')}
         {(tool === 'pen' || tool === 'hi') && penOpen && <section className="mw-eraser" aria-label="Pen size settings">
@@ -408,6 +409,7 @@ export default function MathSpace() {
         <div className="mw-seg" role="group" aria-label="Paper color">{(["white", "black"] as const).map(k => <button type="button" key={k} aria-pressed={(page.color ?? "white") === k} disabled={!!page.bg} onClick={() => { setPages(note.pages.map(p => (p.id === page.id ? { ...p, color: k } : p))); if (k === "black" && color === colors[0]) setColor("#ffffff"); if (k === "white" && color === "#ffffff") setColor(colors[0]!); }}>{k === "white" ? "White" : "Black"}</button>)}</div>
         <div className="mw-seg grid" role="group" aria-label="Paper style">{papers.map(k => <button type="button" key={k} aria-pressed={page.paper === k} disabled={!!page.bg} onClick={() => setPages(note.pages.map(p => (p.id === page.id ? { ...p, paper: k } : p)))}>{k[0]!.toUpperCase() + k.slice(1)}</button>)}</div>
         <label><input type="checkbox" checked={finger} onChange={e => { setFinger(e.target.checked); remember('finger', e.target.checked ? '1' : '0'); }} /> Draw with finger</label>
+        <label><input type="checkbox" checked={snapGrid} onChange={e => { setSnapGrid(e.target.checked); remember('snap-grid', e.target.checked ? '1' : '0'); }} /> Snap to grid</label>
         <button type="button" onClick={() => { setPanel(null); setFormulas(true); }}>Formulas</button>
         {page.items.some(i => i.t === 'photo' && i.locked) && <button type="button" onClick={() => {
           // Back to a movable photo, a little smaller so its title bar is on the page.

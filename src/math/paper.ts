@@ -13,6 +13,9 @@ const S = Math.cos(DEG30), H = Math.sin(DEG30);
 /** Isometric lines as [direction, normal] pairs, 60 degrees apart. */
 const FAMILIES: [number[], number[]][] = [[[0, 1], [1, 0]], [[S, H], [-H, S]], [[S, -H], [H, S]]];
 
+/** The nearest grid point, so snapped ink lines up with the grid. */
+export const toGrid = (v: number) => Math.round(v / STEP) * STEP;
+
 /** Dark ink is drawn white on black paper. The stored color does not change. */
 export function inkOn(ink: string, dark: boolean): string {
   if (!dark) return ink;
