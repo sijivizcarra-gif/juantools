@@ -4,22 +4,25 @@ export type PaperColor = 'white' | 'black';
 export type Ruler = { x: number; y: number; angle: number; len: number };
 export type ShapeKind = 'line' | 'rect' | 'ellipse' | 'triangle';
 export type Item =
-  | { t: 'stroke'; hi: boolean; color: string; size: number; pts: number[] } // x, y, pressure
-  | { t: 'shape'; kind: ShapeKind | 'poly'; color: string; size: number; pts: number[] } // x1, y1, x2, y2 ('poly': x, y per point)
-  | { t: 'text'; color: string; size: number; pts: number[]; text: string } // x, y
+  | { t: 'stroke'; layer?: number; hi: boolean; color: string; size: number; pts: number[] } // x, y, pressure
+  | { t: 'shape'; layer?: number; kind: ShapeKind | 'poly'; color: string; size: number; pts: number[] } // x1, y1, x2, y2 ('poly': x, y per point)
+  | { t: 'text'; layer?: number; color: string; size: number; pts: number[]; text: string } // x, y
   | Problem
   | Photo;
 /** An inserted photo. x, y is the top left of its title bar; h includes the bar. `crop` is [left, top, right, bottom] as parts of the picture. */
-export type Photo = { t: 'photo'; color: string; size: number; pts: number[]; w: number; h: number; id: string; crop: [number, number, number, number];
+export type Photo = { t: 'photo'; layer?: number; color: string; size: number; pts: number[]; w: number; h: number; id: string; crop: [number, number, number, number];
   /** Set while the photo is a background: it cannot be moved, and the pen writes anywhere on it. */
   locked?: boolean };
 export const BAR = 56, PHOTO_MIN = 160;
 /** An AI problem card. x, y is the top left corner. */
-export type Problem = { t: 'problem'; color: string; size: number; pts: number[]; w: number; h: number; n: number; q: string; a: string; steps: string; open: boolean };
+export type Problem = { t: 'problem'; layer?: number; color: string; size: number; pts: number[]; w: number; h: number; n: number; q: string; a: string; steps: string; open: boolean };
 export type Page = { id: string; w: number; h: number; paper: Paper;
   /** White or black paper. Missing on old pages, which stay white. */
   color?: PaperColor; items: Item[]; bg?: string;
   ruler?: Ruler;
+  /** Layer that new ink goes on, and the layers that are hidden (0 to 2). */
+  active?: number;
+  hidden?: number[];
   /** Protractor and compass, placed like the ruler. Not exported. */
   protractor?: Ruler;
   compass?: Ruler;

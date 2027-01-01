@@ -2,6 +2,7 @@ import { layout } from './card';
 import { BAR, outline, type Item, type Page, type Paper, type PaperColor, type Photo, type Ruler } from './model';
 import { inkOn, inkOnClear, isDark, pattern, STEP, type Area } from './paper';
 import { RULER_W, rulerEnd } from './ruler';
+import { shown } from './layers';
 
 function drawHandle(c: CanvasRenderingContext2D, x: number, y: number, ink: string) {
   c.save(); c.fillStyle = ink; c.strokeStyle = '#ffffff'; c.lineWidth = 3;
@@ -179,9 +180,10 @@ export function drawPage(c: CanvasRenderingContext2D, page: Page, bg?: CanvasIma
   else drawPattern(c, page, area as Area, dark);
   const mapInk = transparent ? inkOnClear : (ink: string) => inkOn(ink, dark);
   // Cards lie under the ink, so solutions can be written over them.
-  page.items.forEach(i => { if (i.t === 'photo') drawItem(c, i, chrome, mapInk); });
-  page.items.forEach(i => { if (i.t === 'problem') drawItem(c, i); });
-  page.items.forEach(i => { if (i.t !== 'problem' && i.t !== 'photo') drawItem(c, i, true, mapInk); });
+  const on = (i: Item) => shown(i.layer, page.hidden);
+  page.items.forEach(i => { if (i.t === 'photo' && on(i)) drawItem(c, i, chrome, mapInk); });
+  page.items.forEach(i => { if (i.t === 'problem' && on(i)) drawItem(c, i); });
+  page.items.forEach(i => { if (i.t !== 'problem' && i.t !== 'photo' && on(i)) drawItem(c, i, true, mapInk); });
   if (chrome && page.ruler) drawRuler(c, page.ruler, dark);
   if (chrome && page.protractor) drawProtractor(c, page.protractor, dark);
   if (chrome && page.compass) drawCompass(c, page.compass, dark);

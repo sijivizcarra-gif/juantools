@@ -1,5 +1,6 @@
 import { BAR, extent, outline, type Item, type Page, type Photo } from './model.ts';
 import { inkOn, isDark, pattern, STEP } from './paper.ts';
+import { shown } from './layers.ts';
 
 const esc = (s: string) => s.replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[ch]!));
 const num = (v: number) => `${Math.round(v * 100) / 100}`;
@@ -85,8 +86,9 @@ export function pageSvg(page: Page, photo: (p: Photo) => string | undefined = ()
   }
   const ink = (i: Item) => inkOn(i.color, dark);
   // Photos, cards, then the ink on top, as on screen.
-  page.items.forEach(i => { if (i.t === 'photo') out.push(...item(i, ink(i), photo)); });
-  page.items.forEach(i => { if (i.t === 'problem') out.push(...item(i, ink(i), photo)); });
-  page.items.forEach(i => { if (i.t !== 'problem' && i.t !== 'photo') out.push(...item(i, ink(i), photo)); });
+  const on = (i: Item) => shown(i.layer, page.hidden);
+  page.items.forEach(i => { if (i.t === 'photo' && on(i)) out.push(...item(i, ink(i), photo)); });
+  page.items.forEach(i => { if (i.t === 'problem' && on(i)) out.push(...item(i, ink(i), photo)); });
+  page.items.forEach(i => { if (i.t !== 'problem' && i.t !== 'photo' && on(i)) out.push(...item(i, ink(i), photo)); });
   return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="${num(x1)} ${num(y1)} ${num(w)} ${num(h)}" width="${num(w)}" height="${num(h)}">\n${out.join('\n')}\n</svg>\n`;
 }

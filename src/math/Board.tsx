@@ -213,7 +213,7 @@ export default function Board(props: Props) {
     if (old?.t === 'text') {
       if (!value) props.onChange(page.items.filter(i => i !== old));
       else if (value !== old.text || typing.size !== old.size) props.onChange(page.items.map(i => (i === old ? onPaper({ ...old, text: value, size: typing.size }) : i)));
-    } else if (value) props.onChange([...page.items, onPaper({ t: 'text', text: value, color: props.color, size: typing.size, pts: [typing.x, typing.y] })]);
+    } else if (value) props.onChange([...page.items, onPaper({ t: 'text', layer: page.active ?? 0, text: value, color: props.color, size: typing.size, pts: [typing.x, typing.y] })]);
   };
   const onPaper = (item: Item): Item => {
     const [a, b, c, d] = bounds(item), [x1, y1, x2, y2] = area(page);
@@ -265,8 +265,8 @@ export default function Board(props: Props) {
     const panOnly = off || tool === 'hand' || e.button === 1 || (e.pointerType === 'touch' && !finger && tool !== 'text');
     if (!panOnly) {
       const [px, py] = clamp(x, y, inkHalf(size, tool === 'hi') + 0.01);
-      if (tool === 'pen' || tool === 'hi') { g.kind = 'draw'; g.item = { t: 'stroke', hi: tool === 'hi', color, size, pts: [px, py, pressureOf(e)] }; }
-      else if (tool === 'shape') { const sx0 = props.snapGrid ? toGrid(px) : px, sy0 = props.snapGrid ? toGrid(py) : py; g.kind = 'draw'; g.x = sx0; g.y = sy0; g.item = { t: 'shape', kind: shape, color, size, pts: [sx0, sy0, sx0, sy0] }; }
+      if (tool === 'pen' || tool === 'hi') { g.kind = 'draw'; g.item = { t: 'stroke', layer: page.active ?? 0, hi: tool === 'hi', color, size, pts: [px, py, pressureOf(e)] }; }
+      else if (tool === 'shape') { const sx0 = props.snapGrid ? toGrid(px) : px, sy0 = props.snapGrid ? toGrid(py) : py; g.kind = 'draw'; g.x = sx0; g.y = sy0; g.item = { t: 'shape', layer: page.active ?? 0, kind: shape, color, size, pts: [sx0, sy0, sx0, sy0] }; }
       else if (tool === 'eraser') { g.kind = 'erase'; g.items = erase(page.items, [x, y], [x, y], reach(props.eraser) / view.current.s, props.eraser.area, props.eraser.hiOnly); }
       else if (tool === 'text') { g.kind = 'text'; g.hit = page.items.findIndex(i => i.t === 'text' && hits(i, x, y, 8 / view.current.s)); }
       else {

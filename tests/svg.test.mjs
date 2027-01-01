@@ -23,3 +23,10 @@ test('dark ink is drawn white on black paper in the svg too', () => {
   const s = pageSvg(page({ color: 'black', items: [{ t: 'stroke', hi: false, color: '#1e1b2e', size: 3, pts: [0, 0, 0.5, 9, 9, 0.5, 20, 20, 0.5, 30, 30, 0.5] }] }));
   assert.match(s, /stroke="#ffffff"/);
 });
+
+test('a hidden layer is left out of the svg', () => {
+  const stroke = (layer, color) => ({ t: 'stroke', hi: false, color, size: 3, layer, pts: [0, 0, 0.5, 9, 9, 0.5, 20, 20, 0.5, 30, 30, 0.5] });
+  const s = pageSvg(page({ hidden: [1], items: [stroke(0, '#111111'), stroke(1, '#222222')] }));
+  assert.match(s, /#111111/);
+  assert.doesNotMatch(s, /#222222/);
+});
