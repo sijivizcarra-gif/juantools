@@ -1,0 +1,748 @@
+[
+ {
+  "file": "01_copy_cpe_merged_a.png",
+  "expected": [
+   {
+    "kind": "class",
+    "day": 1,
+    "date": "",
+    "start": "07:00",
+    "end": "08:30",
+    "subject": "CpE 101 Programming",
+    "room": ""
+   },
+   {
+    "kind": "class",
+    "day": 1,
+    "date": "",
+    "start": "08:30",
+    "end": "10:00",
+    "subject": "CpE 101 Programming",
+    "room": ""
+   },
+   {
+    "kind": "class",
+    "day": 1,
+    "date": "",
+    "start": "10:00",
+    "end": "11:30",
+    "subject": "PE 02 PathFit",
+    "room": ""
+   },
+   {
+    "kind": "class",
+    "day": 1,
+    "date": "",
+    "start": "15:00",
+    "end": "17:00",
+    "subject": "Calculus 1",
+    "room": ""
+   },
+   {
+    "kind": "class",
+    "day": 2,
+    "date": "",
+    "start": "07:00",
+    "end": "08:30",
+    "subject": "EngMath 1",
+    "room": ""
+   },
+   {
+    "kind": "class",
+    "day": 2,
+    "date": "",
+    "start": "08:30",
+    "end": "10:00",
+    "subject": "Physics 1 Lab",
+    "room": ""
+   },
+   {
+    "kind": "class",
+    "day": 2,
+    "date": "",
+    "start": "10:00",
+    "end": "11:30",
+    "subject": "Discrete Math",
+    "room": ""
+   },
+   {
+    "kind": "class",
+    "day": 2,
+    "date": "",
+    "start": "15:00",
+    "end": "17:00",
+    "subject": "GE 07",
+    "room": ""
+   },
+   {
+    "kind": "class",
+    "day": 3,
+    "date": "",
+    "start": "07:00",
+    "end": "10:00",
+    "subject": "Object-Oriented Programming",
+    "room": "Lab-11"
+   },
+   {
+    "kind": "class",
+    "day": 4,
+    "date": "",
+    "start": "10:00",
+    "end": "13:00",
+    "subject": "Physics 1",
+    "room": "CSM-112"
+   },
+   {
+    "kind": "class",
+    "day": 5,
+    "date": "",
+    "start": "13:00",
+    "end": "14:00",
+    "subject": "GE 07 Science, Technology and Society",
+    "room": "ONLINE"
+   }
+  ]
+ },
+ {
+  "file": "02_copy_cpe_merged_b.png",
+  "expected": [
+   {
+    "kind": "class",
+    "day": 1,
+    "date": "",
+    "start": "07:00",
+    "end": "10:00",
+    "subject": "CpE 201 Data Structures",
+    "room": "Lab-2"
+   },
+   {
+    "kind": "class",
+    "day": 1,
+    "date": "",
+    "start": "10:30",
+    "end": "12:00",
+    "subject": "PE 04 PathFit",
+    "room": "GYM"
+   },
+   {
+    "kind": "class",
+    "day": 2,
+    "date": "",
+    "start": "07:00",
+    "end": "09:00",
+    "subject": "EngMath 2",
+    "room": "CE-31"
+   },
+   {
+    "kind": "class",
+    "day": 2,
+    "date": "",
+    "start": "09:00",
+    "end": "10:30",
+    "subject": "Physics 2",
+    "room": "CSM-201"
+   },
+   {
+    "kind": "class",
+    "day": 2,
+    "date": "",
+    "start": "10:30",
+    "end": "12:00",
+    "subject": "Networks",
+    "room": "CE-31"
+   },
+   {
+    "kind": "class",
+    "day": 3,
+    "date": "",
+    "start": "07:00",
+    "end": "10:00",
+    "subject": "CpE 201 Data Structures",
+    "room": "Lab-2"
+   },
+   {
+    "kind": "class",
+    "day": 4,
+    "date": "",
+    "start": "07:00",
+    "end": "09:00",
+    "subject": "EngMath 2",
+    "room": "CE-31"
+   },
+   {
+    "kind": "class",
+    "day": 4,
+    "date": "",
+    "start": "15:00",
+    "end": "17:00",
+    "subject": "Thesis 1",
+    "room": "CE-40"
+   },
+   {
+    "kind": "class",
+    "day": 5,
+    "date": "",
+    "start": "13:00",
+    "end": "14:00",
+    "subject": "GE 09 Ethics",
+    "room": "ONLINE"
+   }
+  ]
+ },
+ {
+  "file": "03_daycols_a.png",
+  "expected": [
+   {
+    "kind": "class",
+    "day": 1,
+    "date": "",
+    "start": "07:00",
+    "end": "09:00",
+    "subject": "Math 101",
+    "room": ""
+   },
+   {
+    "kind": "class",
+    "day": 2,
+    "date": "",
+    "start": "07:00",
+    "end": "09:00",
+    "subject": "CS 101",
+    "room": ""
+   },
+   {
+    "kind": "class",
+    "day": 3,
+    "date": "",
+    "start": "07:00",
+    "end": "09:00",
+    "subject": "Chemistry",
+    "room": ""
+   },
+   {
+    "kind": "class",
+    "day": 4,
+    "date": "",
+    "start": "07:00",
+    "end": "09:00",
+    "subject": "Programming",
+    "room": ""
+   },
+   {
+    "kind": "class",
+    "day": 1,
+    "date": "",
+    "start": "09:00",
+    "end": "11:00",
+    "subject": "Physics 1",
+    "room": "R201"
+   },
+   {
+    "kind": "class",
+    "day": 2,
+    "date": "",
+    "start": "09:00",
+    "end": "11:00",
+    "subject": "Math 102",
+    "room": "R202"
+   },
+   {
+    "kind": "class",
+    "day": 3,
+    "date": "",
+    "start": "09:00",
+    "end": "11:00",
+    "subject": "English 1",
+    "room": "R203"
+   },
+   {
+    "kind": "class",
+    "day": 4,
+    "date": "",
+    "start": "09:00",
+    "end": "11:00",
+    "subject": "Lab 1",
+    "room": "LAB-1"
+   },
+   {
+    "kind": "class",
+    "day": 5,
+    "date": "",
+    "start": "09:00",
+    "end": "11:00",
+    "subject": "GE 07",
+    "room": "ONLINE"
+   },
+   {
+    "kind": "class",
+    "day": 1,
+    "date": "",
+    "start": "11:00",
+    "end": "13:00",
+    "subject": "Math 101",
+    "room": ""
+   },
+   {
+    "kind": "class",
+    "day": 2,
+    "date": "",
+    "start": "11:00",
+    "end": "13:00",
+    "subject": "Physics 1",
+    "room": ""
+   },
+   {
+    "kind": "class",
+    "day": 3,
+    "date": "",
+    "start": "11:00",
+    "end": "13:00",
+    "subject": "Chemistry",
+    "room": ""
+   },
+   {
+    "kind": "class",
+    "day": 1,
+    "date": "",
+    "start": "13:00",
+    "end": "15:00",
+    "subject": "Chemistry",
+    "room": ""
+   },
+   {
+    "kind": "class",
+    "day": 2,
+    "date": "",
+    "start": "13:00",
+    "end": "15:00",
+    "subject": "CS 101",
+    "room": ""
+   },
+   {
+    "kind": "class",
+    "day": 4,
+    "date": "",
+    "start": "13:00",
+    "end": "15:00",
+    "subject": "Lab 1",
+    "room": "LAB-1"
+   },
+   {
+    "kind": "class",
+    "day": 5,
+    "date": "",
+    "start": "13:00",
+    "end": "15:00",
+    "subject": "GE 07",
+    "room": "ONLINE"
+   },
+   {
+    "kind": "class",
+    "day": 1,
+    "date": "",
+    "start": "15:00",
+    "end": "17:00",
+    "subject": "PE 01",
+    "room": ""
+   },
+   {
+    "kind": "class",
+    "day": 2,
+    "date": "",
+    "start": "15:00",
+    "end": "17:00",
+    "subject": "NSTP",
+    "room": ""
+   }
+  ]
+ },
+ {
+  "file": "04_list_rooms.png",
+  "expected": [
+   {
+    "kind": "class",
+    "day": 1,
+    "date": "",
+    "start": "07:00",
+    "end": "09:30",
+    "subject": "Calculus 1",
+    "room": "CE-21"
+   },
+   {
+    "kind": "class",
+    "day": 1,
+    "date": "",
+    "start": "10:00",
+    "end": "12:00",
+    "subject": "Physics 1",
+    "room": "CSM-111"
+   },
+   {
+    "kind": "class",
+    "day": 2,
+    "date": "",
+    "start": "08:30",
+    "end": "10:00",
+    "subject": "Data Structures",
+    "room": "Lab 2"
+   },
+   {
+    "kind": "class",
+    "day": 4,
+    "date": "",
+    "start": "13:00",
+    "end": "15:00",
+    "subject": "Discrete Mathematics",
+    "room": "CE-23"
+   },
+   {
+    "kind": "class",
+    "day": 5,
+    "date": "",
+    "start": "07:00",
+    "end": "09:00",
+    "subject": "Object-Oriented Programming",
+    "room": "Lab-11"
+   },
+   {
+    "kind": "class",
+    "day": 6,
+    "date": "",
+    "start": "13:00",
+    "end": "15:00",
+    "subject": "Science, Technology and Society",
+    "room": "ONLINE"
+   }
+  ]
+ },
+ {
+  "file": "05_exam_table_a.png",
+  "expected": [
+   {
+    "kind": "exam",
+    "day": 1,
+    "date": "2027-01-12",
+    "start": "08:00",
+    "end": "10:00",
+    "subject": "Calculus 1",
+    "room": "CE-21",
+    "type": "Midterm"
+   },
+   {
+    "kind": "exam",
+    "day": 1,
+    "date": "2027-01-14",
+    "start": "13:00",
+    "end": "15:00",
+    "subject": "Physics for Engineers",
+    "room": "CSM-111",
+    "type": "Prelim"
+   },
+   {
+    "kind": "exam",
+    "day": 1,
+    "date": "2027-01-18",
+    "start": "07:00",
+    "end": "09:00",
+    "subject": "Discrete Mathematics",
+    "room": "CE-23",
+    "type": "Quiz 2"
+   },
+   {
+    "kind": "exam",
+    "day": 1,
+    "date": "2027-01-20",
+    "start": "13:00",
+    "end": "15:00",
+    "subject": "Programming 1",
+    "room": "Lab-11",
+    "type": "Finals"
+   }
+  ]
+ },
+ {
+  "file": "06_exam_table_b.png",
+  "expected": [
+   {
+    "kind": "exam",
+    "day": 1,
+    "date": "2027-02-03",
+    "start": "09:00",
+    "end": "11:00",
+    "subject": "Statistics",
+    "room": "R101",
+    "type": "Midterm"
+   },
+   {
+    "kind": "exam",
+    "day": 1,
+    "date": "2027-02-05",
+    "start": "14:00",
+    "end": "16:00",
+    "subject": "Ethics",
+    "room": "R102",
+    "type": "Quiz 1"
+   },
+   {
+    "kind": "exam",
+    "day": 1,
+    "date": "2027-02-09",
+    "start": "07:30",
+    "end": "09:00",
+    "subject": "Networks",
+    "room": "CE-31",
+    "type": "Final Exam"
+   }
+  ]
+ },
+ {
+  "file": "07_cards_a.png",
+  "expected": [
+   {
+    "kind": "class",
+    "day": 1,
+    "date": "",
+    "start": "07:00",
+    "end": "09:00",
+    "subject": "Calculus 1",
+    "room": "CE-21"
+   },
+   {
+    "kind": "class",
+    "day": 2,
+    "date": "",
+    "start": "09:00",
+    "end": "11:00",
+    "subject": "Physics 1",
+    "room": "CSM-111"
+   },
+   {
+    "kind": "class",
+    "day": 2,
+    "date": "",
+    "start": "13:00",
+    "end": "15:00",
+    "subject": "Discrete Mathematics",
+    "room": "CE-23"
+   },
+   {
+    "kind": "class",
+    "day": 3,
+    "date": "",
+    "start": "07:00",
+    "end": "10:00",
+    "subject": "Object-Oriented Programming",
+    "room": "Lab-11"
+   },
+   {
+    "kind": "class",
+    "day": 4,
+    "date": "",
+    "start": "10:00",
+    "end": "11:30",
+    "subject": "Engineering Data Analysis",
+    "room": "CE-22"
+   },
+   {
+    "kind": "class",
+    "day": 5,
+    "date": "",
+    "start": "13:00",
+    "end": "15:00",
+    "subject": "Science, Technology and Society",
+    "room": "ONLINE"
+   }
+  ]
+ },
+ {
+  "file": "08_sheet_dated.png",
+  "expected": [
+   {
+    "kind": "exam",
+    "day": 1,
+    "date": "2027-01-11",
+    "start": "07:00",
+    "end": "09:00",
+    "subject": "Math 101",
+    "room": "R101",
+    "type": ""
+   },
+   {
+    "kind": "exam",
+    "day": 1,
+    "date": "2027-01-11",
+    "start": "13:00",
+    "end": "15:00",
+    "subject": "CS 101",
+    "room": "R102",
+    "type": ""
+   },
+   {
+    "kind": "exam",
+    "day": 1,
+    "date": "2027-01-12",
+    "start": "09:00",
+    "end": "11:00",
+    "subject": "Physics",
+    "room": "R103",
+    "type": ""
+   },
+   {
+    "kind": "exam",
+    "day": 1,
+    "date": "2027-01-13",
+    "start": "13:00",
+    "end": "15:00",
+    "subject": "Chemistry",
+    "room": "Lab 1",
+    "type": ""
+   },
+   {
+    "kind": "exam",
+    "day": 1,
+    "date": "2027-01-15",
+    "start": "07:00",
+    "end": "09:00",
+    "subject": "GE 07",
+    "room": "ONLINE",
+    "type": ""
+   }
+  ]
+ },
+ {
+  "file": "09_fil_a.png",
+  "expected": [
+   {
+    "kind": "class",
+    "day": 1,
+    "date": "",
+    "start": "07:00",
+    "end": "09:30",
+    "subject": "Matematika",
+    "room": "A101"
+   },
+   {
+    "kind": "class",
+    "day": 2,
+    "date": "",
+    "start": "07:00",
+    "end": "09:30",
+    "subject": "Pisika",
+    "room": "A102"
+   },
+   {
+    "kind": "class",
+    "day": 3,
+    "date": "",
+    "start": "13:00",
+    "end": "15:00",
+    "subject": "Kimika",
+    "room": "B201"
+   },
+   {
+    "kind": "class",
+    "day": 4,
+    "date": "",
+    "start": "13:00",
+    "end": "15:00",
+    "subject": "Informatics",
+    "room": "B202"
+   },
+   {
+    "kind": "class",
+    "day": 1,
+    "date": "",
+    "start": "08:30",
+    "end": "10:00",
+    "subject": "Programming",
+    "room": "Lab-1"
+   },
+   {
+    "kind": "class",
+    "day": 3,
+    "date": "",
+    "start": "08:30",
+    "end": "10:00",
+    "subject": "Programming",
+    "room": "Lab-1"
+   },
+   {
+    "kind": "class",
+    "day": 5,
+    "date": "",
+    "start": "08:30",
+    "end": "10:00",
+    "subject": "Programming",
+    "room": "Lab-1"
+   },
+   {
+    "kind": "class",
+    "day": 2,
+    "date": "",
+    "start": "15:00",
+    "end": "17:00",
+    "subject": "Discrete Math",
+    "room": "CE-23"
+   },
+   {
+    "kind": "class",
+    "day": 4,
+    "date": "",
+    "start": "15:00",
+    "end": "17:00",
+    "subject": "Discrete Math",
+    "room": "CE-23"
+   }
+  ]
+ },
+ {
+  "file": "10_merged_irregular_a.png",
+  "expected": [
+   {
+    "kind": "class",
+    "day": 1,
+    "date": "",
+    "start": "07:00",
+    "end": "12:00",
+    "subject": "Computer Engineering",
+    "room": ""
+   },
+   {
+    "kind": "class",
+    "day": 1,
+    "date": "",
+    "start": "13:00",
+    "end": "15:00",
+    "subject": "Physics",
+    "room": ""
+   },
+   {
+    "kind": "class",
+    "day": 2,
+    "date": "",
+    "start": "07:00",
+    "end": "10:00",
+    "subject": "Math 101",
+    "room": ""
+   },
+   {
+    "kind": "class",
+    "day": 2,
+    "date": "",
+    "start": "10:00",
+    "end": "17:00",
+    "subject": "Programming Lab",
+    "room": ""
+   },
+   {
+    "kind": "class",
+    "day": 3,
+    "date": "",
+    "start": "07:00",
+    "end": "17:00",
+    "subject": "Research Methods",
+    "room": ""
+   }
+  ]
+ }
+]
