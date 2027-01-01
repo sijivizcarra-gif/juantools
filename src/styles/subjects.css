@@ -19,3 +19,6 @@ html body .subj-tabs button[aria-pressed=true]{background:var(--card);color:var(
 .wheel-now{width:60px;height:22px;border-radius:11px;border:1px solid var(--line)}
 .wheel-box input{width:180px}
 .subj-move{width:100%;min-height:40px}
+/* ⋮ menu ng folder: lumulutang, hindi tinutulak ang pamagat at mga button */
+.subj-head details{position:relative}
+.subj-head details>button{position:absolute;right:0;top:100%;z-index:5;min-width:150px;white-space:nowrap;box-shadow:0 4px 14px #0004}
