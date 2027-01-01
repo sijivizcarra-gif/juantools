@@ -25,6 +25,7 @@ export function problems(f: Found): string[] {
   }
   if ([f.start, f.end].some(t => t && (mins(t) < LOW || mins(t) > HIGH))) why.push('time outside 06:00 to 22:00');
   // Subject na may oras o sobrang haba: halatang nagsama-sama ang mga cell.
+  if (f.agree === false) why.push('the two OCR reads disagree on this row');
   if (/\d{1,2}:\d{2}|\b\d{1,2}\s*(?:am|pm)\b/i.test(name)) why.push('subject contains a time');
   else if (name.split(/\s+/).length > 7) why.push('subject too long, cells may be merged');
   return why;
@@ -56,4 +57,24 @@ export function detect(words: Word[], lines: Line[], text: string, now = new Dat
     }
   }
   return best;
+}
+
+/** Ginagamit sa cross-check: kung ang dalawang OCR pass ay nagkakasundo sa row na ito. */
+export const agreementKey = (f: Found) =>
+  `${f.kind}|${f.day}|${f.date}|${f.start}|${f.end}|${(f.room || '').toLowerCase().replace(/[^a-z0-9]/g, '')}|${((f.subject || '').toLowerCase().split(/\s+/)[0]) ?? ''}`;
+
+/**
+ * Cross-check: ang row na hindi lumabas sa pangalawang basa (`second`) ay minamarkahang agree = false,
+ * at ang mga problema ay kinukuwenta ulit. Walang pagbabago sa bilang ng item.
+ */
+export function withCheck(reading: Reading, second: Found[]): Reading {
+  const keys = new Set(second.map(agreementKey));
+  const items = reading.items.map(f => ({ ...f, agree: keys.has(agreementKey(f)) }));
+  const checked = items.map(problems);
+  return {
+    ...reading,
+    items,
+    valid: checked.filter(r => r.length === 0).length,
+    problems: checked.flatMap((reasons, index) => (reasons.length ? [{ index, reasons }] : [])),
+  };
 }

@@ -1,5 +1,5 @@
 // Binabasa ang schedule mula sa text o sa posisyon ng mga salita. Walang AI.
-export type Found = { kind: 'class' | 'exam'; subject: string; day: number; date: string; type: string; start: string; end: string; room: string };
+export type Found = { kind: 'class' | 'exam'; subject: string; day: number; date: string; type: string; start: string; end: string; room: string; agree?: boolean };
 export type Word = { text: string; x: number; y: number; x0?: number; x1?: number; h?: number };
 
 const TIME = /(\d{1,2})(?:[:.](\d{2}))?\s*([ap]\.?m\.?)?\s*(?:-|–|—|to)\s*(\d{1,2})(?:[:.](\d{2}))?\s*([ap]\.?m\.?)?/i;
