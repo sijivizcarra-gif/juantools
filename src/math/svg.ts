@@ -1,6 +1,5 @@
 import { BAR, extent, outline, type Item, type Page, type Photo } from './model.ts';
 import { inkOn, isDark, pattern, STEP } from './paper.ts';
-import { shown } from './layers.ts';
 
 const esc = (s: string) => s.replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[ch]!));
 const num = (v: number) => `${Math.round(v * 100) / 100}`;
@@ -87,7 +86,7 @@ export function pageSvg(page: Page, photo: (p: Photo) => string | undefined = ()
   const ink = (i: Item) => inkOn(i.color, dark);
   // Photos, cards, then the ink on top, as on screen.
   // LaTeX text exists on screen only, so the svg leaves it out.
-  const on = (i: Item) => shown(i.layer, page.hidden) && !(i.t === 'text' && i.tex);
+  const on = (i: Item) => !(i.t === 'text' && i.tex);
   page.items.forEach(i => { if (i.t === 'photo' && on(i)) out.push(...item(i, ink(i), photo)); });
   page.items.forEach(i => { if (i.t === 'problem' && on(i)) out.push(...item(i, ink(i), photo)); });
   page.items.forEach(i => { if (i.t !== 'problem' && i.t !== 'photo' && on(i)) out.push(...item(i, ink(i), photo)); });
