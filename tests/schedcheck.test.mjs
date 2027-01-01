@@ -22,3 +22,11 @@ test('rows both reads agree on stay clean', () => {
   assert.ok(r.items.every(f => f.agree === true));
   assert.equal(r.problems.length, 0);
 });
+import { stripTimes } from '../src/lib/schedParse.ts';
+test('times are removed from subject text, names are kept', () => {
+  assert.equal(stripTimes('Physics EngPhys for 10:00 AM'), 'Physics EngPhys for');
+  assert.equal(stripTimes('Object-Oriented CpE 7:00 AM'), 'Object-Oriented CpE');
+  assert.equal(stripTimes('Programming 10:00 am'), 'Programming');
+  assert.equal(stripTimes('Physics 1 Lab'), 'Physics 1 Lab');
+  assert.equal(stripTimes('CpE 03 Object-Oriented Programming'), 'CpE 03 Object-Oriented Programming');
+});

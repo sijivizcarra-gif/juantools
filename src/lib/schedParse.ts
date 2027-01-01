@@ -98,6 +98,15 @@ const median = (a: number[]) => { const s = [...a].sort((x, y) => x - y); return
  * Timetable na araw ang nasa kaliwa (row) at oras ang nasa itaas (column).
  * Bawat cell na may oras ay isang klase: subject ang nasa itaas nito, room ang nasa ibaba.
  */
+/** Tinatanggal ang oras at AM/PM sa loob ng subject: ang oras ay nasa ibang field na. */
+export function stripTimes(text: string): string {
+  return text
+    .replace(/\d{1,2}[:.]\d{2}\s*[ap]\.?m\.?/gi, ' ')
+    .replace(/\d{1,2}[:.]\d{2}/g, ' ')
+    .replace(/\b[ap]\.?m\.?(?=\s|$)/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
 export function parseTimetable(lines: Line[]): Found[] {
   const days = lines.flatMap(l => { const d = dayOf(l.text); return d >= 0 && l.text.trim().length <= 12 ? [{ ...l, day: d }] : []; }).sort((a, b) => a.y - b.y);
   if (days.length < 3) return [];
@@ -119,7 +128,7 @@ export function parseTimetable(lines: Line[]): Found[] {
     const cell = rest.filter(l => rowOf(l.y) === row && l.x0 <= anchor.x1 + PAD && l.x1 >= anchor.x0 - PAD);
     const above = cell.filter(l => l.y < anchor.y - 1).sort((a, b) => a.y - b.y).map(l => l.text);
     const below = cell.filter(l => l.y > anchor.y + 1).sort((a, b) => a.y - b.y).map(l => l.text);
-    const subject = above.join(' ').replace(/\s+/g, ' ').trim();
+    const subject = stripTimes(above.join(' '));
     if (!subject || !/[a-z]{2}/i.test(subject)) continue;
     const day = days[row]!.day;
     if (out.some(x => x.day === day && x.start === range[0] && x.subject === subject)) continue;
