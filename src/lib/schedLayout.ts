@@ -1,5 +1,5 @@
 // Pipili ng layout ayon sa dami ng VALID na klase at exam. Walang AI dito.
-import { parseDayRowsByWords, parseGrid, parseLines, parseTimetable, type Found, type Line, type Word } from './schedParse.ts';
+import { linesFromWords, parseColumnTable, parseDayRowsByWords, parseGrid, parseLines, parseTimetable, type Found, type Line, type Word } from './schedParse.ts';
 
 export type Layout = 'dayRows' | 'dayColumns' | 'list';
 export type Problem = { index: number; reasons: string[] };
@@ -37,12 +37,14 @@ const dedupe = (list: Found[]) => [...new Map(list.map(f => [key(f), f])).values
  * Sinusubukan ang lahat ng layout at pinipili ang may pinakamaraming valid na item.
  * Tie: ang mas maraming item ang nananalo, para hindi mawala ang lahat kapag puro flagged.
  */
-export function detect(words: Word[], lines: Line[], text: string, now = new Date()): Reading {
+export function detect(words: Word[], lines: Line[], text: string, now = new Date(), sparse: Word[] = []): Reading {
   const tries: [Layout, Found[]][] = [
     ['dayRows', parseTimetable(lines)],
     ['dayRows', parseDayRowsByWords(words)],
     ['dayColumns', parseGrid(words)],
     ['list', parseLines(text, now)],
+    ['list', parseLines(linesFromWords(sparse), now)],
+    ['list', parseColumnTable(sparse, now)],
   ];
   let best: Reading = { layout: 'list', items: [], valid: 0, problems: [] };
   for (const [layout, found] of tries) {

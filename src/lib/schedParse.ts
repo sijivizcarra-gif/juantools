@@ -1,6 +1,6 @@
 // Binabasa ang schedule mula sa text o sa posisyon ng mga salita. Walang AI.
 export type Found = { kind: 'class' | 'exam'; subject: string; day: number; date: string; type: string; start: string; end: string; room: string };
-export type Word = { text: string; x: number; y: number; x0?: number; x1?: number };
+export type Word = { text: string; x: number; y: number; x0?: number; x1?: number; h?: number };
 
 const TIME = /(\d{1,2})(?:[:.](\d{2}))?\s*([ap]\.?m\.?)?\s*(?:-|–|—|to)\s*(\d{1,2})(?:[:.](\d{2}))?\s*([ap]\.?m\.?)?/i;
 const ONE = /\b(\d{1,2})[:.](\d{2})\s*([ap]\.?m\.?)?|\b(\d{1,2})\s*([ap]\.?m\.?)/i;
@@ -249,4 +249,99 @@ export function parseDayRowsByWords(input: Word[]): Found[] {
   }
   return out;
 }
-type W_ = Word & { x0: number; x1: number; cx: number };
+type W_ = Word & { x0: number; x1: number; cx: number; h?: number };
+
+/**
+ * Table na may header (Date, Day, Time, Subject, Type, Room). Bawat salita ay nilalagay sa column
+ * ayon sa x nito, at bawat row ayon sa petsa o araw sa unang column. Gamit ang sparse-text na pagbasa.
+ */
+export function parseColumnTable(input: Word[], now = new Date()): Found[] {
+  const W: W_[] = input.map(w => ({ ...w, x0: w.x0 ?? w.x - 1, x1: w.x1 ?? w.x + 1, h: w.h ?? 16, cx: w.x }));
+  if (W.length < 6) return [];
+  const kindOf = (t: string) => /^date$/i.test(t) ? 'date' : /^day$/i.test(t) ? 'day' : /^time$/i.test(t) ? 'time' : /^(subject|course)$/i.test(t) ? 'subject' : /^type$/i.test(t) ? 'type' : /^room$/i.test(t) ? 'room' : '';
+  const hs = [...W].sort((a, b) => a.y - b.y);
+  const hh = hs.map(w => w.h ?? 16).sort((a, b) => a - b)[Math.floor(hs.length / 2)] ?? 16;
+  // Hanapin ang row na may pinakamaraming header word.
+  let head: W_[] = [], best = 0;
+  for (const w of hs) {
+    const line = hs.filter(o => Math.abs(o.y - w.y) < hh * 0.6);
+    const kinds = new Set(line.map(o => kindOf(o.text)).filter(Boolean));
+    if (kinds.size > best) { best = kinds.size; head = line; }
+  }
+  let cols: { kind: string; cx: number }[] = [];
+  let headY = -Infinity;
+  if (best >= 3) {
+    cols = head.filter(h => kindOf(h.text)).map(h => ({ kind: kindOf(h.text), cx: (h.x0 + h.x1) / 2 })).sort((a, b) => a.cx - b.cx);
+    headY = Math.max(...head.map(h => h.y));
+  } else {
+    // Walang header na nabasa (hal. puting teksto sa dark na banda): hulaan ang column sa laman.
+    const xs = [...W].sort((a, b) => a.cx - b.cx);
+    const split = Math.max(60, (xs[xs.length - 1]!.cx - xs[0]!.cx) * 0.12);
+    const groups: W_[][] = [];
+    for (const w of xs) { const g = groups[groups.length - 1]; if (g && w.cx - g[g.length - 1]!.cx < split) g.push(w); else groups.push([w]); }
+    cols = groups.filter(g => g.length >= 2).map(g => ({ kind: kindOfColumn(g.map(w => w.text).join(' ')), cx: g.reduce((s, w) => s + w.cx, 0) / g.length }));
+    if (!cols.some(c => c.kind === 'date' || c.kind === 'day')) return [];
+  }
+  const bounds = cols.map((c, i) => [i === 0 ? c.cx - 40 : (cols[i - 1]!.cx + c.cx) / 2, i === cols.length - 1 ? c.cx + 400 : (c.cx + cols[i + 1]!.cx) / 2] as [number, number]);
+  const colOf = (cx: number) => bounds.findIndex(([l, r]) => cx >= l && cx < r);
+  const body = W.filter(w => w.y > headY + hh * 0.5 && colOf(w.x) >= 0);
+  // Row = bawat petsa o araw sa unang column (kung meron).
+  const anchorKind = cols.some(c => c.kind === 'date') ? 'date' : cols.some(c => c.kind === 'day') ? 'day' : '';
+  if (!anchorKind) return [];
+  const anchorCol = colOf(cols.find(c => c.kind === anchorKind)!.cx);
+  const anchors = body.filter(w => colOf(w.x) === anchorCol).sort((a, b) => a.y - b.y);
+  const rowsY: number[] = [];
+  for (const a of anchors) if (!rowsY.length || a.y - rowsY[rowsY.length - 1]! > hh * 0.8) rowsY.push(a.y);
+  if (!rowsY.length) return [];
+  const rowText = rowsY.map(() => new Map<number, W_[]>());
+  for (const w of body) {
+    let best = -1;
+    rowsY.forEach((y, i) => { if (best < 0 || Math.abs(rowsY[best]! - w.y) > Math.abs(y - w.y)) best = i; });
+    if (Math.abs(rowsY[best]! - w.y) > hh * 2.2) continue;
+    const c = colOf(w.x);
+    rowText[best]!.set(c, [...(rowText[best]!.get(c) ?? []), w]);
+  }
+  const out: Found[] = [];
+  rowText.forEach(cells => {
+    const val = (kind: string) => {
+      const i = cols.findIndex(c => c.kind === kind);
+      if (i < 0) return '';
+      return [...(cells.get(i) ?? [])].sort((a, b) => Math.round(a.y / (hh * 0.6)) - Math.round(b.y / (hh * 0.6)) || a.x0 - b.x0).map(w => w.text).join(' ');
+    };
+    const dateText = val('date'), dayText = val('day'), timeText = val('time'), subjText = val('subject'), typeText = val('type'), roomText = val('room');
+    const t = times(timeText) ?? times(subjText);
+    const [date] = dateOf(dateText, now);
+    const dayIdx = (dayText.match(/\b(mon|tue|wed|thu|fri|sat|sun)/i) ? ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'].indexOf(dayText.match(/\b(mon|tue|wed|thu|fri|sat|sun)/i)![1]!.toLowerCase()) : -1);
+    const subject = tidy(subjText);
+    if (!t || !subject || !/[a-z]{2}/i.test(subject)) return;
+    const room = cleanRoom(roomText || (subjText.match(ROOM)?.[0] ?? ''));
+    const type = typeText.match(EXAM)?.[0] ?? subjText.match(EXAM)?.[0] ?? '';
+    if (date) out.push({ kind: 'exam', subject, day: 1, date, type, start: t[0], end: t[1], room });
+    else out.push({ kind: 'class', subject, day: dayIdx, date: '', type, start: t[0], end: t[1], room });
+  });
+  return out;
+}
+
+/** Anong klase ng column ang grupo ng salita, batay sa laman. */
+function kindOfColumn(joined: string): string {
+  if (dateOf(joined, new Date())[0]) return 'date';
+  if (/^\s*(mon|tue|wed|thu|fri|sat|sun)/i.test(joined) && !/[a-z]{4,}/i.test(joined.replace(/mon|tue|wed|thu|fri|sat|sun|day|lunes|martes|miyerkules|huwebes|biyernes/gi, ''))) return 'day';
+  if (times(joined)) return 'time';
+  if (EXAM.test(joined)) return 'type';
+  if (ROOM.test(joined) && !/[a-z]{5,}/i.test(joined.replace(ROOM, ''))) return 'room';
+  return 'subject';
+}
+
+/** Pinagsasama ang salita sa iisang y (iisang row ng table) bilang mga linya, sunod sa x. */
+export function linesFromWords(input: Word[]): string {
+  const W = input.filter(w => w.text.trim());
+  if (!W.length) return '';
+  const hs = W.map(w => w.h ?? 16).sort((a, b) => a - b);
+  const tol = (hs[Math.floor(hs.length / 2)] ?? 16) * 0.6;
+  const rows: Word[][] = [];
+  for (const w of [...W].sort((a, b) => a.y - b.y)) {
+    const last = rows[rows.length - 1];
+    if (last && Math.abs(last[0]!.y - w.y) <= tol) last.push(w); else rows.push([w]);
+  }
+  return rows.map(r => r.sort((a, b) => (a.x0 ?? a.x) - (b.x0 ?? b.x)).map(w => w.text).join(' ')).join('\n');
+}
