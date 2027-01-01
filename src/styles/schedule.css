@@ -50,3 +50,8 @@ html body .sch-days button[aria-pressed=true]{background:var(--brand);color:var(
 }
 .sch-edit{grid-column:1/-1;width:100%;max-width:560px;justify-self:center}
 html body .sch-form select{border:1.5px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);padding:0 12px;font-family:inherit;font-weight:700}
+
+.sch-time{display:grid;grid-template-columns:minmax(0,1fr) 56px 56px;gap:6px;align-items:end}
+.sch-time small{grid-column:1/-1;opacity:.75}
+html body .sch-time button{min-height:44px;padding:0;font-weight:800}
+html body .sch-time button[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:var(--on)}

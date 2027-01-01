@@ -2,6 +2,7 @@ import { useContext, useEffect, useState } from 'react';
 import { NameContext, firstName } from '../lib/greeting';
 import '../styles/schedule.css';
 import Card from '../components/Card';
+import TimeInput from '../components/TimeInput';
 import { isNotifySupported } from '../lib/deadlines';
 import { useReminders } from '../lib/useReminders';
 import '../styles/home.css';
@@ -10,7 +11,6 @@ import { askDelete } from '../lib/confirm';
 import { clock, classDays, dayName, WEEK, examAt, load, overlap, until, type Class, type Exam } from '../lib/schedule';
 import { ensureSubject, newSubject, type Subject } from '../lib/subjects';
 
-const TIMES = Array.from({ length: 65 }, (_, i) => `${String(6 + Math.floor(i / 4)).padStart(2, '0')}:${String((i % 4) * 15).padStart(2, '0')}`);
 const save = (key: string, v: unknown) => { try { localStorage.setItem(key, JSON.stringify(v)); } catch { /* puno */ } };
 const newId = () => newSubject('x', '').id;
 
@@ -50,8 +50,6 @@ export default function Schedule() {
 
   const field = (label: string, value: string, set: (v: string) => void, extra: object = {}) =>
     <label>{label}<input value={value} onChange={ev => set(ev.target.value)} maxLength={60} {...extra} /></label>;
-  const time = (label: string, value: string, set: (v: string) => void) =>
-    <label>{label}<select value={value} onChange={ev => set(ev.target.value)}>{TIMES.map(t => <option key={t} value={t}>{clock(t)}</option>)}</select></label>;
   const list = <datalist id="sch-subjects">{subjects.map(s => <option key={s.id} value={s.name} />)}</datalist>;
 
   // Magsimula sa itaas ang form, hindi sa gitna.
@@ -62,7 +60,8 @@ export default function Schedule() {
       <h2>{classes.some(x => x.id === c.id) ? 'Edit class' : 'Add class'}</h2>{list}
       {field('Subject', c.subject, v => setC({ ...c, subject: v }), { list: 'sch-subjects', required: true })}
       <label>Day<select value={c.day} onChange={ev => setC({ ...c, day: Number(ev.target.value) })}>{WEEK.filter(d => days.includes(d) || d === c.day).map(d => <option key={d} value={d}>{dayName(d)}</option>)}</select></label>
-      {time('Start', c.start, v => setC({ ...c, start: v }))}{time('End', c.end, v => setC({ ...c, end: v }))}
+      <TimeInput label="Start" value={c.start} onChange={v => setC({ ...c, start: v })} />
+      <TimeInput label="End" value={c.end} onChange={v => setC({ ...c, end: v })} />
       {field('Room', c.room, v => setC({ ...c, room: v }))}
       {c.end <= c.start ? <p className="sch-warn">End time must be after the start time.</p> : clash && <p className="sch-warn">Overlaps with {clash.subject}, {clock(clash.start)} to {clock(clash.end)}. You can still save.</p>}
       <button type="submit" className="sch-main">Save class</button>
@@ -76,7 +75,7 @@ export default function Schedule() {
       {field('Type', e.type, v => setE({ ...e, type: v }), { list: 'sch-types', required: true })}
       <datalist id="sch-types">{['Prelim', 'Midterm', 'Semi-final', 'Finals', 'Quiz'].map(t => <option key={t} value={t} />)}</datalist>
       {field('Date', e.date, v => setE({ ...e, date: v }), { type: 'date', required: true })}
-      {time('Time', e.time, v => setE({ ...e, time: v }))}
+      <TimeInput label="Time" value={e.time} onChange={v => setE({ ...e, time: v })} />
       {field('Room', e.room, v => setE({ ...e, room: v }))}
       {field('Notes (optional)', e.notes, v => setE({ ...e, notes: v }), { maxLength: 200 })}
       <button type="submit" className="sch-main">Save exam</button>
