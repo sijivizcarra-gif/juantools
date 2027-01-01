@@ -406,7 +406,7 @@ export default function MathSpace() {
         <h2>Paper</h2>
         <label><input type="checkbox" checked={!!page.infinite} disabled={!!page.bg} onChange={e => setPages(note.pages.map(p => (p.id === page.id ? { ...p, infinite: e.target.checked } : p)))} /> Infinite page</label>
         <div className="mw-seg" role="group" aria-label="Paper color">{(["white", "black"] as const).map(k => <button type="button" key={k} aria-pressed={(page.color ?? "white") === k} disabled={!!page.bg} onClick={() => { setPages(note.pages.map(p => (p.id === page.id ? { ...p, color: k } : p))); if (k === "black" && color === colors[0]) setColor("#ffffff"); if (k === "white" && color === "#ffffff") setColor(colors[0]!); }}>{k === "white" ? "White" : "Black"}</button>)}</div>
-        <div className="mw-seg wrap" role="group" aria-label="Paper style">{papers.map(k => <button type="button" key={k} aria-pressed={page.paper === k} disabled={!!page.bg} onClick={() => setPages(note.pages.map(p => (p.id === page.id ? { ...p, paper: k } : p)))}>{k[0]!.toUpperCase() + k.slice(1)}</button>)}</div>
+        <div className="mw-seg grid" role="group" aria-label="Paper style">{papers.map(k => <button type="button" key={k} aria-pressed={page.paper === k} disabled={!!page.bg} onClick={() => setPages(note.pages.map(p => (p.id === page.id ? { ...p, paper: k } : p)))}>{k[0]!.toUpperCase() + k.slice(1)}</button>)}</div>
         <label><input type="checkbox" checked={finger} onChange={e => { setFinger(e.target.checked); remember('finger', e.target.checked ? '1' : '0'); }} /> Draw with finger</label>
         <button type="button" onClick={() => { setPanel(null); setFormulas(true); }}>Formulas</button>
         {page.items.some(i => i.t === 'photo' && i.locked) && <button type="button" onClick={() => {
@@ -426,7 +426,7 @@ export default function MathSpace() {
             await saveNote(n); setNotes(all => [n, ...all]); await open(n);
           });
         }} /></label>
-        <div className="mw-seg" role="group" aria-label="PNG background">{(["page", "white", "black", "transparent"] as const).map(k => <button type="button" key={k} aria-pressed={pngBg === k} onClick={() => setPngBg(k)}>{k[0]!.toUpperCase() + k.slice(1)}</button>)}</div>
+        <div className="mw-seg grid" role="group" aria-label="PNG background">{(["page", "white", "black", "transparent"] as const).map(k => <button type="button" key={k} aria-pressed={pngBg === k} onClick={() => setPngBg(k)}>{k[0]!.toUpperCase() + k.slice(1)}</button>)}</div>
         <button type="button" disabled={!!busy} onClick={() => run('Exporting', () => exportPng(page, `${note.name} page ${index + 1}`, pngBg))}>Save page as PNG</button>
         <button type="button" disabled={!!busy} onClick={() => run('Exporting', () => exportPdf(note))}>Save all as PDF</button>
         <h2>Notes</h2>
