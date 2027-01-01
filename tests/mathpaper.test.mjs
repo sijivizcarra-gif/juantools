@@ -64,3 +64,7 @@ test('transparent PNG draws bright ink dark so it shows on white', () => {
   assert.equal(inkOnClear('#1d63b8'), '#1d63b8');
   assert.equal(inkOnClear('bogus'), 'bogus');
 });
+
+test('polar rings can start from a fixed center, not the visible part', () => {
+  assert.deepEqual(pattern('polar', [100, 100, 420, 420], [0, 0]).rings[0], [0, 0, 32]);
+});

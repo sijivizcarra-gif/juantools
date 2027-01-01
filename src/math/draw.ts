@@ -1,6 +1,6 @@
 import { layout } from './card';
 import { BAR, outline, type Item, type Page, type Paper, type PaperColor, type Photo } from './model';
-import { inkOn, inkOnClear, isDark, pattern, type Area } from './paper';
+import { inkOn, inkOnClear, isDark, pattern, STEP, type Area } from './paper';
 
 /** Loaded photos by asset id, filled by image() in files.ts. */
 export const pictures = new Map<string, HTMLImageElement>();
@@ -85,9 +85,13 @@ function drawAxes(c: CanvasRenderingContext2D, page: Page, dark: boolean) {
 
 /** Lines, dots and rings of the paper pattern, drawn over the visible part of the sheet. */
 function drawPattern(c: CanvasRenderingContext2D, page: Page, area: Area, dark: boolean) {
-  const pat = pattern(page.paper, area);
+  // Polar rings start from the page's middle, not the visible part, so they stay still while panning.
+  const pat = pattern(page.paper, area, [Math.round(page.w / 2 / STEP) * STEP, Math.round(page.h / 2 / STEP) * STEP]);
   const [light, bold] = dark ? ['#2a3142', '#46506a'] : ['#dbe3ee', '#b8c4d6'];
-  c.save(); c.lineWidth = 1;
+  c.save();
+  // Patterns never spill past the paper: isometric lines and polar rings reach beyond it.
+  c.beginPath(); c.rect(area[0], area[1], area[2] - area[0], area[3] - area[1]); c.clip();
+  c.lineWidth = 1;
   const stroke = (segs: number[][], color: string) => {
     if (!segs.length) return;
     c.strokeStyle = color; c.beginPath();

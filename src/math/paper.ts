@@ -7,7 +7,8 @@ export const PAPERS: Paper[] = ['blank', 'grid', 'lined', 'axes', 'dot', 'graph'
 /** Pattern geometry in paper units. `minor` and `bold` are segments [x1, y1, x2, y2], `rings` are [cx, cy, r]. */
 export type Pattern = { minor: number[][]; bold: number[][]; dots: number[][]; rings: number[][] };
 
-const STEP = 32, MAJOR = 5, DEG30 = Math.PI / 6;
+export const STEP = 32;
+const MAJOR = 5, DEG30 = Math.PI / 6;
 const S = Math.cos(DEG30), H = Math.sin(DEG30);
 /** Isometric lines as [direction, normal] pairs, 60 degrees apart. */
 const FAMILIES: [number[], number[]][] = [[[0, 1], [1, 0]], [[S, H], [-H, S]], [[S, -H], [H, S]]];
@@ -40,8 +41,8 @@ const marks = (from: number, to: number) => {
   return out;
 };
 
-/** The lines, dots and rings of a paper pattern over an area of the sheet. */
-export function pattern(paper: Paper, [x1, y1, x2, y2]: Area): Pattern {
+/** The lines, dots and rings of a paper pattern over an area of the sheet. `center` is where the polar rings start (the middle of the area when missing). */
+export function pattern(paper: Paper, [x1, y1, x2, y2]: Area, center?: [number, number]): Pattern {
   const p: Pattern = { minor: [], bold: [], dots: [], rings: [] };
   const rows = marks(y1, y2), cols = marks(x1, x2);
   const isMajor = (v: number) => ((Math.round(v / STEP) % MAJOR) + MAJOR) % MAJOR === 0;
@@ -73,7 +74,8 @@ export function pattern(paper: Paper, [x1, y1, x2, y2]: Area): Pattern {
       break;
     }
     case 'polar': {
-      const cx = Math.round((x1 + x2) / 2 / STEP) * STEP, cy = Math.round((y1 + y2) / 2 / STEP) * STEP;
+      const mid = (a: number, z: number) => Math.round((a + z) / 2 / STEP) * STEP;
+      const cx = center?.[0] ?? mid(x1, x2), cy = center?.[1] ?? mid(y1, y2);
       const far = Math.max(...[[x1, y1], [x2, y1], [x1, y2], [x2, y2]].map(([x, y]) => Math.hypot(x! - cx, y! - cy)));
       for (let r = STEP; r <= far; r += STEP) p.rings.push([cx, cy, r]);
       for (let a = 0; a < 12; a++) p.minor.push([cx, cy, cx + far * Math.cos(a * DEG30), cy + far * Math.sin(a * DEG30)]);
