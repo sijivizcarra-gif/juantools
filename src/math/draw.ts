@@ -1,6 +1,7 @@
 import { layout } from './card';
-import { BAR, outline, type Item, type Page, type Paper, type PaperColor, type Photo } from './model';
+import { BAR, outline, type Item, type Page, type Paper, type PaperColor, type Photo, type Ruler } from './model';
 import { inkOn, inkOnClear, isDark, pattern, STEP, type Area } from './paper';
+import { RULER_W, rulerEnd } from './ruler';
 
 /** Loaded photos by asset id, filled by image() in files.ts. */
 export const pictures = new Map<string, HTMLImageElement>();
@@ -83,6 +84,25 @@ function drawAxes(c: CanvasRenderingContext2D, page: Page, dark: boolean) {
   c.restore();
 }
 
+/** The on-screen ruler: a band with ticks every 10 units, and a handle at its end. Only drawn while editing. */
+function drawRuler(c: CanvasRenderingContext2D, r: Ruler, dark: boolean) {
+  const ink = dark ? '#c9c1ff' : '#6353e5';
+  c.save(); c.translate(r.x, r.y); c.rotate(r.angle);
+  c.fillStyle = dark ? 'rgba(201,193,255,0.14)' : 'rgba(99,83,229,0.10)';
+  c.fillRect(0, -RULER_W / 2, r.len, RULER_W);
+  c.strokeStyle = ink; c.lineWidth = 1.5; c.strokeRect(0, -RULER_W / 2, r.len, RULER_W);
+  c.beginPath();
+  for (let t = 0; t <= r.len; t += 10) {
+    const h = t % 50 === 0 ? 16 : t % 10 === 0 ? 8 : 0;
+    c.moveTo(t, -RULER_W / 2); c.lineTo(t, -RULER_W / 2 + h);
+  }
+  c.stroke();
+  c.restore();
+  const [ex, ey] = rulerEnd(r);
+  c.save(); c.fillStyle = ink; c.strokeStyle = '#ffffff'; c.lineWidth = 3;
+  c.beginPath(); c.arc(ex, ey, 12, 0, Math.PI * 2); c.fill(); c.stroke(); c.restore();
+}
+
 /** Lines, dots and rings of the paper pattern, drawn over the visible part of the sheet. */
 function drawPattern(c: CanvasRenderingContext2D, page: Page, area: Area, dark: boolean) {
   // Polar rings start from the page's middle, not the visible part, so they stay still while panning.
@@ -125,4 +145,5 @@ export function drawPage(c: CanvasRenderingContext2D, page: Page, bg?: CanvasIma
   page.items.forEach(i => { if (i.t === 'photo') drawItem(c, i, chrome, mapInk); });
   page.items.forEach(i => { if (i.t === 'problem') drawItem(c, i); });
   page.items.forEach(i => { if (i.t !== 'problem' && i.t !== 'photo') drawItem(c, i, true, mapInk); });
+  if (chrome && page.ruler) drawRuler(c, page.ruler, dark);
 }

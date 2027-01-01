@@ -322,7 +322,7 @@ export default function MathSpace() {
       </div>}
       <main>
         {notice && <div className="mw-notice" role="status">{notice}</div>}
-        <Board page={page} eraser={eraser} onStart={() => { setEraserOpen(false); setPenOpen(false); setPicked(null); }} onNotice={setNotice} onCard={k => setPicked({ page: page.id, k })} tool={tool} color={color} size={size} shape={shape} finger={finger} snapGrid={snapGrid} onChange={change}
+        <Board page={page} eraser={eraser} onStart={() => { setEraserOpen(false); setPenOpen(false); setPicked(null); }} onNotice={setNotice} onCard={k => setPicked({ page: page.id, k })} tool={tool} color={color} size={size} shape={shape} finger={finger} snapGrid={snapGrid} onRuler={r => setPages(note.pages.map(p => (p.id === page.id ? { ...p, ruler: r } : p)))} onChange={change}
           onPen={() => { if (pref('finger') === null) { setFinger(false); remember('finger', '0'); } }} />
         {edge('pages')}{edge('tools')}
         {(tool === 'pen' || tool === 'hi') && penOpen && <section className="mw-eraser" aria-label="Pen size settings">
@@ -410,6 +410,7 @@ export default function MathSpace() {
         <div className="mw-seg grid" role="group" aria-label="Paper style">{papers.map(k => <button type="button" key={k} aria-pressed={page.paper === k} disabled={!!page.bg} onClick={() => setPages(note.pages.map(p => (p.id === page.id ? { ...p, paper: k } : p)))}>{k[0]!.toUpperCase() + k.slice(1)}</button>)}</div>
         <label><input type="checkbox" checked={finger} onChange={e => { setFinger(e.target.checked); remember('finger', e.target.checked ? '1' : '0'); }} /> Draw with finger</label>
         <label><input type="checkbox" checked={snapGrid} onChange={e => { setSnapGrid(e.target.checked); remember('snap-grid', e.target.checked ? '1' : '0'); }} /> Snap to grid</label>
+        <label><input type="checkbox" checked={!!page.ruler} disabled={!!page.bg} onChange={e => setPages(note.pages.map(p => (p.id === page.id ? { ...p, ruler: e.target.checked ? { x: 60, y: 120, angle: 0, len: 400 } : undefined } : p)))} /> Show ruler</label>
         <button type="button" onClick={() => { setPanel(null); setFormulas(true); }}>Formulas</button>
         {page.items.some(i => i.t === 'photo' && i.locked) && <button type="button" onClick={() => {
           // Back to a movable photo, a little smaller so its title bar is on the page.

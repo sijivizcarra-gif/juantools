@@ -16,3 +16,21 @@ test('grid snap rounds to the nearest 32 units', () => {
   assert.equal(toGrid(48), 64);
   assert.equal(toGrid(-20), -32);
 });
+
+import { rulerHit, rulerEnd, moveRuler, pointRuler } from '../src/math/ruler.ts';
+const flat = { x: 0, y: 0, angle: 0, len: 100 };
+test('ruler: the end grabs for any input, the body only for touch', () => {
+  assert.equal(rulerHit(flat, 100, 0, 10, false), 'end');
+  assert.equal(rulerHit(flat, 50, 5, 10, false), null);
+  assert.equal(rulerHit(flat, 50, 5, 10, true), 'body');
+  assert.equal(rulerHit(flat, 50, 60, 10, true), null);
+});
+test('ruler: its end follows the angle, and moving keeps the shape', () => {
+  const [ex, ey] = rulerEnd({ x: 0, y: 0, angle: Math.PI / 2, len: 10 });
+  assert.ok(Math.abs(ex) < 1e-9 && Math.abs(ey - 10) < 1e-9);
+  assert.deepEqual(moveRuler(flat, 5, 7), { x: 5, y: 7, angle: 0, len: 100 });
+});
+test('ruler: dragging the end snaps near 15 degree steps', () => {
+  assert.equal(pointRuler(flat, 100, 3).angle, 0);
+  assert.ok(Math.abs(pointRuler(flat, 100, 100).angle - Math.PI / 4) < 1e-9);
+});

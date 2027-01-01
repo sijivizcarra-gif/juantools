@@ -1,5 +1,7 @@
 export type Paper = 'blank' | 'grid' | 'lined' | 'axes' | 'dot' | 'graph' | 'isometric' | 'polar';
 export type PaperColor = 'white' | 'black';
+/** A ruler on a page: its start, angle in radians, and length in paper units. Not exported. */
+export type Ruler = { x: number; y: number; angle: number; len: number };
 export type ShapeKind = 'line' | 'rect' | 'ellipse' | 'triangle';
 export type Item =
   | { t: 'stroke'; hi: boolean; color: string; size: number; pts: number[] } // x, y, pressure
@@ -17,6 +19,7 @@ export type Problem = { t: 'problem'; color: string; size: number; pts: number[]
 export type Page = { id: string; w: number; h: number; paper: Paper;
   /** White or black paper. Missing on old pages, which stay white. */
   color?: PaperColor; items: Item[]; bg?: string;
+  ruler?: Ruler;
   /** Only in notes saved by the first photo version; see upgrade(). */
   bgBox?: [number, number, number, number];
   /** Axes paper starts below this height. */
