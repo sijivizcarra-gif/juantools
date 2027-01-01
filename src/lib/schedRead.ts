@@ -13,14 +13,16 @@ export async function readScheduleDetail(file: File, progress: (m: string) => vo
   let words: Word[] = [], lines: Line[] = [], text = '';
   if (file.type.startsWith('image/')) {
     progress('Reading the picture');
-    const { createWorker } = await import('tesseract.js');
+    const { createWorker, PSM } = await import('tesseract.js');
     const base = `${import.meta.env.BASE_URL}ocr`;
     const worker = await createWorker(['eng', 'fil'], 1, { workerPath: `${base}/worker.min.js`, corePath: `${base}/core`, langPath: `${base}/lang` });
     try {
+      // Buong page, kasama ang table at list: default ng Tesseract ay halos walang nababasa sa table.
+      await worker.setParameters({ tessedit_pageseg_mode: PSM.AUTO });
       const { data } = await worker.recognize(file, {}, { text: true, blocks: true });
       text = data.text;
       const all = (data.blocks ?? []).flatMap(b => b.paragraphs.flatMap(p => p.lines));
-      words = all.flatMap(l => l.words).map(w => ({ text: w.text, x: (w.bbox.x0 + w.bbox.x1) / 2, y: (w.bbox.y0 + w.bbox.y1) / 2 }));
+      words = all.flatMap(l => l.words).map(w => ({ text: w.text, x: (w.bbox.x0 + w.bbox.x1) / 2, y: (w.bbox.y0 + w.bbox.y1) / 2, x0: w.bbox.x0, x1: w.bbox.x1 }));
       lines = all.map(l => ({ text: l.text.trim(), x0: l.bbox.x0, x1: l.bbox.x1, y: (l.bbox.y0 + l.bbox.y1) / 2 })).filter(l => l.text);
     } finally { await worker.terminate(); }
   } else {
