@@ -81,6 +81,7 @@ export default function MathSpace() {
   const [shape, setShape] = useState<ShapeKind>('line');
   const [finger, setFinger] = useState(() => pref('finger') !== '0');
   const [snapGrid, setSnapGrid] = useState(() => pref('snap-grid') === '1');
+  const [texMode, setTexMode] = useState(() => pref('latex') === '1');
   const [panel, setPanel] = useState<'pages' | 'tools' | null>(null);
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
@@ -322,7 +323,7 @@ export default function MathSpace() {
       </div>}
       <main>
         {notice && <div className="mw-notice" role="status">{notice}</div>}
-        <Board page={page} eraser={eraser} onStart={() => { setEraserOpen(false); setPenOpen(false); setPicked(null); }} onNotice={setNotice} onCard={k => setPicked({ page: page.id, k })} tool={tool} color={color} size={size} shape={shape} finger={finger} snapGrid={snapGrid} onGauge={(which, r) => setPages(note.pages.map(p => (p.id === page.id ? { ...p, [which]: r } : p)))} onChange={change}
+        <Board page={page} eraser={eraser} onStart={() => { setEraserOpen(false); setPenOpen(false); setPicked(null); }} onNotice={setNotice} onCard={k => setPicked({ page: page.id, k })} tool={tool} color={color} size={size} shape={shape} finger={finger} snapGrid={snapGrid} texMode={texMode} onGauge={(which, r) => setPages(note.pages.map(p => (p.id === page.id ? { ...p, [which]: r } : p)))} onChange={change}
           onPen={() => { if (pref('finger') === null) { setFinger(false); remember('finger', '0'); } }} />
         {edge('pages')}{edge('tools')}
         {(tool === 'pen' || tool === 'hi') && penOpen && <section className="mw-eraser" aria-label="Pen size settings">
@@ -409,6 +410,7 @@ export default function MathSpace() {
         <div className="mw-seg" role="group" aria-label="Paper color">{(["white", "black"] as const).map(k => <button type="button" key={k} aria-pressed={(page.color ?? "white") === k} disabled={!!page.bg} onClick={() => { setPages(note.pages.map(p => (p.id === page.id ? { ...p, color: k } : p))); if (k === "black" && color === colors[0]) setColor("#ffffff"); if (k === "white" && color === "#ffffff") setColor(colors[0]!); }}>{k === "white" ? "White" : "Black"}</button>)}</div>
         <div className="mw-seg grid" role="group" aria-label="Paper style">{papers.map(k => <button type="button" key={k} aria-pressed={page.paper === k} disabled={!!page.bg} onClick={() => setPages(note.pages.map(p => (p.id === page.id ? { ...p, paper: k } : p)))}>{k[0]!.toUpperCase() + k.slice(1)}</button>)}</div>
         <label><input type="checkbox" checked={finger} onChange={e => { setFinger(e.target.checked); remember('finger', e.target.checked ? '1' : '0'); }} /> Draw with finger</label>
+        <label><input type="checkbox" checked={texMode} onChange={e => { setTexMode(e.target.checked); remember('latex', e.target.checked ? '1' : '0'); }} /> LaTeX text ($…$, on screen only)</label>
         <label><input type="checkbox" checked={snapGrid} onChange={e => { setSnapGrid(e.target.checked); remember('snap-grid', e.target.checked ? '1' : '0'); }} /> Snap to grid</label>
         <label><input type="checkbox" checked={!!page.ruler} disabled={!!page.bg} onChange={e => setPages(note.pages.map(p => (p.id === page.id ? { ...p, ruler: e.target.checked ? { x: 60, y: 120, angle: 0, len: 400 } : undefined } : p)))} /> Show ruler</label>
         <label><input type="checkbox" checked={!!page.protractor} disabled={!!page.bg} onChange={e => setPages(note.pages.map(p => (p.id === page.id ? { ...p, protractor: e.target.checked ? { x: 120, y: 320, angle: 0, len: 180 } : undefined } : p)))} /> Show protractor</label>

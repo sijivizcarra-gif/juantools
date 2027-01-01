@@ -6,7 +6,7 @@ export type ShapeKind = 'line' | 'rect' | 'ellipse' | 'triangle';
 export type Item =
   | { t: 'stroke'; layer?: number; hi: boolean; color: string; size: number; pts: number[] } // x, y, pressure
   | { t: 'shape'; layer?: number; kind: ShapeKind | 'poly'; color: string; size: number; pts: number[] } // x1, y1, x2, y2 ('poly': x, y per point)
-  | { t: 'text'; layer?: number; color: string; size: number; pts: number[]; text: string } // x, y
+  | { t: 'text'; layer?: number; color: string; size: number; pts: number[]; text: string; tex?: boolean } // x, y
   | Problem
   | Photo;
 /** An inserted photo. x, y is the top left of its title bar; h includes the bar. `crop` is [left, top, right, bottom] as parts of the picture. */

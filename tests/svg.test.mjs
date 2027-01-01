@@ -30,3 +30,8 @@ test('a hidden layer is left out of the svg', () => {
   assert.match(s, /#111111/);
   assert.doesNotMatch(s, /#222222/);
 });
+test('a LaTeX text is left out of the svg because it lives on screen only', () => {
+  const s = pageSvg(page({ items: [{ t: 'text', color: '#1e1b2e', size: 20, pts: [10, 10], text: '$x^2$', tex: true }, { t: 'text', color: '#1e1b2e', size: 20, pts: [10, 50], text: 'plain' }] }));
+  assert.doesNotMatch(s, /x\^2/);
+  assert.match(s, />plain</);
+});

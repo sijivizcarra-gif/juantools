@@ -86,7 +86,8 @@ export function pageSvg(page: Page, photo: (p: Photo) => string | undefined = ()
   }
   const ink = (i: Item) => inkOn(i.color, dark);
   // Photos, cards, then the ink on top, as on screen.
-  const on = (i: Item) => shown(i.layer, page.hidden);
+  // LaTeX text exists on screen only, so the svg leaves it out.
+  const on = (i: Item) => shown(i.layer, page.hidden) && !(i.t === 'text' && i.tex);
   page.items.forEach(i => { if (i.t === 'photo' && on(i)) out.push(...item(i, ink(i), photo)); });
   page.items.forEach(i => { if (i.t === 'problem' && on(i)) out.push(...item(i, ink(i), photo)); });
   page.items.forEach(i => { if (i.t !== 'problem' && i.t !== 'photo' && on(i)) out.push(...item(i, ink(i), photo)); });

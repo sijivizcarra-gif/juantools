@@ -180,7 +180,8 @@ export function drawPage(c: CanvasRenderingContext2D, page: Page, bg?: CanvasIma
   else drawPattern(c, page, area as Area, dark);
   const mapInk = transparent ? inkOnClear : (ink: string) => inkOn(ink, dark);
   // Cards lie under the ink, so solutions can be written over them.
-  const on = (i: Item) => shown(i.layer, page.hidden);
+  // LaTeX text is drawn by the screen only (KaTeX), so paper drawings leave it out.
+  const on = (i: Item) => shown(i.layer, page.hidden) && !(i.t === 'text' && i.tex);
   page.items.forEach(i => { if (i.t === 'photo' && on(i)) drawItem(c, i, chrome, mapInk); });
   page.items.forEach(i => { if (i.t === 'problem' && on(i)) drawItem(c, i); });
   page.items.forEach(i => { if (i.t !== 'problem' && i.t !== 'photo' && on(i)) drawItem(c, i, true, mapInk); });

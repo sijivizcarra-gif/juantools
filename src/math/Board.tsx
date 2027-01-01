@@ -1,5 +1,7 @@
 import { askDelete } from '../lib/confirm';
 import { useEffect, useRef, useState, type PointerEvent as RPointer } from 'react';
+import katex from 'katex';
+import 'katex/dist/katex.min.css';
 import { HEAD, layout, onFonts } from './card';
 import { drawItem, drawPage } from './draw';
 import { inkOn, isDark, toGrid } from './paper';
@@ -12,7 +14,7 @@ import { area, visible, BAR, bounds, erase, extent, hits, inkHalf, inside, lasso
 
 export type Eraser = { area: boolean; size: number; hiOnly: boolean };
 export type Tool = 'pen' | 'hi' | 'eraser' | 'lasso' | 'text' | 'shape' | 'hand';
-type Props = { snapGrid: boolean; onGauge: (which: Gauge, r: Ruler) => void; page: Page; tool: Tool; color: string; size: number; shape: ShapeKind; finger: boolean; eraser: Eraser; onStart: () => void; onCard: (k: number) => void; onNotice: (text: string) => void; onPen: () => void; onChange: (items: Item[], via?: Item[]) => void };
+type Props = { texMode: boolean; snapGrid: boolean; onGauge: (which: Gauge, r: Ruler) => void; page: Page; tool: Tool; color: string; size: number; shape: ShapeKind; finger: boolean; eraser: Eraser; onStart: () => void; onCard: (k: number) => void; onNotice: (text: string) => void; onPen: () => void; onChange: (items: Item[], via?: Item[]) => void };
 type Gesture = { id: number; kind: 'draw' | 'erase' | 'lasso' | 'move' | 'pan' | 'text' | 'card' | 'ruler'; card?: { k: number; zone: 'head' | 'close' | 'button' | 'size' }; x: number; y: number; sx: number; sy: number; item?: Item; poly?: number[]; items?: Item[]; dx: number; dy: number; snap?: Snap; moved?: boolean; card_hit?: boolean; hit?: number; mode?: 'body' | 'end'; ruler0?: Ruler; which?: Gauge };
 /** Only a stylus changes the line width; a finger or mouse draws exactly the chosen size. */
 const pressureOf = (e: { pointerType: string; pressure: number }) => (e.pointerType === 'pen' && e.pressure) || 0.5;
@@ -24,6 +26,7 @@ export default function Board(props: Props) {
   const view = useRef({ s: 1, x: 0, y: 0 }), gesture = useRef<Gesture | null>(null), frame = useRef(0);
   const touches = useRef(new Map<number, [number, number]>()), penAt = useRef(0), penDown = useRef(false);
   const bg = useRef<HTMLImageElement | undefined>(undefined);
+  const texLayer = useRef<HTMLDivElement>(null), texCache = useRef(new Map<string, string>());
   const hold = useRef(0), label = useRef<HTMLButtonElement>(null);
   const [selected, setSelected] = useState<number[]>([]);
   const [typing, setTyping] = useState<{ x: number; y: number; value: string; index: number; size: number } | null>(null);
@@ -100,6 +103,7 @@ export default function Board(props: Props) {
     const seen = [Math.max(sheet[0], view2[0]!), Math.max(sheet[1], view2[1]!), Math.min(sheet[2], view2[2]!), Math.min(sheet[3], view2[3]!)];
     if (!keep) drawPage(under, { ...page, items: visible(items.filter((_, k) => k !== typingRef.current?.index), seen) }, bg.current, seen);
     place();
+    placeTex();
     if (!keep) { under.strokeStyle = '#c4c3d2'; under.lineWidth = 1 / s; under.strokeRect(sheet[0], sheet[1], sheet[2] - sheet[0], sheet[3] - sheet[1]); }
     if (g?.kind === 'erase') {
       over.strokeStyle = '#6353e5'; over.lineWidth = 1.5 / s; over.beginPath();
@@ -121,6 +125,33 @@ export default function Board(props: Props) {
       const [a, b, c, d] = bounds(items[k]!);
       over.strokeRect(a - 6, b - 6, c - a + 12, d - b + 12);
     }
+  };
+  /** LaTeX text: $...$ parts are typeset by KaTeX in a layer above the paper (on screen only). */
+  const placeTex = () => {
+    const layer = texLayer.current;
+    if (!layer) return;
+    const { props } = latest.current, { s, x, y } = view.current, dark = isDark(props.page.color);
+    const out: HTMLDivElement[] = [];
+    props.page.items.forEach((i, k) => {
+      if (i.t !== 'text' || !i.tex || k === typingRef.current?.index) return;
+      const color = inkOn(i.color, dark), key = `${i.size}|${color}|${i.text}`;
+      let html = texCache.current.get(key);
+      if (html === undefined) {
+        if (texCache.current.size > 300) texCache.current.clear();
+        html = i.text.split('\n').map(line => line.split(/(\$[^$]+\$)/).map(part => part.length > 2 && part.startsWith('$') && part.endsWith('$')
+          ? katex.renderToString(part.slice(1, -1), { throwOnError: false, strict: 'ignore' })
+          : part.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')).join('')).join('<br>');
+        texCache.current.set(key, html);
+      }
+      const el = document.createElement('div');
+      el.innerHTML = html;
+      el.style.left = `${i.pts[0]! * s + x}px`;
+      el.style.top = `${i.pts[1]! * s + y}px`;
+      el.style.fontSize = `${i.size * s}px`;
+      el.style.color = color;
+      out.push(el);
+    });
+    layer.replaceChildren(...out);
   };
   const redraw = () => { frame.current ||= requestAnimationFrame(paint); };
   // Opening a page fits its width; the Fit button also fits its height.
@@ -213,7 +244,7 @@ export default function Board(props: Props) {
     if (old?.t === 'text') {
       if (!value) props.onChange(page.items.filter(i => i !== old));
       else if (value !== old.text || typing.size !== old.size) props.onChange(page.items.map(i => (i === old ? onPaper({ ...old, text: value, size: typing.size }) : i)));
-    } else if (value) props.onChange([...page.items, onPaper({ t: 'text', layer: page.active ?? 0, text: value, color: props.color, size: typing.size, pts: [typing.x, typing.y] })]);
+    } else if (value) props.onChange([...page.items, onPaper({ t: 'text', layer: page.active ?? 0, text: value, color: props.color, size: typing.size, pts: [typing.x, typing.y], tex: props.texMode || undefined })]);
   };
   const onPaper = (item: Item): Item => {
     const [a, b, c, d] = bounds(item), [x1, y1, x2, y2] = area(page);
@@ -403,6 +434,7 @@ export default function Board(props: Props) {
   return (
     <div className="mw-board" ref={box}>
       <canvas ref={base} />
+      <div ref={texLayer} className="mw-tex" aria-hidden="true" />
       <canvas ref={top} aria-label="Drawing paper" onPointerDown={down} onPointerMove={drag} onPointerUp={up} onPointerCancel={up} onContextMenu={e => e.preventDefault()} />
       {typing && <textarea key={`${typing.x},${typing.y}`} ref={el => { input.current = el; place(); }} autoFocus className="mw-type" wrap="off" spellCheck={false} aria-label="Text on the page"
         value={typing.value} onChange={e => setTyping({ ...typing, value: e.target.value })} onBlur={commitText}
