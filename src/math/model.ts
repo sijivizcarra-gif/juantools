@@ -17,7 +17,9 @@ export type Page = { id: string; w: number; h: number; paper: Paper; items: Item
   /** Only in notes saved by the first photo version; see upgrade(). */
   bgBox?: [number, number, number, number];
   /** Axes paper starts below this height. */
-  axesTop?: number };
+  axesTop?: number;
+  /** The paper keeps growing around the writing. Missing on old pages, which stay fixed. */
+  infinite?: boolean };
 export type Note = { id: string; name: string; pages: Page[]; updated: number };
 
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -93,6 +95,13 @@ export function extent(page: Page): [number, number, number, number] {
     if (d + r > y2) y2 = d + r + 16;
   }
   return [x1, y1, x2, y2];
+}
+/** Room left around the writing of an infinite page. */
+export const ROOM = 800;
+/** Where the pen and the view may go. Exports use extent(), so the empty room is not exported. */
+export function area(page: Page): [number, number, number, number] {
+  const [x1, y1, x2, y2] = extent(page);
+  return page.infinite ? [x1 - ROOM, y1 - ROOM, x2 + ROOM, y2 + ROOM] : [x1, y1, x2, y2];
 }
 /** Background images that no page of any note uses anymore. */
 export const unused = (ids: Iterable<string>, notes: Note[]): string[] => {

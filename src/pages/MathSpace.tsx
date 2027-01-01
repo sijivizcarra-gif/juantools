@@ -402,6 +402,7 @@ export default function MathSpace() {
       </nav>}
       {panel === 'tools' && <nav className="mw-panel right" aria-label="Tools">
         <h2>Paper</h2>
+        <label><input type="checkbox" checked={!!page.infinite} disabled={!!page.bg} onChange={e => setPages(note.pages.map(p => (p.id === page.id ? { ...p, infinite: e.target.checked } : p)))} /> Infinite page</label>
         <div className="mw-seg" role="group" aria-label="Paper style">{papers.map(k => <button type="button" key={k} aria-pressed={page.paper === k} disabled={!!page.bg} onClick={() => setPages(note.pages.map(p => (p.id === page.id ? { ...p, paper: k } : p)))}>{k[0]!.toUpperCase() + k.slice(1)}</button>)}</div>
         <label><input type="checkbox" checked={finger} onChange={e => { setFinger(e.target.checked); remember('finger', e.target.checked ? '1' : '0'); }} /> Draw with finger</label>
         <button type="button" onClick={() => { setPanel(null); setFormulas(true); }}>Formulas</button>

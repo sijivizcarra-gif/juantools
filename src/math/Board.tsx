@@ -5,7 +5,7 @@ import { drawItem, drawPage } from './draw';
 import { image, loadPhotos } from './files';
 import Icon from './icons';
 import { recognize, type Snap } from './shape';
-import { BAR, bounds, erase, extent, hits, inkHalf, inside, lassoed, move, resizePhoto, scale, snapLine, TEXT_MAX, TEXT_MIN, type Item, type Page, type ShapeKind } from './model';
+import { area, BAR, bounds, erase, extent, hits, inkHalf, inside, lassoed, move, resizePhoto, scale, snapLine, TEXT_MAX, TEXT_MIN, type Item, type Page, type ShapeKind } from './model';
 
 export type Eraser = { area: boolean; size: number; hiOnly: boolean };
 export type Tool = 'pen' | 'hi' | 'eraser' | 'lasso' | 'text' | 'shape' | 'hand';
@@ -46,11 +46,11 @@ export default function Board(props: Props) {
 
   // The paper is the only thing there is: it cannot be zoomed or panned away.
   const wholeScale = () => {
-    const el = box.current!, [x1, y1, x2, y2] = extent(latest.current.props.page);
+    const el = box.current!, [x1, y1, x2, y2] = area(latest.current.props.page);
     return Math.min(el.clientWidth / (x2 - x1 + 24), el.clientHeight / (y2 - y1 + 24), 1);
   };
   const settle = () => {
-    const el = box.current!, v = view.current, [x1, y1, x2, y2] = extent(latest.current.props.page);
+    const el = box.current!, v = view.current, [x1, y1, x2, y2] = area(latest.current.props.page);
     v.s = Math.max(wholeScale(), Math.min(6, v.s));
     const axis = (pos: number, lo: number, hi: number, room: number, end: number) =>
       ((hi - lo) * v.s + 24 <= room ? (room - (hi - lo) * v.s) / 2 - lo * v.s : Math.min(12 - lo * v.s, Math.max(room - end - hi * v.s, pos)));
@@ -61,7 +61,7 @@ export default function Board(props: Props) {
   const stretched = (k: number, dx: number): Item => {
     const page = latest.current.props.page, p = page.items[k]!;
     if (p.t !== 'photo') return p;
-    const [, , x2, y2] = extent(page);
+    const [, , x2, y2] = area(page);
     return resizePhoto(p, Math.min(p.w + dx, x2 - p.pts[0]!, (y2 - p.pts[1]! - BAR) * p.w / (p.h - BAR)));
   };
   const paint = () => {
@@ -84,7 +84,7 @@ export default function Board(props: Props) {
         : g?.kind === 'card' && g.card!.zone === 'size' && k === g.card!.k ? stretched(k, g.dx)
         : (moving && selected.includes(k)) || k === dragged ? move(i, g!.dx, g!.dy) : i));
     if (label.current) label.current.textContent = `${Math.round(s * 100)}%`;
-    const sheet = extent(page);
+    const sheet = area(page);
     // The text being edited is shown by the input, not twice.
     drawPage(under, { ...page, items: items.filter((_, k) => k !== typingRef.current?.index) }, bg.current, sheet);
     place();
@@ -174,13 +174,13 @@ export default function Board(props: Props) {
   };
   // Keeps a point far enough inside the paper that the ink never spills over.
   const clamp = (x: number, y: number, r: number): [number, number] => {
-    const [x1, y1, x2, y2] = extent(latest.current.props.page);
+    const [x1, y1, x2, y2] = area(latest.current.props.page);
     return [Math.max(x1 + r, Math.min(x2 - r, x)), Math.max(y1 + r, Math.min(y2 - r, y))];
   };
   /** Limits a move so the selected items stay on the paper. */
   const slide = (keys: number[], dx: number, dy: number): [number, number] => {
     const boxes = keys.map(k => { const i = page.items[k]!, r = i.t === 'text' ? 2 : inkHalf(i.size, i.t === 'stroke' && i.hi) + 0.01, [a, b, c, d] = bounds(i); return [a - r, b - r, c + r, d + r]; });
-    const [x1, y1, x2, y2] = extent(page);
+    const [x1, y1, x2, y2] = area(page);
     return [Math.max(x1 - Math.min(...boxes.map(b => b[0]!)), Math.min(x2 - Math.max(...boxes.map(b => b[2]!)), dx)),
       Math.max(y1 - Math.min(...boxes.map(b => b[1]!)), Math.min(y2 - Math.max(...boxes.map(b => b[3]!)), dy))];
   };
@@ -196,7 +196,7 @@ export default function Board(props: Props) {
     } else if (value) props.onChange([...page.items, onPaper({ t: 'text', text: value, color: props.color, size: typing.size, pts: [typing.x, typing.y] })]);
   };
   const onPaper = (item: Item): Item => {
-    const [a, b, c, d] = bounds(item), [x1, y1, x2, y2] = extent(page);
+    const [a, b, c, d] = bounds(item), [x1, y1, x2, y2] = area(page);
     return move(item, Math.max(x1 + 2 - a, Math.min(0, x2 - 2 - c)), Math.max(y1 + 2 - b, Math.min(0, y2 - 2 - d)));
   };
   /** A−/A+: the text being typed, or everything picked with the lasso (handwriting too). */
@@ -204,7 +204,7 @@ export default function Board(props: Props) {
     if (typing) { setTyping({ ...typing, size: Math.round(Math.max(TEXT_MIN, Math.min(TEXT_MAX, typing.size * f))) }); return; }
     const boxes = selected.map(k => bounds(page.items[k]!)), ox = Math.min(...boxes.map(b => b[0])), oy = Math.min(...boxes.map(b => b[1]));
     const next = page.items.map((i, k) => (selected.includes(k) ? scale(i, f, ox, oy) : i));
-    const grown = selected.map(k => bounds(next[k]!)), [x1, y1, x2, y2] = extent(page);
+    const grown = selected.map(k => bounds(next[k]!)), [x1, y1, x2, y2] = area(page);
     const left = Math.min(...grown.map(b => b[0])), top = Math.min(...grown.map(b => b[1])), right = Math.max(...grown.map(b => b[2])), bottom = Math.max(...grown.map(b => b[3]));
     if (right - left > x2 - x1 - 16 || bottom - top > y2 - y1 - 16) { props.onNotice('It cannot be bigger than the paper.'); return; }
     const dx = Math.max(x1 + 8 - left, Math.min(0, x2 - 8 - right)), dy = Math.max(y1 + 8 - top, Math.min(0, y2 - 8 - bottom));
@@ -235,7 +235,7 @@ export default function Board(props: Props) {
     const g: Gesture = { id: e.pointerId, kind: 'pan', x, y, sx, sy, dx: 0, dy: 0 };
     const card = tool === 'lasso' || tool === 'eraser' || e.button === 1 ? undefined : cardAt(x, y);
     if (card) { gesture.current = { ...g, kind: 'card', card }; redraw(); return; }
-    const [x1, y1, x2, y2] = extent(page), off = x < x1 || x > x2 || y < y1 || y > y2;
+    const [x1, y1, x2, y2] = area(page), off = x < x1 || x > x2 || y < y1 || y > y2;
     const panOnly = off || tool === 'hand' || e.button === 1 || (e.pointerType === 'touch' && !finger && tool !== 'text');
     if (!panOnly) {
       const [px, py] = clamp(x, y, inkHalf(size, tool === 'hi') + 0.01);
@@ -291,7 +291,7 @@ export default function Board(props: Props) {
     else if (g.item?.t === 'shape') {
       const r = inkHalf(g.item.size, false) + 0.01;
       let end = clamp(x, y, r);
-      if (g.item.kind === 'line') { const [a, b, c, d] = extent(page); end = snapLine(g.x, g.y, ...end, [a + r, b + r, c - r, d - r]); }
+      if (g.item.kind === 'line') { const [a, b, c, d] = area(page); end = snapLine(g.x, g.y, ...end, [a + r, b + r, c - r, d - r]); }
       g.item.pts = [g.x, g.y, ...end];
     }
     else if (g.item?.t === 'stroke') {
@@ -338,7 +338,7 @@ export default function Board(props: Props) {
         }
         else if (still && zone === 'close') void askDelete('Delete this card?', 'This card', 'Delete', 'You can undo this.').then(ok => { if (ok) set(page.items.filter((_, j) => j !== k)); });
         else if (still && item.t === 'problem') {
-          const open = !item.open, h = layout({ ...item, open }).h, [, y1, , y2] = extent(page);
+          const open = !item.open, h = layout({ ...item, open }).h, [, y1, , y2] = area(page);
           const next = { ...item, open, h, pts: [item.pts[0]!, Math.max(y1, Math.min(item.pts[1]!, y2 - h))] };
           set(page.items.map((i, j) => (j === k ? next : i)));
         }
