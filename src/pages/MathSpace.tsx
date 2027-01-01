@@ -10,11 +10,12 @@ import { dismiss, retry, useMaker } from '../math/maker';
 import Icon from '../math/icons';
 import { drawPage } from '../math/draw';
 import { PAPERS } from '../math/paper';
-import { exportPdf, exportPng, forgetImage, image, importPdf, loadPhotos, photoPage, exportSvg, type PaperOut } from '../math/files';
+import { exportPdf, exportPng, forgetImage, image, importPdf, loadPhotos, photoPage, exportSvg, type PaperOut, download } from '../math/files';
 import Crop from '../math/Crop';
 import Formulas from '../math/Formulas';
 import { asBackground, assets, cropPhoto, extent, newNote, newPage, nextPaper, resizePhoto, uid, unused, type Item, type Note, type Page, type Photo, type Problem, type Paper, type ShapeKind } from '../math/model';
 import { deleteAsset, deleteNote, listNotes, saveNote } from '../math/store';
+import { makeBackupFile, noteSize, readBackup, saveCopy, SYNC_LIMIT } from '../math/backup';
 import '../styles/math.css';
 
 const tools: [Tool, string][] = [['pen', 'Pen'], ['hi', 'Highlighter'], ['eraser', 'Eraser'], ['lasso', 'Lasso'], ['text', 'Text'], ['shape', 'Shape'], ['hand', 'Move']];
@@ -82,6 +83,8 @@ export default function MathSpace() {
   const [finger, setFinger] = useState(() => pref('finger') !== '0');
   const [snapGrid, setSnapGrid] = useState(() => pref('snap-grid') === '1');
   const [texMode, setTexMode] = useState(() => pref('latex') === '1');
+  // Asks the browser to keep the notes on this phone (it may still say no).
+  useEffect(() => { void navigator.storage?.persist?.().catch(() => undefined); }, []);
   const [panel, setPanel] = useState<'pages' | 'tools' | null>(null);
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
@@ -427,6 +430,15 @@ export default function MathSpace() {
           const file = e.target.files?.[0]; e.target.value = ''; setPanel(null);
           if (file) void addPhoto(file);
         }} /></label>
+        <label className="mw-file">Open backup (.juantools)<input type="file" accept=".juantools,application/json" disabled={!!busy} onChange={e => {
+          const file = e.target.files?.[0]; e.target.value = ''; setPanel(null);
+          if (file) void run('Opening backup', async () => {
+            const n = await saveCopy(readBackup(await file.text()));
+            await saveNote(n); setNotes(all => [n, ...all]); await open(n);
+          });
+        }} /></label>
+        <button type="button" disabled={!!busy} onClick={() => run('Saving backup', async () => { download(new Blob([await makeBackupFile(note)], { type: 'application/json' }), `${note.name}.juantools`); })}>Save backup (.juantools)</button>
+        <p className={`mw-size${noteSize(note).warn ? ' warn' : ''}`} role="status">Note size: {Math.round(noteSize(note).chars / 1000)} KB of {SYNC_LIMIT / 1_000_000} MB{noteSize(note).over ? '. Over the sync limit: it stays on this phone but will not sync to the cloud. Split it into a new note.' : noteSize(note).warn ? '. Close to the sync limit: split the note soon.' : ''}</p>
         <button type="button" disabled={!!job?.busy} onClick={() => { setPanel(null); setMaking(true); }}>Make problems (AI)</button>
         <label className="mw-file">Write on a PDF<input type="file" accept="application/pdf" disabled={!!busy} onChange={e => {
           const file = e.target.files?.[0]; e.target.value = ''; setPanel(null);

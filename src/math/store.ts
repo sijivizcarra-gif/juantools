@@ -1,4 +1,4 @@
-import { upgrade, type Note } from './model';
+import { upgrade, type Note } from './model.ts';
 
 async function run<T>(name: 'notes' | 'assets', mode: IDBTransactionMode, act: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
   const db = await new Promise<IDBDatabase>((ok, no) => {

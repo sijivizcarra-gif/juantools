@@ -44,7 +44,7 @@ async function paint(page: Page, out: PaperOut = 'page') {
   drawPage(c, page, bg, [x1, y1, x2, y2], false, { color: out === 'page' ? undefined : out === 'transparent' ? page.color : out, fill: out !== 'transparent' });
   return canvas;
 }
-function download(blob: Blob, name: string) {
+export function download(blob: Blob, name: string) {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = name.replace(/[\\/:*?"<>|]/g, '-');
