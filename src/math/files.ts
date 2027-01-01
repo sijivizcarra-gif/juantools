@@ -1,6 +1,7 @@
 import { clearCards, layout } from './card';
 import { drawPage, pictures } from './draw';
-import { assets, extent, newPage, newPhoto, uid, type Note, type Page } from './model';
+import { assets, extent, newPage, newPhoto, uid, type Note, type Page, type Photo } from './model';
+import { pageSvg } from './svg';
 import { loadAsset, saveAsset } from './store';
 
 /** Paper for a PNG: the page's own, white, black, or transparent (ink stays as on the page). */
@@ -51,6 +52,20 @@ function download(blob: Blob, name: string) {
   setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
 }
 export async function exportPng(page: Page, name: string, out: PaperOut = 'page') { download(await toBlob(await paint(page, out), 'image/png'), name + '.png'); }
+/** The page as an SVG file. Photos are cropped and embedded, so the file needs no other files. */
+export async function exportSvg(page: Page, name: string) {
+  await loadPhotos(page);
+  const photo = (p: Photo) => {
+    const img = pictures.get(p.id);
+    if (!img) return undefined;
+    const [l, t, r, b] = p.crop, W = img.naturalWidth, H = img.naturalHeight;
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round((r - l) * W)); c.height = Math.max(1, Math.round((b - t) * H));
+    c.getContext('2d')!.drawImage(img, l * W, t * H, (r - l) * W, (b - t) * H, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', 0.9);
+  };
+  download(new Blob([pageSvg(page, photo)], { type: 'image/svg+xml' }), name + '.svg');
+}
 export async function exportPdf(note: Note) {
   const { PDFDocument } = await import('pdf-lib');
   const pdf = await PDFDocument.create();

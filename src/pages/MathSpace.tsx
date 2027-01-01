@@ -10,7 +10,7 @@ import { dismiss, retry, useMaker } from '../math/maker';
 import Icon from '../math/icons';
 import { drawPage } from '../math/draw';
 import { PAPERS } from '../math/paper';
-import { exportPdf, exportPng, forgetImage, image, importPdf, loadPhotos, photoPage, type PaperOut } from '../math/files';
+import { exportPdf, exportPng, forgetImage, image, importPdf, loadPhotos, photoPage, exportSvg, type PaperOut } from '../math/files';
 import Crop from '../math/Crop';
 import Formulas from '../math/Formulas';
 import { asBackground, assets, cropPhoto, extent, newNote, newPage, nextPaper, resizePhoto, uid, unused, type Item, type Note, type Page, type Photo, type Problem, type Paper, type ShapeKind } from '../math/model';
@@ -433,6 +433,7 @@ export default function MathSpace() {
         }} /></label>
         <div className="mw-seg grid" role="group" aria-label="PNG background">{(["page", "white", "black", "transparent"] as const).map(k => <button type="button" key={k} aria-pressed={pngBg === k} onClick={() => setPngBg(k)}>{k[0]!.toUpperCase() + k.slice(1)}</button>)}</div>
         <button type="button" disabled={!!busy} onClick={() => run('Exporting', () => exportPng(page, `${note.name} page ${index + 1}`, pngBg))}>Save page as PNG</button>
+        <button type="button" disabled={!!busy} onClick={() => run('Exporting', () => exportSvg(page, `${note.name} page ${index + 1}`))}>Save page as SVG</button>
         <button type="button" disabled={!!busy} onClick={() => run('Exporting', () => exportPdf(note))}>Save all as PDF</button>
         <h2>Notes</h2>
         <div className="mw-list">{notes.map(n => <button type="button" key={n.id} aria-pressed={n.id === note.id} onClick={() => void open(n)}>{n.name}</button>)}</div>
