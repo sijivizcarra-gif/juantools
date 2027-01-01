@@ -11,6 +11,7 @@ import Icon from '../math/icons';
 import { drawPage } from '../math/draw';
 import { PAPERS } from '../math/paper';
 import { exportPdf, exportPng, forgetImage, image, importPdf, loadPhotos, photoPage, exportSvg, type PaperOut, download } from '../math/files';
+import StorageAsk from '../math/StorageAsk';
 import Crop from '../math/Crop';
 import Formulas from '../math/Formulas';
 import { asBackground, assets, cropPhoto, extent, newNote, newPage, nextPaper, resizePhoto, uid, unused, type Item, type Note, type Page, type Photo, type Problem, type Paper, type ShapeKind } from '../math/model';
@@ -83,8 +84,6 @@ export default function MathSpace() {
   const [finger, setFinger] = useState(() => pref('finger') !== '0');
   const [snapGrid, setSnapGrid] = useState(() => pref('snap-grid') === '1');
   const [texMode, setTexMode] = useState(() => pref('latex') === '1');
-  // Asks the browser to keep the notes on this phone (it may still say no).
-  useEffect(() => { void navigator.storage?.persist?.().catch(() => undefined); }, []);
   const [panel, setPanel] = useState<'pages' | 'tools' | null>(null);
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
@@ -326,6 +325,7 @@ export default function MathSpace() {
       </div>}
       <main>
         {notice && <div className="mw-notice" role="status">{notice}</div>}
+        <StorageAsk />
         <Board page={page} eraser={eraser} onStart={() => { setEraserOpen(false); setPenOpen(false); setPicked(null); }} onNotice={setNotice} onCard={k => setPicked({ page: page.id, k })} tool={tool} color={color} size={size} shape={shape} finger={finger} snapGrid={snapGrid} texMode={texMode} onGauge={(which, r) => setPages(note.pages.map(p => (p.id === page.id ? { ...p, [which]: r } : p)))} onChange={change}
           onPen={() => { if (pref('finger') === null) { setFinger(false); remember('finger', '0'); } }} />
         {edge('pages')}{edge('tools')}
