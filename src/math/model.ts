@@ -100,8 +100,25 @@ export function extent(page: Page): [number, number, number, number] {
 export const ROOM = 800;
 /** Where the pen and the view may go. Exports use extent(), so the empty room is not exported. */
 export function area(page: Page): [number, number, number, number] {
-  const [x1, y1, x2, y2] = extent(page);
-  return page.infinite ? [x1 - ROOM, y1 - ROOM, x2 + ROOM, y2 + ROOM] : [x1, y1, x2, y2];
+  // Pages are never changed in place, so the answer is kept: the pen asks for it on every move.
+  let found = areas.get(page);
+  if (!found) {
+    const [x1, y1, x2, y2] = extent(page);
+    found = page.infinite ? [x1 - ROOM, y1 - ROOM, x2 + ROOM, y2 + ROOM] : [x1, y1, x2, y2];
+    areas.set(page, found);
+  }
+  return found;
+}
+const areas = new WeakMap<Page, [number, number, number, number]>();
+const boxes = new WeakMap<Item, [number, number, number, number]>();
+/** Only the items that can be seen inside [x1, y1, x2, y2]. */
+export function visible(items: Item[], [x1, y1, x2, y2]: number[]): Item[] {
+  return items.filter(i => {
+    let b = boxes.get(i);
+    if (!b) { b = bounds(i); boxes.set(i, b); }
+    const r = i.size * 2.5 + 8; // the widest ink, a highlighter
+    return b[2] + r >= x1! && b[0] - r <= x2! && b[3] + r >= y1! && b[1] - r <= y2!;
+  });
 }
 /** Background images that no page of any note uses anymore. */
 export const unused = (ids: Iterable<string>, notes: Note[]): string[] => {

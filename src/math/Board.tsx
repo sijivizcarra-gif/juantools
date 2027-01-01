@@ -5,7 +5,7 @@ import { drawItem, drawPage } from './draw';
 import { image, loadPhotos } from './files';
 import Icon from './icons';
 import { recognize, type Snap } from './shape';
-import { area, BAR, bounds, erase, extent, hits, inkHalf, inside, lassoed, move, resizePhoto, scale, snapLine, TEXT_MAX, TEXT_MIN, type Item, type Page, type ShapeKind } from './model';
+import { area, visible, BAR, bounds, erase, extent, hits, inkHalf, inside, lassoed, move, resizePhoto, scale, snapLine, TEXT_MAX, TEXT_MIN, type Item, type Page, type ShapeKind } from './model';
 
 export type Eraser = { area: boolean; size: number; hiOnly: boolean };
 export type Tool = 'pen' | 'hi' | 'eraser' | 'lasso' | 'text' | 'shape' | 'hand';
@@ -64,14 +64,21 @@ export default function Board(props: Props) {
     const [, , x2, y2] = area(page);
     return resizePhoto(p, Math.min(p.w + dx, x2 - p.pts[0]!, (y2 - p.pts[1]! - BAR) * p.w / (p.h - BAR)));
   };
+  const drawn = useRef<unknown[]>([]);
   const paint = () => {
     frame.current = 0;
     if (!box.current) return;
     settle();
     const g = gesture.current, { s, x, y } = view.current, dpr = devicePixelRatio || 1;
     const { props: { page }, selected } = latest.current;
+    // While a line is being drawn the page underneath does not change, so it is not drawn again.
+    const key = [page, s, x, y, base.current?.width, base.current?.height, bg.current, typingRef.current?.index];
+    const keep = !!g?.item && !g.snap && g.kind !== 'move' && g.kind !== 'card' && g.kind !== 'text' && !pinch.current
+      && key.every((v, k) => v === drawn.current[k]);
+    drawn.current = g?.item ? key : [];
     for (const canvas of [base.current, top.current]) {
       if (!canvas) return;
+      if (keep && canvas === base.current) continue;
       const c = canvas.getContext('2d')!;
       c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, canvas.width, canvas.height);
       c.setTransform(dpr * s, 0, 0, dpr * s, dpr * x, dpr * y);
@@ -86,9 +93,11 @@ export default function Board(props: Props) {
     if (label.current) label.current.textContent = `${Math.round(s * 100)}%`;
     const sheet = area(page);
     // The text being edited is shown by the input, not twice.
-    drawPage(under, { ...page, items: items.filter((_, k) => k !== typingRef.current?.index) }, bg.current, sheet);
+    const screen = base.current!, view2 = [-x / s, -y / s, (screen.width / dpr - x) / s, (screen.height / dpr - y) / s];
+    const seen = [Math.max(sheet[0], view2[0]!), Math.max(sheet[1], view2[1]!), Math.min(sheet[2], view2[2]!), Math.min(sheet[3], view2[3]!)];
+    if (!keep) drawPage(under, { ...page, items: visible(items.filter((_, k) => k !== typingRef.current?.index), seen) }, bg.current, seen);
     place();
-    under.strokeStyle = '#c4c3d2'; under.lineWidth = 1 / s; under.strokeRect(sheet[0], sheet[1], sheet[2] - sheet[0], sheet[3] - sheet[1]);
+    if (!keep) { under.strokeStyle = '#c4c3d2'; under.lineWidth = 1 / s; under.strokeRect(sheet[0], sheet[1], sheet[2] - sheet[0], sheet[3] - sheet[1]); }
     if (g?.kind === 'erase') {
       over.strokeStyle = '#6353e5'; over.lineWidth = 1.5 / s; over.beginPath();
       over.arc(g.x, g.y, reach(latest.current.props.eraser) / s, 0, Math.PI * 2); over.stroke();
