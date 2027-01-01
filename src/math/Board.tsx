@@ -2,6 +2,7 @@ import { askDelete } from '../lib/confirm';
 import { useEffect, useRef, useState, type PointerEvent as RPointer } from 'react';
 import { HEAD, layout, onFonts } from './card';
 import { drawItem, drawPage } from './draw';
+import { inkOn, isDark } from './paper';
 import { image, loadPhotos } from './files';
 import Icon from './icons';
 import { recognize, type Snap } from './shape';
@@ -37,7 +38,7 @@ export default function Board(props: Props) {
     el.style.left = `${t.x * s + x}px`;
     el.style.top = `${t.y * s + y - size * 0.15}px`;
     el.style.fontSize = `${size}px`;
-    el.style.color = old?.t === 'text' ? old.color : props.color;
+    el.style.color = inkOn(old?.t === 'text' ? old.color : props.color, isDark(props.page.color));
     el.style.width = `${(Math.max(...t.value.split('\n').map(l => l.length)) + 2) * size * 0.62}px`;
     el.style.height = `${t.value.split('\n').length * size * 1.3 + 2}px`;
   };
@@ -102,8 +103,8 @@ export default function Board(props: Props) {
       over.strokeStyle = '#6353e5'; over.lineWidth = 1.5 / s; over.beginPath();
       over.arc(g.x, g.y, reach(latest.current.props.eraser) / s, 0, Math.PI * 2); over.stroke();
     }
-    if (g?.snap) g.snap.items.forEach(i => drawItem(over, i));
-    else if (g?.item) drawItem(over, g.item);
+    if (g?.snap) g.snap.items.forEach(i => drawItem(over, i, true, ink => inkOn(ink, isDark(page.color))));
+    else if (g?.item) drawItem(over, g.item, true, ink => inkOn(ink, isDark(page.color)));
     over.strokeStyle = '#6353e5'; over.lineWidth = 1.5 / s; over.setLineDash([6 / s, 4 / s]);
     if (g?.poly) { over.beginPath(); for (let k = 0; k < g.poly.length; k += 2) over.lineTo(g.poly[k]!, g.poly[k + 1]!); over.stroke(); }
     for (const k of selected) if (items[k]) {

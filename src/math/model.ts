@@ -1,4 +1,5 @@
-export type Paper = 'blank' | 'grid' | 'lined' | 'axes';
+export type Paper = 'blank' | 'grid' | 'lined' | 'axes' | 'dot' | 'graph' | 'isometric' | 'polar';
+export type PaperColor = 'white' | 'black';
 export type ShapeKind = 'line' | 'rect' | 'ellipse' | 'triangle';
 export type Item =
   | { t: 'stroke'; hi: boolean; color: string; size: number; pts: number[] } // x, y, pressure
@@ -13,7 +14,9 @@ export type Photo = { t: 'photo'; color: string; size: number; pts: number[]; w:
 export const BAR = 56, PHOTO_MIN = 160;
 /** An AI problem card. x, y is the top left corner. */
 export type Problem = { t: 'problem'; color: string; size: number; pts: number[]; w: number; h: number; n: number; q: string; a: string; steps: string; open: boolean };
-export type Page = { id: string; w: number; h: number; paper: Paper; items: Item[]; bg?: string;
+export type Page = { id: string; w: number; h: number; paper: Paper;
+  /** White or black paper. Missing on old pages, which stay white. */
+  color?: PaperColor; items: Item[]; bg?: string;
   /** Only in notes saved by the first photo version; see upgrade(). */
   bgBox?: [number, number, number, number];
   /** Axes paper starts below this height. */

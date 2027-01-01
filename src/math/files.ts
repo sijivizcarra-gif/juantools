@@ -3,6 +3,8 @@ import { drawPage, pictures } from './draw';
 import { assets, extent, newPage, newPhoto, uid, type Note, type Page } from './model';
 import { loadAsset, saveAsset } from './store';
 
+/** Paper for a PNG: the page's own, white, black, or transparent (ink stays as on the page). */
+export type PaperOut = 'page' | 'white' | 'black' | 'transparent';
 const images = new Map<string, Promise<HTMLImageElement | undefined>>();
 export function image(id: string) {
   let found = images.get(id);
@@ -22,7 +24,7 @@ export const loadPhotos = async (page: Page) => { await Promise.all(assets(page)
 const toBlob = (c: HTMLCanvasElement, type: string) =>
   new Promise<Blob>((ok, no) => c.toBlob(b => (b ? ok(b) : no(new Error('Could not create the image.'))), type, 0.9));
 
-async function paint(page: Page) {
+async function paint(page: Page, out: PaperOut = 'page') {
   const canvas = document.createElement('canvas');
   const [x1, y1, x2, y2] = extent(page);
   // Stay within the canvas size limits of phones.
@@ -38,7 +40,7 @@ async function paint(page: Page) {
   page.items.forEach(i => { if (i.t === 'problem') layout(i); });
   await document.fonts.ready;
   clearCards();
-  drawPage(c, page, bg, [x1, y1, x2, y2], false);
+  drawPage(c, page, bg, [x1, y1, x2, y2], false, { color: out === 'page' ? undefined : out === 'transparent' ? page.color : out, fill: out !== 'transparent' });
   return canvas;
 }
 function download(blob: Blob, name: string) {
@@ -48,7 +50,7 @@ function download(blob: Blob, name: string) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
 }
-export async function exportPng(page: Page, name: string) { download(await toBlob(await paint(page), 'image/png'), name + '.png'); }
+export async function exportPng(page: Page, name: string, out: PaperOut = 'page') { download(await toBlob(await paint(page, out), 'image/png'), name + '.png'); }
 export async function exportPdf(note: Note) {
   const { PDFDocument } = await import('pdf-lib');
   const pdf = await PDFDocument.create();

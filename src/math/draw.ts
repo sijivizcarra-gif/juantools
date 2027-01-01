@@ -1,5 +1,6 @@
 import { layout } from './card';
-import { BAR, outline, type Item, type Page, type Photo } from './model';
+import { BAR, outline, type Item, type Page, type Paper, type PaperColor, type Photo } from './model';
+import { inkOn, inkOnClear, isDark, pattern, type Area } from './paper';
 
 /** Loaded photos by asset id, filled by image() in files.ts. */
 export const pictures = new Map<string, HTMLImageElement>();
@@ -31,9 +32,9 @@ function drawPhoto(c: CanvasRenderingContext2D, p: Photo, chrome: boolean) {
   c.moveTo(cx + 8, cy); c.lineTo(cx + 8, cy + 8); c.lineTo(cx, cy + 8); c.stroke();
 }
 
-export function drawItem(c: CanvasRenderingContext2D, i: Item, chrome = true) {
+export function drawItem(c: CanvasRenderingContext2D, i: Item, chrome = true, mapInk: (ink: string) => string = s => s) {
   c.save();
-  c.strokeStyle = c.fillStyle = i.color;
+  c.strokeStyle = c.fillStyle = mapInk(i.color);
   c.lineCap = c.lineJoin = 'round';
   c.lineWidth = i.size;
   if (i.t === 'photo') drawPhoto(c, i, chrome);
@@ -64,13 +65,14 @@ export function drawItem(c: CanvasRenderingContext2D, i: Item, chrome = true) {
 }
 
 /** Labeled x and y axes through a grid point near the middle. Under a photo, they use the space below it. */
-function drawAxes(c: CanvasRenderingContext2D, page: Page) {
+function drawAxes(c: CanvasRenderingContext2D, page: Page, dark: boolean) {
   const top = page.axesTop ?? 0;
   const snap = (v: number) => Math.round(v / 32) * 32;
   const ox = snap(page.w / 2), oy = snap((top + page.h) / 2);
   const left = 16, right = page.w - 16, up = top + 24, down = page.h - 24;
   c.save();
-  c.strokeStyle = c.fillStyle = '#5b6475'; c.lineWidth = 2; c.lineJoin = c.lineCap = 'round';
+  const ink = dark ? '#9aa4b8' : '#5b6475';
+  c.strokeStyle = c.fillStyle = ink; c.lineWidth = 2; c.lineJoin = c.lineCap = 'round';
   c.beginPath();
   c.moveTo(left, oy); c.lineTo(right, oy); c.moveTo(ox, down); c.lineTo(ox, up);
   c.moveTo(right - 10, oy - 6); c.lineTo(right, oy); c.lineTo(right - 10, oy + 6);
@@ -81,22 +83,42 @@ function drawAxes(c: CanvasRenderingContext2D, page: Page) {
   c.restore();
 }
 
-/** Paper is always white, also in dark mode. `area` [x1, y1, x2, y2] lets the paper continue past the page. */
-export function drawPage(c: CanvasRenderingContext2D, page: Page, bg?: CanvasImageSource, area = [0, 0, page.w, page.h], chrome = true) {
-  const [x1, y1, x2, y2] = area as [number, number, number, number];
-  c.fillStyle = '#ffffff';
-  c.fillRect(x1, y1, x2 - x1, y2 - y1);
+/** Lines, dots and rings of the paper pattern, drawn over the visible part of the sheet. */
+function drawPattern(c: CanvasRenderingContext2D, page: Page, area: Area, dark: boolean) {
+  const pat = pattern(page.paper, area);
+  const [light, bold] = dark ? ['#2a3142', '#46506a'] : ['#dbe3ee', '#b8c4d6'];
+  c.save(); c.lineWidth = 1;
+  const stroke = (segs: number[][], color: string) => {
+    if (!segs.length) return;
+    c.strokeStyle = color; c.beginPath();
+    for (const [x1, y1, x2, y2] of segs) { c.moveTo(x1!, y1!); c.lineTo(x2!, y2!); }
+    c.stroke();
+  };
+  stroke(pat.minor, light);
+  stroke(pat.bold, bold);
+  if (pat.rings.length) {
+    c.strokeStyle = light; c.beginPath();
+    for (const [cx, cy, r] of pat.rings) { c.moveTo(cx! + r!, cy!); c.arc(cx!, cy!, r!, 0, Math.PI * 2); }
+    c.stroke();
+  }
+  c.fillStyle = light;
+  for (const [x, y] of pat.dots) c.fillRect(x! - 1.5, y! - 1.5, 3, 3);
+  if (page.paper === 'axes') drawAxes(c, page, dark);
+  c.restore();
+}
+
+/** Paper is white or black, set on each page. `area` lets the paper continue past the page. `opts.color` draws on another paper. `opts.fill: false` makes a transparent PNG, where bright ink is drawn dark. */
+export function drawPage(c: CanvasRenderingContext2D, page: Page, bg?: CanvasImageSource, area: number[] = [0, 0, page.w, page.h], chrome = true, opts: { color?: PaperColor; fill?: boolean } = {}) {
+  const [x1, y1, x2, y2] = area as Area;
+  const dark = isDark(opts.color ?? page.color);
+  const transparent = opts.fill === false;
+  if (!transparent) { c.fillStyle = dark ? '#0f0e17' : '#ffffff'; c.fillRect(x1, y1, x2 - x1, y2 - y1); }
   if (bg) c.drawImage(bg, 0, 0, page.w, page.h);
   else if (page.bg) missing(c, page.w / 2, page.h / 2);
-  else if (page.paper !== 'blank') {
-    c.strokeStyle = '#dbe3ee'; c.lineWidth = 1; c.beginPath();
-    for (let y = Math.ceil(y1 / 32) * 32; y < y2; y += 32) { c.moveTo(x1, y); c.lineTo(x2, y); }
-    if (page.paper !== 'lined') for (let x = Math.ceil(x1 / 32) * 32; x < x2; x += 32) { c.moveTo(x, y1); c.lineTo(x, y2); }
-    c.stroke();
-    if (page.paper === 'axes') drawAxes(c, page);
-  }
+  else drawPattern(c, page, area as Area, dark);
+  const mapInk = transparent ? inkOnClear : (ink: string) => inkOn(ink, dark);
   // Cards lie under the ink, so solutions can be written over them.
-  page.items.forEach(i => { if (i.t === 'photo') drawItem(c, i, chrome); });
+  page.items.forEach(i => { if (i.t === 'photo') drawItem(c, i, chrome, mapInk); });
   page.items.forEach(i => { if (i.t === 'problem') drawItem(c, i); });
-  page.items.forEach(i => { if (i.t !== 'problem' && i.t !== 'photo') drawItem(c, i); });
+  page.items.forEach(i => { if (i.t !== 'problem' && i.t !== 'photo') drawItem(c, i, true, mapInk); });
 }

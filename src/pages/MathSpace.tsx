@@ -9,7 +9,8 @@ import Maker from '../math/MakerDialog';
 import { dismiss, retry, useMaker } from '../math/maker';
 import Icon from '../math/icons';
 import { drawPage } from '../math/draw';
-import { exportPdf, exportPng, forgetImage, image, importPdf, loadPhotos, photoPage } from '../math/files';
+import { PAPERS } from '../math/paper';
+import { exportPdf, exportPng, forgetImage, image, importPdf, loadPhotos, photoPage, type PaperOut } from '../math/files';
 import Crop from '../math/Crop';
 import Formulas from '../math/Formulas';
 import { asBackground, assets, cropPhoto, extent, newNote, newPage, nextPaper, resizePhoto, uid, unused, type Item, type Note, type Page, type Photo, type Problem, type Paper, type ShapeKind } from '../math/model';
@@ -18,7 +19,7 @@ import '../styles/math.css';
 
 const tools: [Tool, string][] = [['pen', 'Pen'], ['hi', 'Highlighter'], ['eraser', 'Eraser'], ['lasso', 'Lasso'], ['text', 'Text'], ['shape', 'Shape'], ['hand', 'Move']];
 const shapes: ShapeKind[] = ['line', 'rect', 'ellipse', 'triangle'];
-const papers: Paper[] = ['blank', 'grid', 'lined', 'axes'];
+const papers: Paper[] = PAPERS;
 const colors = ['#1e1b2e', '#1d63b8', '#d0312d', '#0f766e', '#f5b700'];
 const pref = (key: string) => { try { return localStorage.getItem('juantools-math-' + key); } catch { return null; } };
 const remember = (key: string, v: string) => { try { localStorage.setItem('juantools-math-' + key, v); } catch { /* preference only */ } };
@@ -73,6 +74,7 @@ export default function MathSpace() {
   const [index, setIndex] = useState(0);
   const [tool, setTool] = useState<Tool>('pen');
   const [color, setColor] = useState(colors[0]!);
+  const [pngBg, setPngBg] = useState<PaperOut>('page');
   const [size, setSize] = useState(() => Math.max(1, Math.min(16, Number(pref('pen-size')) || 3)));
   const [penOpen, setPenOpen] = useState(false);
   const pickSize = (n: number) => { const next = Math.max(1, Math.min(16, n)); setSize(next); remember('pen-size', String(next)); };
@@ -403,7 +405,8 @@ export default function MathSpace() {
       {panel === 'tools' && <nav className="mw-panel right" aria-label="Tools">
         <h2>Paper</h2>
         <label><input type="checkbox" checked={!!page.infinite} disabled={!!page.bg} onChange={e => setPages(note.pages.map(p => (p.id === page.id ? { ...p, infinite: e.target.checked } : p)))} /> Infinite page</label>
-        <div className="mw-seg" role="group" aria-label="Paper style">{papers.map(k => <button type="button" key={k} aria-pressed={page.paper === k} disabled={!!page.bg} onClick={() => setPages(note.pages.map(p => (p.id === page.id ? { ...p, paper: k } : p)))}>{k[0]!.toUpperCase() + k.slice(1)}</button>)}</div>
+        <div className="mw-seg" role="group" aria-label="Paper color">{(["white", "black"] as const).map(k => <button type="button" key={k} aria-pressed={(page.color ?? "white") === k} disabled={!!page.bg} onClick={() => { setPages(note.pages.map(p => (p.id === page.id ? { ...p, color: k } : p))); if (k === "black" && color === colors[0]) setColor("#ffffff"); if (k === "white" && color === "#ffffff") setColor(colors[0]!); }}>{k === "white" ? "White" : "Black"}</button>)}</div>
+        <div className="mw-seg wrap" role="group" aria-label="Paper style">{papers.map(k => <button type="button" key={k} aria-pressed={page.paper === k} disabled={!!page.bg} onClick={() => setPages(note.pages.map(p => (p.id === page.id ? { ...p, paper: k } : p)))}>{k[0]!.toUpperCase() + k.slice(1)}</button>)}</div>
         <label><input type="checkbox" checked={finger} onChange={e => { setFinger(e.target.checked); remember('finger', e.target.checked ? '1' : '0'); }} /> Draw with finger</label>
         <button type="button" onClick={() => { setPanel(null); setFormulas(true); }}>Formulas</button>
         {page.items.some(i => i.t === 'photo' && i.locked) && <button type="button" onClick={() => {
@@ -423,7 +426,8 @@ export default function MathSpace() {
             await saveNote(n); setNotes(all => [n, ...all]); await open(n);
           });
         }} /></label>
-        <button type="button" disabled={!!busy} onClick={() => run('Exporting', () => exportPng(page, `${note.name} page ${index + 1}`))}>Save page as PNG</button>
+        <div className="mw-seg" role="group" aria-label="PNG background">{(["page", "white", "black", "transparent"] as const).map(k => <button type="button" key={k} aria-pressed={pngBg === k} onClick={() => setPngBg(k)}>{k[0]!.toUpperCase() + k.slice(1)}</button>)}</div>
+        <button type="button" disabled={!!busy} onClick={() => run('Exporting', () => exportPng(page, `${note.name} page ${index + 1}`, pngBg))}>Save page as PNG</button>
         <button type="button" disabled={!!busy} onClick={() => run('Exporting', () => exportPdf(note))}>Save all as PDF</button>
         <h2>Notes</h2>
         <div className="mw-list">{notes.map(n => <button type="button" key={n.id} aria-pressed={n.id === note.id} onClick={() => void open(n)}>{n.name}</button>)}</div>

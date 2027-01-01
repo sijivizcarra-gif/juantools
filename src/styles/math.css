@@ -47,6 +47,7 @@ html body .mw .mw-edge.tools{right:0;border-radius:8px 0 0 8px}
 .mw-float{right:16px}
 html body .mw .mw-page>button{padding:0;border:0;border-radius:4px;background:none;min-height:0}
 .mw-seg{display:flex;background:var(--soft);border-radius:14px;padding:3px;gap:2px}
+.mw-seg.wrap{flex-wrap:wrap}
 html body .mw .mw-seg button{flex:1;border:0;background:transparent;padding:4px;min-width:0}
 html body .mw .mw-seg button[aria-pressed=true]{background:var(--card);color:var(--brand)}
 .mw-list{display:flex;flex-direction:column;gap:2px;max-height:170px;overflow-y:auto;flex:none}
