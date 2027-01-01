@@ -1,5 +1,5 @@
 // Pipili ng layout ayon sa dami ng VALID na klase at exam. Walang AI dito.
-import { parseGrid, parseLines, parseTimetable, type Found, type Line, type Word } from './schedParse.ts';
+import { parseDayRowsByWords, parseGrid, parseLines, parseTimetable, type Found, type Line, type Word } from './schedParse.ts';
 
 export type Layout = 'dayRows' | 'dayColumns' | 'list';
 export type Problem = { index: number; reasons: string[] };
@@ -24,6 +24,9 @@ export function problems(f: Found): string[] {
     if (!f.start) why.push('time missing');
   }
   if ([f.start, f.end].some(t => t && (mins(t) < LOW || mins(t) > HIGH))) why.push('time outside 06:00 to 22:00');
+  // Subject na may oras o sobrang haba: halatang nagsama-sama ang mga cell.
+  if (/\d{1,2}:\d{2}|\b\d{1,2}\s*(?:am|pm)\b/i.test(name)) why.push('subject contains a time');
+  else if (name.split(/\s+/).length > 7) why.push('subject too long, cells may be merged');
   return why;
 }
 
@@ -37,6 +40,7 @@ const dedupe = (list: Found[]) => [...new Map(list.map(f => [key(f), f])).values
 export function detect(words: Word[], lines: Line[], text: string, now = new Date()): Reading {
   const tries: [Layout, Found[]][] = [
     ['dayRows', parseTimetable(lines)],
+    ['dayRows', parseDayRowsByWords(words)],
     ['dayColumns', parseGrid(words)],
     ['list', parseLines(text, now)],
   ];

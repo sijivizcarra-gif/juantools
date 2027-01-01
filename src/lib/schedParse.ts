@@ -1,12 +1,13 @@
 // Binabasa ang schedule mula sa text o sa posisyon ng mga salita. Walang AI.
 export type Found = { kind: 'class' | 'exam'; subject: string; day: number; date: string; type: string; start: string; end: string; room: string };
-export type Word = { text: string; x: number; y: number };
+export type Word = { text: string; x: number; y: number; x0?: number; x1?: number };
 
 const TIME = /(\d{1,2})(?:[:.](\d{2}))?\s*([ap]\.?m\.?)?\s*(?:-|–|—|to)\s*(\d{1,2})(?:[:.](\d{2}))?\s*([ap]\.?m\.?)?/i;
 const ONE = /\b(\d{1,2})[:.](\d{2})\s*([ap]\.?m\.?)?|\b(\d{1,2})\s*([ap]\.?m\.?)/i;
-const DAY: [RegExp, number[]][] = [[/\bMWF\b/i, [1, 3, 5]], [/\bT\.?TH\b/i, [2, 4]], [/\bMW\b/i, [1, 3]], [/\bmon(day)?\b|\blunes\b/i, [1]], [/\btue(s|sday)?\b|\bmartes\b/i, [2]],
+const DAY: [RegExp, number[]][] = [[/\bM\s*[\/,]?\s*W\s*[\/,]?\s*F\b/i, [1, 3, 5]], [/\bT\s*[.\/]?\s*TH\b/i, [2, 4]], [/\bMW\b/i, [1, 3]], [/\bmon(day)?\b|\blunes\b/i, [1]], [/\btue(s|sday)?\b|\bmartes\b/i, [2]],
   [/\bwed(nesday)?\b|\bmiyerkules\b/i, [3]], [/\bthu(r|rs|rsday)?\b|\bhuwebes\b/i, [4]], [/\bfri(day)?\b|\bbiyernes\b/i, [5]], [/\bsat(urday)?\b|\bsabado\b/i, [6]], [/\bsun(day)?\b|\blinggo\b/i, [0]]];
-const ROOM = /\b(?:room|rm\.?|lab)\s*[-:#]?\s*[A-Za-z]?\d{1,4}[A-Za-z]?\b(?![:.]\d)/i;
+// Room na may keyword (Room 204, Lab 2, Lab-11), code na walang keyword (CE-21, CSM-111, A101), o online.
+const ROOM = /\b(?:room|rm\.?|lab)\s*[-:#]?\s*(?:[A-Za-z]{1,4}[-\s]?)?\d{1,4}[A-Za-z]?\b(?![:.]\d)|\b[A-Za-z]{1,4}-\d{2,4}[A-Za-z]?\b|\b[A-Za-z]{1,3}\d{3,4}\b|\b(?:online|vle)\b/i;
 const EXAM = /\b(prelims?|midterms?|semi[- ]?finals?|finals?|quiz|exam)\b/i;
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 /** Room na walang bracket at sobrang space. */
@@ -42,12 +43,13 @@ export function times(s: string): [string, string] | null {
 }
 function dateOf(s: string, now: Date): [string, string] {
   const named = s.match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:,?\s+(20\d\d))?/i);
-  const num = s.match(/\b(\d{1,2})\/(\d{1,2})(?:\/(20\d\d))?\b/);
+  const num = s.match(/\b(\d{1,2})\/(\d{1,2})(?:\/(20\d\d|\d{2}))?\b/);
   const m = named ?? num;
   if (!m) return ['', ''];
   const month = named ? MONTHS.indexOf(named[1]!.toLowerCase().slice(0, 3)) : +num![1]! - 1, day = +m[2]!;
-  let year = +(m[3] ?? now.getFullYear());
-  if (!m[3] && new Date(year, month, day + 1) < now) year++;
+  const y = m[3] ? (m[3].length === 2 ? '20' + m[3] : m[3]) : undefined;
+  let year = +(y ?? now.getFullYear());
+  if (!y && new Date(year, month, day + 1) < now) year++;
   return month < 12 && day <= 31 ? [`${year}-${two(month + 1)}-${two(day)}`, m[0]] : ['', ''];
 }
 const tidy = (s: string) => s.replace(/[|,;•·()[\]{}_]+/g, ' ').replace(/\s[-–—:]+(\s|$)/g, ' ').replace(/\s+/g, ' ').replace(/^[-–—:.\s]+|[-–—:.\s]+$/g, '').slice(0, 60);
@@ -56,19 +58,27 @@ const tidy = (s: string) => s.replace(/[|,;•·()[\]{}_]+/g, ' ').replace(/\s[-
 export function parseLines(text: string, now = new Date()): Found[] {
   const out: Found[] = [];
   let current: number[] = [];
+  let pendingName = '';
   for (const line of text.split(/\n+/)) {
     let rest = line;
     const [date, dateText] = dateOf(rest, now);
     rest = rest.replace(dateText, ' ');
     const room = rest.match(ROOM)?.[0] ?? '';
     rest = rest.replace(room, ' ');
+    // Header ng table na napunta sa list, hal. "Day 7:00 AM 8:00 AM ...": hindi klase.
+    if (/^\s*(day|time|oras|araw)\b/i.test(line) && (line.match(/\d{1,2}(?::\d{2})?\s*(?:[ap]\.?m\.?)?/gi)?.length ?? 0) >= 3) continue;
     const days: number[] = [];
     for (const [re, list] of DAY) if (re.test(rest)) { days.push(...list); rest = rest.replace(new RegExp(re.source, 'gi'), ' '); }
     const t = times(rest);
     if (t) rest = rest.replace(TIME, ' ').replace(ONE, ' ');
     const type = rest.match(EXAM)?.[0] ?? '';
-    const subject = tidy(rest.replace(EXAM, ' '));
+    let subject = tidy(rest.replace(EXAM, ' ')).replace(/^\d{1,2}[.)]?\s+(?=[A-Za-z])/, '');
+    if (!/[a-z]{2}/i.test(subject)) subject = ''; // simbolo lang (hal. "+"): walang pangalan
     if (days.length && !t && !subject) { current = days; continue; }
+    // Two-line card: pangalan sa itaas, oras at room sa ibaba. Tanggalin ang maliit na kalat sa unahan ("on Calculus").
+    if (!subject && t && pendingName) subject = pendingName.replace(/^[a-z]{1,2}\s+(?=[A-Z])/, '');
+    if (t) pendingName = '';
+    else if (subject && !days.length && !date && subject.split(' ').length <= 5 && !/[|,]/.test(line)) pendingName = subject; // maikling linya lang, hindi subtitle
     if (!subject || !/[a-z]{2}/i.test(subject) || (!t && !date)) continue;
     if (/^(day|days|time|room|subject|section|course|date)$/i.test(subject)) continue;
     const base = { subject, start: t?.[0] ?? '', end: t?.[1] ?? '', room: cleanRoom(room) };
@@ -147,3 +157,96 @@ export function parseGrid(words: Word[]): Found[] {
     return /[a-z]{2}/i.test(subject) ? [{ kind: 'class' as const, subject, day, date: '', type: '', start: slots[row]!.start, end: slots[row]!.end, room }] : [];
   });
 }
+
+const DAY_WORD = (t: string) => { const m = t.trim().toLowerCase().match(/^(sun|mon|tue|wed|thu|fri|sat)[a-z]*\.?$/); return m ? ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'].indexOf(m[1]!) : -1; };
+const TIME_RANGE = /\(?\s*\d{1,2}(?:[:.]\d{2})?\s*(?:[ap]\.?m\.?)?\s*(?:-|–|—|to)\s*\d{1,2}(?:[:.]\d{2})?\s*(?:[ap]\.?m\.?)?\s*\)?/gi;
+
+/**
+ * Table na araw ang row at oras ang column, binabasa gamit ang posisyon ng bawat salita
+ * (hindi ang linya, dahil pinagsasama ng OCR ang mga cell sa iisang linya).
+ */
+export function parseDayRowsByWords(input: Word[]): Found[] {
+  const W = input.map(w => ({ ...w, x0: w.x0 ?? w.x - 1, x1: w.x1 ?? w.x + 1, cx: w.x }));
+  const days = W.filter(w => DAY_WORD(w.text) >= 0).sort((a, b) => a.y - b.y);
+  if (days.length < 3) return [];
+  const gaps = days.slice(1).map((d, i) => d.y - days[i]!.y).sort((a, b) => a - b);
+  const gap = gaps[Math.floor(gaps.length / 2)] || 1;
+  const top = days[0]!.y - gap / 2, bottom = days[days.length - 1]!.y + gap / 2;
+  const rowOf = (y: number) => {
+    if (y < top || y > bottom) return -1;
+    let best = 0;
+    days.forEach((d, i) => { if (Math.abs(d.y - y) < Math.abs(days[best]!.y - y)) best = i; });
+    return best;
+  };
+  // Mga time range, kasama ang bounding box ng bawat isa. Pinagsasama muna ang salita sa parehong linya.
+  const rows: W_[][] = [];
+  for (const w of [...W].sort((a, b) => a.y - b.y)) {
+    const last = rows[rows.length - 1];
+    if (last && Math.abs(last[0]!.y - w.y) < gap * 0.35) last.push(w); else rows.push([w]);
+  }
+  type Anchor = { y: number; x0: number; x1: number; start: string; end: string };
+  const anchors: Anchor[] = [];
+  for (const line of rows) {
+    const sorted = [...line].sort((a, b) => a.x0 - b.x0);
+    let text = '', owner: W_[] = [];
+    for (const w of sorted) { text += w.text + ' '; for (let k = 0; k < w.text.length + 1; k++) owner.push(w); }
+    for (const m of text.matchAll(TIME_RANGE)) {
+      const t = times(m[0]);
+      if (!t?.[1] || m.index === undefined || t[0] >= t[1]) continue; // start na lampas sa end: maling basa
+      const hit = owner.slice(m.index, m.index + m[0].length);
+      const y = hit.reduce((s, w) => s + w.y, 0) / hit.length;
+      anchors.push({ y, x0: Math.min(...hit.map(w => w.x0)), x1: Math.max(...hit.map(w => w.x1)), start: t[0], end: t[1] });
+    }
+  }
+  // Header = mga time sa itaas ng unang araw; sila ang mga column.
+  const header = anchors.filter(a => a.y < top).sort((a, b) => (a.x0 + a.x1) - (b.x0 + b.x1));
+  const centers = header.map(h => (h.x0 + h.x1) / 2);
+  const diffs = centers.slice(1).map((c, i) => c - centers[i]!).sort((a, b) => a - b);
+  const colW = diffs.length ? diffs[Math.floor(diffs.length / 2)]! : 0;
+  const colBounds = centers.map((c, i) => [i === 0 ? c - colW / 2 : (centers[i - 1]! + c) / 2, i === centers.length - 1 ? c + colW / 2 : (c + centers[i + 1]!) / 2] as [number, number]);
+  // Saklaw ng cell sa x: mula sa column kung saan nagsisimula ang teksto hanggang sa column kung saan nagtatapos.
+  const spanOf = (x0: number, x1: number): [number, number] => {
+    if (!colBounds.length) return [x0 - 10, x1 + 10];
+    const at = (x: number) => { const i = colBounds.findIndex(([l, r]) => x >= l && x < r); return i >= 0 ? i : x < colBounds[0]![0] ? 0 : colBounds.length - 1; };
+    return [colBounds[at(x0 + 1)]![0], colBounds[at(x1 - 1)]![1]];
+  };
+  const cellAnchors = anchors.filter(a => a.y >= top && a.y <= bottom && rowOf(a.y) >= 0);
+  const out: Found[] = [];
+  const seen = new Set<string>();
+  const emit = (row: number, start: string, end: string, subWords: W_[], roomWords: W_[]) => {
+    // Pagsunod-sunurin sa linya muna (y), tapos sa x: hindi nagkakapalit ang salita sa iisang linya.
+    const order = (ws: W_[]) => [...ws].sort((a, b) => Math.round(a.y / (gap * 0.3)) - Math.round(b.y / (gap * 0.3)) || a.x0 - b.x0).map(w => w.text).join(' ');
+    const sub = order(subWords);
+    const room = (sub.match(ROOM)?.[0] ?? '') || (order(roomWords).match(ROOM)?.[0] ?? '');
+    const subject = tidy(sub.replace(room, ' ')).replace(/^\d{1,2}[.)]?\s+(?=[A-Za-z])/, '');
+    if (!subject || !/[a-z]{2}/i.test(subject)) return;
+    const key = `${row}|${start}|${end}|${subject}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    out.push({ kind: 'class', subject, day: DAY_WORD(days[row]!.text), date: '', type: '', start, end, room: cleanRoom(room) });
+  };
+  // 1) Cell na may sariling oras sa loob: subject sa itaas ng oras, room sa ibaba.
+  const inSpan = (w: W_, span: [number, number]) => w.cx >= span[0] && w.cx <= span[1];
+  const covered: { row: number; l: number; r: number }[] = [];
+  for (const a of cellAnchors) {
+    const row = rowOf(a.y), span = spanOf(a.x0, a.x1);
+    const cell = W.filter(w => rowOf(w.y) === row && inSpan(w, span) && DAY_WORD(w.text) < 0);
+    const isAnchor = (w: W_) => Math.abs(w.y - a.y) < gap * 0.25;
+    emit(row, a.start, a.end, cell.filter(w => !isAnchor(w) && w.y < a.y), cell.filter(w => !isAnchor(w) && w.y > a.y));
+    covered.push({ row, l: span[0], r: span[1] });
+  }
+  // 2) Cell na oras lang ang nasa header (hal. 01): bawat cell ay may oras ng column nito.
+  if (header.length && colBounds.length) {
+    days.forEach((_, row) => {
+      colBounds.forEach(([l, r], c) => {
+        // Kung may cell na may sariling oras na nag-o-overlap (merged), huwag nang gamitin ang header.
+        if (covered.some(k => k.row === row && k.l < r - 2 && k.r > l + 2)) return;
+        const cell = W.filter(w => rowOf(w.y) === row && w.cx >= l && w.cx <= r && DAY_WORD(w.text) < 0 && w.y > top);
+        if (!cell.length) return;
+        emit(row, header[c]!.start, header[c]!.end, cell, []);
+      });
+    });
+  }
+  return out;
+}
+type W_ = Word & { x0: number; x1: number; cx: number };
