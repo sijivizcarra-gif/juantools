@@ -1,0 +1,61 @@
+name: Features
+on: workflow_dispatch
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm i playwright@1.55.0 pdf-lib@1.17.1 && npx playwright install --with-deps chromium
+      - run: |
+          cat > run.mjs <<'JS'
+          import { chromium } from 'playwright';
+          import { PDFDocument } from 'pdf-lib';
+          import fs from 'node:fs';
+          const site = 'https://juantools.vercel.app/#';
+          const sizes = Object.fromEntries("280x653 320x568 360x640 360x800 375x667 390x844 393x873 412x915 430x932 640x360 844x390 915x412 600x960 768x1024 820x1180 1024x768 1024x1366 1280x720 1366x768 1440x900 1920x1080 2560x1440".split(" ").map(s => [s, s.split("x").map(Number)]));
+          const doc = await PDFDocument.create(); doc.addPage().drawText('Test page');
+          const pdf = { name: 'test.pdf', mimeType: 'application/pdf', buffer: Buffer.from(await doc.save()) };
+          const click = (p, name) => p.getByRole('button', { name, exact: true }).first().click();
+          const fill = (p, label, v) => p.getByLabel(label).first().fill(v);
+          const see = (p, text) => p.getByText(text).first().waitFor({ state: 'visible' });
+          const features = {
+            task: ['focus', async p => { await fill(p, 'New task', 'Robot task'); await click(p, 'Save'); await see(p, 'Robot task'); await click(p, 'Edit Robot task'); await fill(p, 'Task name', 'Edited task'); await click(p, 'Save'); await see(p, 'Edited task'); }],
+            timer: ['focus', async p => { await click(p, 'Start'); await p.waitForTimeout(2000); }],
+            allowance: ['baon', async p => { await fill(p, /Budget/, '500'); await fill(p, 'Amount', '50'); await fill(p, 'What for', 'Snack'); await click(p, 'Add'); await see(p, 'Snack'); }],
+            grades: ['grades', async p => { await p.getByPlaceholder(/^Subject/).fill('Math'); await p.getByPlaceholder(/^Units/).fill('3'); await p.getByPlaceholder(/^Grade/).first().fill('1.5'); await click(p, 'Add subject'); await see(p, 'Math'); }],
+            goal: ['companion', async p => { await fill(p, 'New goal', 'Robot goal'); await click(p, 'Add goal'); await see(p, 'Robot goal'); }],
+            note: ['home', async p => { await p.getByPlaceholder(/Write a note/).fill('Robot note'); await click(p, 'Save note'); await see(p, 'Robot note'); }],
+            class: ['schedule', async p => { await click(p, 'Add class'); await fill(p, 'Subject', 'Calculus'); await fill(p, 'Start', '730'); await fill(p, 'End', '900'); await fill(p, 'Room', 'CE 22'); await click(p, 'Save class'); await see(p, 'Calculus'); }],
+            exam: ['schedule', async p => { await click(p, 'Add exam'); await fill(p, 'Subject', 'Physics'); await fill(p, 'Date', '2027-02-01'); await fill(p, 'Time', '900'); await click(p, 'Save exam'); await see(p, 'Physics'); }],
+            draw: ['math', async p => { const [w, h] = [p.viewportSize().width, p.viewportSize().height]; await p.mouse.move(w * .3, h * .35); await p.mouse.down(); await p.mouse.move(w * .7, h * .5, { steps: 20 }); await p.mouse.up(); await p.waitForTimeout(800); }],
+            pdf: ['pdf', async p => { await p.locator('input[type=file]').first().setInputFiles(pdf); await p.waitForTimeout(3000); }],
+            recall: ['recall', async p => { await see(p, /lessons/i); }],
+            menu: ['home', async p => { await p.getByRole('button', { name: /menu/i }).first().click(); await p.getByRole('button', { name: /dark mode/i }).click(); }],
+          };
+          const browser = await chromium.launch(), report = [];
+          fs.mkdirSync('out');
+          for (const [size, [width, height]] of Object.entries(sizes)) {
+            for (const [name, [page, action]] of Object.entries(features)) {
+              const context = await browser.newContext({ viewport: { width, height }, hasTouch: width < 900, timezoneId: 'Asia/Manila' });
+              await context.addInitScript(() => { for (const s of [localStorage, sessionStorage]) for (const k of ['perms', 'install-seen', 'widget-asked', 'intro-seen']) s.setItem('juantools-' + k, '1'); });
+              const p = await context.newPage(), errors = [];
+              p.setDefaultTimeout(8000);
+              p.on('pageerror', e => errors.push(e.message));
+              let result = 'OK';
+              try { await p.goto(site + page, { waitUntil: 'networkidle', timeout: 45000 }); await p.waitForTimeout(1500); await action(p); }
+              catch (e) { result = 'FAIL ' + e.message.split('\n')[0].slice(0, 140); }
+              const wide = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth).catch(() => 0);
+              await p.screenshot({ path: `out/${size}-${name}.jpg`, type: 'jpeg', quality: 50, fullPage: true }).catch(() => {});
+              report.push(`${size} ${name}: ${result}${wide > 1 ? ` | overflow ${wide}px` : ''}${errors.length ? ' | ' + errors[0] : ''}`);
+              await context.close();
+            }
+          }
+          fs.writeFileSync('out/report.txt', report.join('\n'));
+          console.log(report.join('\n'));
+          await browser.close();
+          JS
+          node run.mjs
+      - uses: actions/upload-artifact@v4
+        with: { name: features, path: out }
