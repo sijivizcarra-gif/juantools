@@ -322,7 +322,7 @@ export default function MathSpace() {
       </div>}
       <main>
         {notice && <div className="mw-notice" role="status">{notice}</div>}
-        <Board page={page} eraser={eraser} onStart={() => { setEraserOpen(false); setPenOpen(false); setPicked(null); }} onNotice={setNotice} onCard={k => setPicked({ page: page.id, k })} tool={tool} color={color} size={size} shape={shape} finger={finger} snapGrid={snapGrid} onRuler={r => setPages(note.pages.map(p => (p.id === page.id ? { ...p, ruler: r } : p)))} onChange={change}
+        <Board page={page} eraser={eraser} onStart={() => { setEraserOpen(false); setPenOpen(false); setPicked(null); }} onNotice={setNotice} onCard={k => setPicked({ page: page.id, k })} tool={tool} color={color} size={size} shape={shape} finger={finger} snapGrid={snapGrid} onGauge={(which, r) => setPages(note.pages.map(p => (p.id === page.id ? { ...p, [which]: r } : p)))} onChange={change}
           onPen={() => { if (pref('finger') === null) { setFinger(false); remember('finger', '0'); } }} />
         {edge('pages')}{edge('tools')}
         {(tool === 'pen' || tool === 'hi') && penOpen && <section className="mw-eraser" aria-label="Pen size settings">
@@ -411,6 +411,8 @@ export default function MathSpace() {
         <label><input type="checkbox" checked={finger} onChange={e => { setFinger(e.target.checked); remember('finger', e.target.checked ? '1' : '0'); }} /> Draw with finger</label>
         <label><input type="checkbox" checked={snapGrid} onChange={e => { setSnapGrid(e.target.checked); remember('snap-grid', e.target.checked ? '1' : '0'); }} /> Snap to grid</label>
         <label><input type="checkbox" checked={!!page.ruler} disabled={!!page.bg} onChange={e => setPages(note.pages.map(p => (p.id === page.id ? { ...p, ruler: e.target.checked ? { x: 60, y: 120, angle: 0, len: 400 } : undefined } : p)))} /> Show ruler</label>
+        <label><input type="checkbox" checked={!!page.protractor} disabled={!!page.bg} onChange={e => setPages(note.pages.map(p => (p.id === page.id ? { ...p, protractor: e.target.checked ? { x: 120, y: 320, angle: 0, len: 180 } : undefined } : p)))} /> Show protractor</label>
+        <label><input type="checkbox" checked={!!page.compass} disabled={!!page.bg} onChange={e => setPages(note.pages.map(p => (p.id === page.id ? { ...p, compass: e.target.checked ? { x: 480, y: 320, angle: 0, len: 120 } : undefined } : p)))} /> Show compass</label>
         <button type="button" onClick={() => { setPanel(null); setFormulas(true); }}>Formulas</button>
         {page.items.some(i => i.t === 'photo' && i.locked) && <button type="button" onClick={() => {
           // Back to a movable photo, a little smaller so its title bar is on the page.

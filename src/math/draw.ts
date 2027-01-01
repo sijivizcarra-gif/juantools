@@ -3,6 +3,43 @@ import { BAR, outline, type Item, type Page, type Paper, type PaperColor, type P
 import { inkOn, inkOnClear, isDark, pattern, STEP, type Area } from './paper';
 import { RULER_W, rulerEnd } from './ruler';
 
+function drawHandle(c: CanvasRenderingContext2D, x: number, y: number, ink: string) {
+  c.save(); c.fillStyle = ink; c.strokeStyle = '#ffffff'; c.lineWidth = 3;
+  c.beginPath(); c.arc(x, y, 12, 0, Math.PI * 2); c.fill(); c.stroke(); c.restore();
+}
+
+/** Half circle with a tick every 5 degrees, and numbers every 30. Its radius is the length. */
+function drawProtractor(c: CanvasRenderingContext2D, g: Ruler, dark: boolean) {
+  const ink = dark ? '#c9c1ff' : '#6353e5';
+  c.save(); c.translate(g.x, g.y); c.rotate(g.angle);
+  c.fillStyle = dark ? 'rgba(201,193,255,0.14)' : 'rgba(99,83,229,0.10)';
+  c.strokeStyle = ink; c.lineWidth = 1.5;
+  c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, g.len, 0, Math.PI); c.closePath(); c.fill(); c.stroke();
+  c.beginPath();
+  for (let d = 0; d <= 180; d += 5) {
+    const a = (d * Math.PI) / 180, r0 = g.len - (d % 30 === 0 ? 18 : d % 10 === 0 ? 10 : 5);
+    c.moveTo(Math.cos(a) * r0, Math.sin(a) * r0); c.lineTo(Math.cos(a) * g.len, Math.sin(a) * g.len);
+  }
+  c.stroke();
+  c.fillStyle = ink; c.font = '700 14px Nunito, system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  for (let d = 0; d <= 180; d += 30) { const a = (d * Math.PI) / 180, rr = g.len - 34; c.fillText(`${d}`, Math.cos(a) * rr, Math.sin(a) * rr); }
+  c.restore();
+  const [ex, ey] = rulerEnd(g);
+  drawHandle(c, ex, ey, ink);
+}
+
+/** A circle of the compass radius, with its pivot and pen leg. */
+function drawCompass(c: CanvasRenderingContext2D, g: Ruler, dark: boolean) {
+  const ink = dark ? '#c9c1ff' : '#6353e5';
+  c.save(); c.strokeStyle = ink; c.lineWidth = 1.5; c.setLineDash([6, 4]);
+  c.beginPath(); c.arc(g.x, g.y, g.len, 0, Math.PI * 2); c.stroke(); c.restore();
+  const [ex, ey] = rulerEnd(g);
+  c.save(); c.strokeStyle = ink; c.lineWidth = 3; c.lineCap = 'round';
+  c.beginPath(); c.moveTo(g.x, g.y); c.lineTo(ex, ey); c.stroke(); c.restore();
+  c.save(); c.fillStyle = ink; c.beginPath(); c.arc(g.x, g.y, 6, 0, Math.PI * 2); c.fill(); c.restore();
+  drawHandle(c, ex, ey, ink);
+}
+
 /** Loaded photos by asset id, filled by image() in files.ts. */
 export const pictures = new Map<string, HTMLImageElement>();
 
@@ -146,4 +183,6 @@ export function drawPage(c: CanvasRenderingContext2D, page: Page, bg?: CanvasIma
   page.items.forEach(i => { if (i.t === 'problem') drawItem(c, i); });
   page.items.forEach(i => { if (i.t !== 'problem' && i.t !== 'photo') drawItem(c, i, true, mapInk); });
   if (chrome && page.ruler) drawRuler(c, page.ruler, dark);
+  if (chrome && page.protractor) drawProtractor(c, page.protractor, dark);
+  if (chrome && page.compass) drawCompass(c, page.compass, dark);
 }

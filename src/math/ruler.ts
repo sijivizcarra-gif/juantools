@@ -32,3 +32,21 @@ export function pointRuler(r: Ruler, x: number, y: number): Ruler {
   if (Math.abs(angle - near) < Math.PI / 60) angle = near;
   return { ...r, angle, len: Math.max(40, Math.hypot(x - r.x, y - r.y)) };
 }
+
+/** The three tools that are placed on a page the same way: a start, an angle and a length. */
+export type Gauge = 'ruler' | 'protractor' | 'compass';
+export const GAUGES: Gauge[] = ['ruler', 'protractor', 'compass'];
+
+/**
+ * What a pointer grabs on any gauge. The end turns and lengthens it (any input). With a finger, the body moves it:
+ * the ruler by its band, the protractor inside its half circle, the compass by its pivot.
+ */
+export function gaugeHit(kind: Gauge, r: Ruler, x: number, y: number, tol: number, touch: boolean): 'end' | 'body' | null {
+  if (kind === 'ruler') return rulerHit(r, x, y, tol, touch);
+  const [ex, ey] = rulerEnd(r);
+  if (Math.hypot(x - ex, y - ey) <= tol) return 'end';
+  if (!touch) return null;
+  const d = Math.hypot(x - r.x, y - r.y);
+  if (kind === 'protractor') return d <= r.len + tol ? 'body' : null;
+  return d <= tol * 2 ? 'body' : null;
+}

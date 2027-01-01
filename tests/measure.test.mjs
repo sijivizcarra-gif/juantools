@@ -34,3 +34,12 @@ test('ruler: dragging the end snaps near 15 degree steps', () => {
   assert.equal(pointRuler(flat, 100, 3).angle, 0);
   assert.ok(Math.abs(pointRuler(flat, 100, 100).angle - Math.PI / 4) < 1e-9);
 });
+
+import { gaugeHit } from '../src/math/ruler.ts';
+test('protractor and compass: the end turns them, a finger moves them', () => {
+  assert.equal(gaugeHit('protractor', flat, 50, 50, 10, true), 'body');
+  assert.equal(gaugeHit('protractor', flat, 50, 50, 10, false), null);
+  assert.equal(gaugeHit('compass', flat, 100, 0, 10, false), 'end');
+  assert.equal(gaugeHit('compass', flat, 50, 50, 10, true), null);
+  assert.equal(gaugeHit('compass', flat, 0, 5, 10, true), 'body');
+});

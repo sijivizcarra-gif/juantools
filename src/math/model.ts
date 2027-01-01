@@ -20,6 +20,9 @@ export type Page = { id: string; w: number; h: number; paper: Paper;
   /** White or black paper. Missing on old pages, which stay white. */
   color?: PaperColor; items: Item[]; bg?: string;
   ruler?: Ruler;
+  /** Protractor and compass, placed like the ruler. Not exported. */
+  protractor?: Ruler;
+  compass?: Ruler;
   /** Only in notes saved by the first photo version; see upgrade(). */
   bgBox?: [number, number, number, number];
   /** Axes paper starts below this height. */

@@ -4,7 +4,7 @@ import { HEAD, layout, onFonts } from './card';
 import { drawItem, drawPage } from './draw';
 import { inkOn, isDark, toGrid } from './paper';
 import { measure } from './measure';
-import { moveRuler, pointRuler, rulerHit } from './ruler';
+import { gaugeHit, GAUGES, moveRuler, pointRuler, type Gauge } from './ruler';
 import { image, loadPhotos } from './files';
 import Icon from './icons';
 import { recognize, type Snap } from './shape';
@@ -12,8 +12,8 @@ import { area, visible, BAR, bounds, erase, extent, hits, inkHalf, inside, lasso
 
 export type Eraser = { area: boolean; size: number; hiOnly: boolean };
 export type Tool = 'pen' | 'hi' | 'eraser' | 'lasso' | 'text' | 'shape' | 'hand';
-type Props = { snapGrid: boolean; onRuler: (r?: Ruler) => void; page: Page; tool: Tool; color: string; size: number; shape: ShapeKind; finger: boolean; eraser: Eraser; onStart: () => void; onCard: (k: number) => void; onNotice: (text: string) => void; onPen: () => void; onChange: (items: Item[], via?: Item[]) => void };
-type Gesture = { id: number; kind: 'draw' | 'erase' | 'lasso' | 'move' | 'pan' | 'text' | 'card' | 'ruler'; card?: { k: number; zone: 'head' | 'close' | 'button' | 'size' }; x: number; y: number; sx: number; sy: number; item?: Item; poly?: number[]; items?: Item[]; dx: number; dy: number; snap?: Snap; moved?: boolean; card_hit?: boolean; hit?: number; mode?: 'body' | 'end'; ruler0?: Ruler };
+type Props = { snapGrid: boolean; onGauge: (which: Gauge, r: Ruler) => void; page: Page; tool: Tool; color: string; size: number; shape: ShapeKind; finger: boolean; eraser: Eraser; onStart: () => void; onCard: (k: number) => void; onNotice: (text: string) => void; onPen: () => void; onChange: (items: Item[], via?: Item[]) => void };
+type Gesture = { id: number; kind: 'draw' | 'erase' | 'lasso' | 'move' | 'pan' | 'text' | 'card' | 'ruler'; card?: { k: number; zone: 'head' | 'close' | 'button' | 'size' }; x: number; y: number; sx: number; sy: number; item?: Item; poly?: number[]; items?: Item[]; dx: number; dy: number; snap?: Snap; moved?: boolean; card_hit?: boolean; hit?: number; mode?: 'body' | 'end'; ruler0?: Ruler; which?: Gauge };
 /** Only a stylus changes the line width; a finger or mouse draws exactly the chosen size. */
 const pressureOf = (e: { pointerType: string; pressure: number }) => (e.pointerType === 'pen' && e.pressure) || 0.5;
 const reach = (e: Eraser) => 5 + e.size * 3; // eraser radius on screen
@@ -255,8 +255,12 @@ export default function Board(props: Props) {
     const g: Gesture = { id: e.pointerId, kind: 'pan', x, y, sx, sy, dx: 0, dy: 0 };
     const card = tool === 'lasso' || tool === 'eraser' || e.button === 1 ? undefined : cardAt(x, y);
     if (card) { gesture.current = { ...g, kind: 'card', card }; redraw(); return; }
-    const rh = page.ruler && tool !== 'text' && tool !== 'eraser' ? rulerHit(page.ruler, x, y, 18 / view.current.s, e.pointerType === 'touch') : null;
-    if (rh) { gesture.current = { ...g, kind: 'ruler', mode: rh, ruler0: page.ruler }; redraw(); return; }
+    // A ruler, protractor or compass is grabbed by its end, or by its body with a finger.
+    for (const which of GAUGES) {
+      const gauge = page[which];
+      const mode = gauge && tool !== 'text' && tool !== 'eraser' ? gaugeHit(which, gauge, x, y, 18 / view.current.s, e.pointerType === 'touch') : null;
+      if (mode) { gesture.current = { ...g, kind: 'ruler', mode, ruler0: gauge, which }; redraw(); return; }
+    }
     const [x1, y1, x2, y2] = area(page), off = x < x1 || x > x2 || y < y1 || y > y2;
     const panOnly = off || tool === 'hand' || e.button === 1 || (e.pointerType === 'touch' && !finger && tool !== 'text');
     if (!panOnly) {
@@ -299,7 +303,7 @@ export default function Board(props: Props) {
     const g = gesture.current;
     if (!g || g.id !== e.pointerId) return;
     const [x, y] = world(sx, sy);
-    if (g.kind === 'ruler') { props.onRuler(g.mode === 'body' ? moveRuler(g.ruler0!, x - g.x, y - g.y) : pointRuler(g.ruler0!, x, y)); return; }
+    if (g.kind === 'ruler') { props.onGauge(g.which!, g.mode === 'body' ? moveRuler(g.ruler0!, x - g.x, y - g.y) : pointRuler(g.ruler0!, x, y)); return; }
     if ((g.kind === 'draw' || g.kind === 'text') && Math.hypot(x - g.x, y - g.y) * view.current.s > 6) g.moved = true;
     if (g.kind === 'text' && g.hit! >= 0 && g.moved) [g.dx, g.dy] = slide([g.hit!], x - g.x, y - g.y);
     if (g.kind === 'erase' && page.items.some(i => (i.t === 'problem' || i.t === 'photo') && hits(i, x, y, 1))) g.card_hit = true;
