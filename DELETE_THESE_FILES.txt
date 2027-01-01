@@ -1,0 +1,3 @@
+After extracting this ZIP into your JuanTools project root, delete this file from the project:
+
+  src/components/ScheduleImport.tsx

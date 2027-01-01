@@ -50,19 +50,3 @@ html body .sch-days button[aria-pressed=true]{background:var(--brand);color:var(
 }
 .sch-edit{grid-column:1/-1;width:100%;max-width:560px;justify-self:center}
 html body .sch-form select{border:1.5px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);padding:0 12px;font-family:inherit;font-weight:700}
-.sch-import{display:grid;gap:10px;min-width:0}.sch-file{display:block;text-align:center;padding:14px;border:1.5px dashed var(--brand);border-radius:14px;font-weight:800;cursor:pointer}.sch-file input{position:absolute;opacity:0;width:1px;height:1px}
-.sch-import fieldset{display:grid;grid-template-columns:1fr 1fr;gap:6px;border:1px solid var(--line);border-radius:14px;padding:10px;margin:0;min-width:0}.sch-import fieldset.bad{border-color:#c62828}
-.sch-import fieldset>*{min-width:0;width:100%;box-sizing:border-box}.sch-import .keep,.sch-import input[aria-label=Subject]{grid-column:1/-1}.sch-import .keep{display:flex;gap:8px;align-items:center;font-weight:800}.sch-import .keep input{width:20px;height:20px;min-height:0}
-.sch-row{display:flex;gap:8px}.sch-row input{flex:1;min-width:0}
-/* Responsive: sa phone, isang column; sa mas malapad, dalawang column; ang oras ay hindi naputol. */
-.sch-import{width:100%;max-width:760px;margin:0 auto}
-.sch-import fieldset{grid-template-columns:1fr}
-.sch-import .sch-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.sch-import .sch-row input{min-width:0;font-size:1rem}
-@media (min-width:600px){
-  .sch-import fieldset{grid-template-columns:1fr 1fr}
-  .sch-import .keep,.sch-import input[aria-label=Subject]{grid-column:1/-1}
-  .sch-import select[aria-label=Day]{grid-column:1/-1}
-  .sch-import input[aria-label=Date],.sch-import input[aria-label="Exam type"]{grid-column:auto}
-}
-.sch-import .sch-warn{color:#c62828;font-weight:800;margin:0;font-size:14px;line-height:1.35}
