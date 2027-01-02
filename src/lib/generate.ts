@@ -46,7 +46,8 @@ export async function generate(doc: Doc, count: number, language: string, progre
   let limited = false; // 429: huwag nang umulit, nauubos lang lalo ang limit
   for (let round = 0; round < 3 && found.size < (round ? Math.ceil(count * 0.8) : count) && !limited; round++) {
     const need = count - found.size, calls = Math.min(parts, need);
-    progress(round ? `Adding ${need} more questions` : 'Reading the whole lesson and creating questions');
+    // Flashcards show one progress bar, not parts; the lesson is still read in full behind the scenes.
+    progress(round ? `Adding ${need} more ${feature === 'cards' ? 'flashcards' : 'questions'}` : feature === 'cards' ? 'Creating flashcards' : 'Reading the whole lesson and creating questions');
     let finished = 0;
     const results = await Promise.allSettled(Array.from({ length: calls }, async (_, i) => {
       const pages = all[(Math.floor(i * all.length / calls) + round) % all.length];
@@ -65,7 +66,8 @@ export async function generate(doc: Doc, count: number, language: string, progre
       if (res.status === 429) limited = true;
       if (!res.ok || !data.items) throw new Error(data.error ?? 'Could not reach the AI server.');
       done.set(key, data.items);
-      progress(`${++finished} of ${calls} parts done`, finished / calls);
+      progress(feature === 'cards' ? 'Creating flashcards' : `${++finished} of ${calls} parts done`, finished / calls);
+      finished++;
       // Personal formulas are a bonus: a problem here must never stop the questions.
       try { if (Array.isArray(data.formulas)) addFormulas(data.formulas); } catch { /* skipped */ }
       return take(data.items as Item[]);

@@ -156,7 +156,8 @@ export default function Recall() {
   };
   const start = (cards: Card[], count = items) => {
     const name = title(ask!.doc);
-    if (ask!.mode === 'cards') openCards(name, cards);
+    // Flashcards and quiz use the same count, so both always have exactly 'count' items.
+    if (ask!.mode === 'cards') openCards(name, cards.slice(0, count));
     else {
       const questions = buildQuiz(cards, count, 4, type);
       if (!questions.length) return setError('The AI did not return True or False statements. Try again.');
@@ -345,7 +346,7 @@ export default function Recall() {
             <progress aria-label="Last score" value={last?.score ?? 0} max={last?.total || 1} />
             <div className="pills">
               <button type="button" className="main" onClick={() => { setError(''); setAsk({ doc, mode: 'quiz', step: 'type' }); }}>Quiz</button>
-              <button type="button" onClick={() => { setError(''); const c = ready(doc); if (c.length) openCards(title(doc), shuffle(c)); else setAsk({ doc, mode: 'cards', step: 'time' }); }}>Flashcards</button>
+              <button type="button" onClick={() => { setError(''); setAsk({ doc, mode: 'cards', step: 'time' }); }}>Flashcards</button>
             </div>
           </section>
         );
