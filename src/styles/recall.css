@@ -74,3 +74,16 @@ legend{font-weight:700;margin-bottom:8px;padding:0}
 .ask-more button{width:100%}
 @media(max-width:380px){.ask-sheet{padding:16px 14px 12px}.ask-foot{margin:4px -14px -12px;padding:10px 14px 12px}}
 @media(min-width:900px){.modal .ask-sheet{width:520px}}
+
+/* Dialog: header and options scroll, the action buttons stay at the bottom */
+.modal .ask-sheet{overflow:hidden;padding:0;gap:0}
+.ask-body{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:20px 18px 12px}
+.ask-foot{flex:none;display:flex;flex-direction:column;gap:10px;padding:12px 18px 16px;background:var(--card);border-top:1px solid var(--line)}
+.ask-foot>small,.ask-foot>p{text-align:center;margin:0}
+.ask-close{margin-top:0}
+.ask-foot .ask-link{align-self:center}
+.ask-sheet .pills{display:flex;gap:8px;flex-wrap:wrap}
+.ask-sheet .pills button{flex:1 1 140px}
+.ask-back{display:flex;justify-content:flex-start}
+.ask-back .ask-link{padding:0;margin:0}
+@media(max-width:380px){.ask-body{padding:16px 14px 10px}.ask-foot{padding:10px 14px 12px}}

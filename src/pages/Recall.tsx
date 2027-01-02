@@ -390,6 +390,7 @@ export default function Recall() {
       {ask && (
         <div className="modal" role="dialog" aria-modal="true">
           <section className={`card ask-sheet${manual ? ' manual' : ''}`}>
+            <div className="ask-body">
             {ask.step === 'type' ? (
               <>
                 <h2>What type of quiz?</h2>
@@ -408,12 +409,7 @@ export default function Recall() {
                     {type !== 'Explain' && <button type="button" className={per ? 'main' : ''} aria-pressed={per > 0} onClick={() => { if (!per) setPer(30); }}>Seconds per question</button>}
                     {type !== 'Explain' && per > 0 && pick(per, setPer, [10, 15, 30, 60], n => `${n} sec`)}</>
                   : <><h2>How many flashcards?</h2>{pick(items, setItems, [5, 10, 20])}</>}
-                {!manual && <div className="ask-foot">
-                  <p><small>The lesson text will be sent to an external AI.</small></p>
-                  <button type="button" className="main" disabled={!!busy} onClick={go}>{busy ? 'Generating...' : 'Start'}</button>
-                  {busy && <LoadingPop message={busy} done={progressDone} />}
-                  <button type="button" className="ask-link" disabled={!!busy} onClick={() => { setManual(!manual); setError(''); }}>Not working? Use copy-paste</button>
-                </div>}
+                {manual && <h2>Copy-paste mode</h2>}
                 {manual && <div className="ask-back"><button type="button" className="ask-link" onClick={() => { setManual(false); setError(''); }}>Back to Start</button></div>}
                 {manual && <div className="pills" role="group" aria-label="Copy-paste size">
                   <button type="button" aria-pressed={allLesson} className={allLesson ? 'main' : ''} onClick={() => setAllLesson(true)}>All lesson in one prompt</button>
@@ -441,15 +437,24 @@ export default function Recall() {
                     {manualPart > 0 && <button type="button" onClick={() => goPart(manualPart - 1)}>Previous part</button>}
                     {manualPart < chunks.length - 1 && <button type="button" onClick={() => goPart(manualPart + 1)}>Next part</button>}
                   </div>}
-                  <div className="ask-foot">
-                    <button type="button" className="main" disabled={!manualMade.length} onClick={startManual}>Start with {Math.min(manualMade.length, items)} questions</button>
-                    {manualDropped > 0 && <small>{manualDropped} invalid so far.</small>}
-                  </div>
                 </>}
               </>
             )}
-            {error && <p role="alert">{error}</p>}
-            <button type="button" disabled={!!busy} onClick={() => { setAsk(undefined); setManual(false); setPasted(''); setCopied(''); }}>Close</button>
+            </div>
+            <div className="ask-foot">
+              {error && <p role="alert">{error}</p>}
+              {!manual && <>
+                <p><small>The lesson text will be sent to an external AI.</small></p>
+                <button type="button" className="main" disabled={!!busy} onClick={go}>{busy ? 'Generating...' : 'Start'}</button>
+                {busy && <LoadingPop message={busy} done={progressDone} />}
+                <button type="button" className="ask-link" disabled={!!busy} onClick={() => { setManual(!manual); setError(''); }}>Not working? Use copy-paste</button>
+              </>}
+              {manual && <>
+                <button type="button" className="main" disabled={!manualMade.length} onClick={startManual}>Start with {Math.min(manualMade.length, items)} questions</button>
+                {manualDropped > 0 && <small>{manualDropped} invalid so far.</small>}
+              </>}
+              <button type="button" className="ask-close" disabled={!!busy} onClick={() => { setAsk(undefined); setManual(false); setPasted(''); setCopied(''); }}>Close</button>
+            </div>
           </section>
         </div>
       )}
