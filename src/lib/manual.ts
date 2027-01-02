@@ -27,10 +27,27 @@ function pieces(text: string, max: number): string[] {
   return out;
 }
 
+function dedupePages(pages: Pick<Page, "n" | "text">[]): { n: number; text: string }[] {
+  const seen = new Map<string, number>();
+  return pages.flatMap(page => {
+    if (!page.text.trim()) return [];
+    const blocks = page.text.split(/\n{2,}/);
+    const kept = blocks.flatMap(blockText => {
+      const key = blockText.trim().toLowerCase().replace(/\s+/g, " ");
+      if (!key) return [];
+      const count = (seen.get(key) ?? 0) + 1;
+      seen.set(key, count);
+      if (key.length >= 80 && count > 1) return count === 2 ? [`[Repeated section omitted (${key.slice(0, 60)}...)]`] : [];
+      return [blockText];
+    });
+    return kept.length ? [{ n: page.n, text: kept.join("\n\n") }] : [];
+  });
+}
+
 export function chunkPages(pages: Pick<Page, 'n' | 'text'>[], maxChars = 12_000): ManualChunk[] {
   const groups: { n: number; text: string }[][] = [];
   let size = 0;
-  for (const page of pages) {
+  for (const page of dedupePages(pages)) {
     if (!page.text.trim()) continue;
     for (const text of pieces(page.text, maxChars - 20)) {
       const length = block({ n: page.n, text }).length + 2;
@@ -68,7 +85,8 @@ export function extractKeyTerms(doc: Pick<Doc, 'pages'>, limit = 15): KeyTerm[] 
     const key = term.toLowerCase();
     const old = found.get(key);
     const at = all.toLowerCase().indexOf(key);
-    const t = old ?? { term: term[0]!.toUpperCase() + term.slice(1), page: pages.find(p => p.text.toLowerCase().includes(key))?.n ?? 1, at, score: 0 };
+    const bestPage = pages.reduce((best, p) => { const hits = p.text.match(word(term, "giu"))?.length ?? 0; return hits > best.hits ? { n: p.n, hits } : best; }, { n: pages[0]?.n ?? 1, hits: 0 }).n;
+    const t = old ?? { term: term[0]!.toUpperCase() + term.slice(1), page: bestPage, at, score: 0 };
     if (acronym) t.acronym = acronym;
     // mas magandang casing: huwag ALL CAPS kung may iba
     if (old && old.term === old.term.toUpperCase() && term !== term.toUpperCase()) t.term = term[0]!.toUpperCase() + term.slice(1);
@@ -123,7 +141,8 @@ export function parsePastedReply(text: string, slot: Slot, pageSet: Set<number>,
   if (!Array.isArray(raw)) return fail(looksTruncated(text) ? 'This reply looks cut off. Ask the AI for fewer items per part, then paste again.' : 'Could not read the answer. Copy the whole AI reply and paste it again.');
   const check = { cards: validate, choice: validate, terms: validateTerms, solve: validateSolve, explain: validateExplain }[slot];
   // malaking cap para walang tamang item na maitapon
-  const items = check(raw, pageSet, Math.max(count, raw.length * 3));
+  const cap = slot === "cards" || slot === "choice" ? count : Math.max(count, raw.length * 3);
+  const items = check(raw, pageSet, cap);
   const used = slot === 'terms' ? new Set(items.map(i => i.a)).size : items.length;
   return { items, rawCount: raw.length, dropped: Math.max(0, raw.length - used) };
 }
