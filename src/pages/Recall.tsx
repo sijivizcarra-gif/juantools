@@ -6,7 +6,7 @@ import '../styles/recall.css';
 import M from '../components/MathText';
 import Mascot from '../components/Mascot';
 import LoadingPop from '../components/LoadingPop';
-import { buildManualPrompt, chunkPages, coverageReport, extractKeyTerms, parsePastedReply } from '../lib/manual';
+import { buildManualPrompt, chunkPages, coverageReport, extractKeyTerms, parsePastedReply, uncoveredPages } from '../lib/manual';
 import '../styles/loading.css';
 import SubjectForm from '../components/SubjectForm';
 import { dueCards, ensureSubject, folderOf, same, textOn, type Folders, type Subject } from '../lib/subjects';
@@ -189,9 +189,20 @@ export default function Recall() {
     } catch (e) { setError(e instanceof Error ? e.message : 'Something went wrong. Try again.'); }
     setBusy('');
   };
-  const copy = async (missingOnly = false) => {
+  // Pages na wala pang tanong: ang prompt ay para sa mga page lang na iyon.
+  const textPages = manual && ask ? ask.doc.pages.filter(p => p.text.trim()) : [];
+  const uncovered = manual && ask ? uncoveredPages(ask.doc.pages, manualMade) : [];
+  const copyPages = async () => {
+    const part = chunkPages(uncovered, Infinity)[0];
+    if (!part) return;
+    const text = buildManualPrompt({ slot: promptSlot, difficulty: 'Normal', chunk: part, avoid: manualMade.map(x => x.q),
+      keyTerms, count: Math.max(3, uncovered.length * 3) });
+    try { await navigator.clipboard.writeText(text); setCopied('Copied!'); }
+    catch { setCopied(text); }
+  };
+  const copy = async (missingOnly = false, more = 0) => {
     const text = buildManualPrompt({ slot: promptSlot, difficulty: 'Normal', chunk: chunk!, avoid: manualMade.map(x => x.q),
-      keyTerms: missingOnly ? missingCore : keyTerms, count: missingOnly ? Math.max(3, missingCore.length) : chunkCount });
+      keyTerms: missingOnly ? missingCore : keyTerms, count: more || (missingOnly ? Math.max(3, missingCore.length) : chunkCount) });
     try { await navigator.clipboard.writeText(text); setCopied('Copied!'); }
     catch { setCopied(text); }
   };
@@ -205,7 +216,8 @@ export default function Recall() {
     const fresh = reply.items.filter(x => !seen.has(norm(x.q)) && !!seen.add(norm(x.q)));
     setManualMade([...manualMade, ...fresh]);
     setManualDropped(manualDropped + reply.dropped);
-    setManualNote(`Added ${fresh.length} question${fresh.length === 1 ? '' : 's'}. Dropped ${reply.dropped} invalid.${deck.length - before < fresh.length ? ' Some were already saved.' : ''}`);
+    const total = manualMade.length + fresh.length;
+    setManualNote(`Added ${fresh.length} question${fresh.length === 1 ? '' : 's'}. Dropped ${reply.dropped} invalid.${deck.length - before < fresh.length ? ' Some were already saved.' : ''}${total < chunkCount ? ` So far: ${total} of ${chunkCount}.` : ''}`);
     setError(''); setPasted(''); setCopied('');
   };
   const startManual = () => {
@@ -392,10 +404,13 @@ export default function Recall() {
                   <p>2. Paste the AI reply:</p>
                   <textarea rows={5} aria-label="AI reply" value={pasted} onChange={e => setPasted(e.target.value)} />
                   <button type="button" className="main" disabled={!pasted} onClick={usePasted}>Add these questions</button>
+                  {textPages.length > 1 && manualMade.length > 0 && <p><small>Pages covered: {textPages.length - uncovered.length} of {textPages.length}</small></p>}
                   {manualNote && <div role="status">
                     <p>{manualNote}</p>
                     {!!(coverage.covered.length + coverage.missing.length) && <p><small>Key terms covered: {coverage.covered.map(t => `${t.term} ✓`).join(', ') || 'none'}{!!coverage.missing.length && ` · Missing: ${coverage.missing.map(t => t.term).join(', ')}`}</small></p>}
                     {!!missingCore.length && <button type="button" onClick={() => copy(true)}>Copy prompt for missing terms</button>}
+                    {uncovered.length > 0 && <button type="button" onClick={copyPages}>Copy prompt for the {uncovered.length} page{uncovered.length === 1 ? '' : 's'} not covered yet (page {uncovered.map(p => p.n).join(', ')})</button>}
+                    {!uncovered.length && manualMade.length > 0 && manualMade.length < chunkCount && <button type="button" onClick={() => copy(false, chunkCount - manualMade.length)}>Copy prompt for the {chunkCount - manualMade.length} missing questions</button>}
                   </div>}
                   {chunks.length > 1 && <div className="pills">
                     {manualPart > 0 && <button type="button" onClick={() => goPart(manualPart - 1)}>Previous part</button>}

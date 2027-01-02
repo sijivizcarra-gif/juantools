@@ -159,3 +159,9 @@ export function parsePastedReply(text: string, slot: Slot, pageSet: Set<number>,
   const used = slot === 'terms' ? new Set(items.map(i => i.a)).size : items.length;
   return { items, rawCount: total, dropped: Math.max(0, total - used) };
 }
+
+/** Mga page na may text pero walang kahit isang tanong galing sa AI. */
+export function uncoveredPages(pages: Pick<Page, 'n' | 'text'>[], items: { page: number }[]): Pick<Page, 'n' | 'text'>[] {
+  const made = new Set(items.map(x => x.page));
+  return pages.filter(p => p.text.trim() && !made.has(p.n));
+}
