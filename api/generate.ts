@@ -4,9 +4,9 @@ import { mathRules } from './_lib/prompts/shared.js';
 import { checkRules, solveRules, styleRule, workspaceRules } from './_lib/prompts/math.js';
 import { explainRules, quizRules, termRules } from './_lib/prompts/quiz.js';
 import { cardRules } from './_lib/prompts/cards.js';
-export { mathRules, solveRules, styleRule, workspaceRules, explainRules, termRules };
+export { mathRules, solveRules, styleRule, workspaceRules, explainRules, termRules, quizRules, cardRules };
 declare const process: { env: Record<string, string | undefined> };
-export type Item = { q: string; a: string; wrong: string[]; explanation: string; page: number; statement?: string; falseStatement?: string; points?: string[] };
+export type Item = { q: string; a: string; wrong: string[]; explanation: string; page: number; statement?: string; falseStatement?: string; points?: string[]; term?: string; importance?: 'core' | 'supporting'; topic?: string };
 
 const text = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 const reply = (status: number, body: object) => Response.json(body, { status });
@@ -20,7 +20,9 @@ export function validate(raw: unknown, pages: Set<number>, count: number): Item[
     seen.add(q.toLowerCase());
     const statement = text(x.statement, 300), falseStatement = text(x.falseStatement, 300);
     const tf = statement && falseStatement && statement.toLowerCase() !== falseStatement.toLowerCase() && !statement.endsWith('?') && !falseStatement.endsWith('?');
-    return [{ q, a, wrong, explanation: text(x.explanation, 500), page, ...(tf ? { statement, falseStatement } : {}) }];
+    const term = text(x.term, 80), topic = text(x.topic, 80);
+    const importance: Item['importance'] = x.importance === 'core' || x.importance === 'supporting' ? x.importance : undefined;
+    return [{ q, a, wrong, explanation: text(x.explanation, 500), page, ...(tf ? { statement, falseStatement } : {}), ...(term ? { term } : {}), ...(topic ? { topic } : {}), ...(importance ? { importance } : {}) }];
   }).slice(0, count);
 }
 
@@ -35,7 +37,7 @@ export function validateTerms(raw: unknown, pages: Set<number>, count: number): 
     // bawal ang clue na binabanggit na ang sagot
     const clues = [...new Set<string>((Array.isArray(x.clues) ? x.clues : []).map((c: unknown) => text(c, 300)))]
       .filter(c => c && !names.some(n => new RegExp(`(^|[^\\p{L}\\p{N}])${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[^\\p{L}\\p{N}])`, 'iu').test(c)));
-    return clues.slice(0, 3).map(q => ({ q, a, wrong: [] as string[], explanation: '', page }));
+    return clues.slice(0, 3).map(q => ({ q, a, term: a, wrong: [] as string[], explanation: '', page }));
   });
   // isang clue muna sa bawat term bago ang ikalawa at ikatlo
   return [0, 1, 2].flatMap(i => groups.flatMap(g => g[i] ? [g[i]] : [])).slice(0, count);

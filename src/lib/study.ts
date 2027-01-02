@@ -1,5 +1,5 @@
 export type Status = 'new' | 'learning' | 'known' | 'review';
-export type Card = { id: string; q: string; a: string; status: Status; due: number; streak: number; reviews: { at: number; rating: Rating }[]; wrong?: string[]; explanation?: string; page?: number; statement?: string; falseStatement?: string; points?: string[] };
+export type Card = { id: string; q: string; a: string; status: Status; due: number; streak: number; reviews: { at: number; rating: Rating }[]; wrong?: string[]; explanation?: string; page?: number; statement?: string; falseStatement?: string; points?: string[]; term?: string; importance?: 'core' | 'supporting'; topic?: string };
 export type Rating = 'Again' | 'Hard' | 'Good' | 'Easy';
 export type Attempt = { at: number; score: number; total: number; seconds: number; missed?: string[] };
 export type Deck = { cards: Card[]; attempts: Attempt[]; hash?: string; terms?: Card[]; solve?: Card[]; explain?: Card[] };
