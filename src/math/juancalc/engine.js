@@ -1,5 +1,6 @@
 import { all, create } from 'mathjs';
 import { antiderivative, derivative } from './calculus.js';
+import { derive } from './derive.js';
 const math = create(all);
 const BANNED = /^(import|createUnit|evaluate|parse|compile|reviver|resolve)$/;
 
@@ -29,7 +30,7 @@ function run({ expr, angle = 'DEG', ans = 0, mem = 0 }) {
   };
   Object.assign(scope, {
     ln: x => math.log(x),
-    derivative: s => derivative(math, safe(s), angle),
+    derivative: s => { const node = safe(s); try { return derive(node.toString(), angle); } catch { return derivative(math, node, angle); } },
     antiderivative: s => antiderivative(math, safe(s), angle),
     diff: (s, x) => +slope(fx(s), x).toPrecision(9),
     integral: (s, a, b) => { // Simpson
