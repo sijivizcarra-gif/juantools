@@ -56,3 +56,21 @@ legend{font-weight:700;margin-bottom:8px;padding:0}
 .recall textarea.ident { font-family: inherit; resize: vertical; }
 .recall .modal .pills:has(button:nth-child(6)) { display: grid; grid-template-columns: 1fr 1fr; }
 .recall .math { display: inline-block; max-width: 100%; overflow-x: auto; overflow-y: hidden; vertical-align: middle; }
+
+/* Setup and copy-paste dialog: one clear column, primary action always visible */
+.modal .ask-sheet{width:min(520px,100%);max-height:calc(100dvh - 24px);overflow-y:auto;display:flex;flex-direction:column;gap:12px;margin:auto;padding:20px 18px 16px}
+.modal .ask-sheet h2{margin:0}
+.ask-h{margin:8px 0 0;font-size:16px}
+.ask-sheet button{min-height:44px}
+.ask-foot{position:sticky;bottom:-16px;display:flex;flex-direction:column;gap:10px;margin:4px -18px -16px;padding:12px 18px 16px;background:var(--card);border-top:1px solid var(--line)}
+.ask-foot small{text-align:center}
+.ask-link{background:none;border-color:transparent;box-shadow:none;color:var(--brand);text-decoration:underline;font-weight:700}
+.ask-back{margin-bottom:4px}
+.ask-progress{margin:0;font-weight:700;font-size:14px}
+.ask-status{margin:0;font-size:14px;color:var(--mute)}
+.ask-more{border:1px solid var(--line);border-radius:14px;padding:8px 12px}
+.ask-more summary{cursor:pointer;min-height:40px;display:flex;align-items:center;font-weight:800}
+.ask-more>*:not(summary){margin-top:8px}
+.ask-more button{width:100%}
+@media(max-width:380px){.ask-sheet{padding:16px 14px 12px}.ask-foot{margin:4px -14px -12px;padding:10px 14px 12px}}
+@media(min-width:900px){.modal .ask-sheet{width:520px}}

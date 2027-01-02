@@ -237,7 +237,7 @@ export default function Recall() {
     const mine = new Set(manualMade.map(x => norm(x.q)));
     const name = title(ask!.doc), d = decks[name];
     const cards = (d?.[slot] ?? []).filter(c => mine.has(norm(c.q)));
-    start(cards, cards.length);
+    start(cards, Math.min(cards.length, items));
   };
   const remove = async (doc: Doc) => {
     if (!(await askDelete('Delete this lesson?', title(doc)))) return;
@@ -389,7 +389,7 @@ export default function Recall() {
 
       {ask && (
         <div className="modal" role="dialog" aria-modal="true">
-          <section className="card">
+          <section className={`card ask-sheet${manual ? ' manual' : ''}`}>
             {ask.step === 'type' ? (
               <>
                 <h2>What type of quiz?</h2>
@@ -408,36 +408,43 @@ export default function Recall() {
                     {type !== 'Explain' && <button type="button" className={per ? 'main' : ''} aria-pressed={per > 0} onClick={() => { if (!per) setPer(30); }}>Seconds per question</button>}
                     {type !== 'Explain' && per > 0 && pick(per, setPer, [10, 15, 30, 60], n => `${n} sec`)}</>
                   : <><h2>How many flashcards?</h2>{pick(items, setItems, [5, 10, 20])}</>}
-                <p><small>The lesson text will be sent to an external AI.</small></p>
-                <button type="button" className="main" disabled={!!busy} onClick={go}>{busy ? 'Generating...' : 'Start'}</button>
-                {busy && <LoadingPop message={busy} done={progressDone} />}
-                <button type="button" disabled={!!busy} onClick={() => { setManual(!manual); setError(''); }}>Not working? Copy-paste mode</button>
+                {!manual && <div className="ask-foot">
+                  <p><small>The lesson text will be sent to an external AI.</small></p>
+                  <button type="button" className="main" disabled={!!busy} onClick={go}>{busy ? 'Generating...' : 'Start'}</button>
+                  {busy && <LoadingPop message={busy} done={progressDone} />}
+                  <button type="button" className="ask-link" disabled={!!busy} onClick={() => { setManual(!manual); setError(''); }}>Not working? Use copy-paste</button>
+                </div>}
+                {manual && <div className="ask-back"><button type="button" className="ask-link" onClick={() => { setManual(false); setError(''); }}>Back to Start</button></div>}
                 {manual && <div className="pills" role="group" aria-label="Copy-paste size">
                   <button type="button" aria-pressed={allLesson} className={allLesson ? 'main' : ''} onClick={() => setAllLesson(true)}>All lesson in one prompt</button>
                   <button type="button" aria-pressed={!allLesson} className={!allLesson ? 'main' : ''} onClick={() => setAllLesson(false)}>By parts (long lessons)</button>
                 </div>}
                 {manual && chunk && <>
                   {chunks.length > 1 && <p><b>Part {manualPart + 1} of {chunks.length}</b> — pages {chunk.pageFrom}-{chunk.pageTo} (~{chunk.chars.toLocaleString()} chars). Long lessons are split so nothing is skipped and each paste stays cheap.</p>}
-                  <p>1. Copy the prompt and paste it into your AI chat app.</p>
-                  <button type="button" onClick={() => copy()}>Copy prompt</button>
+                  <h3 className="ask-h">1 · Copy the prompt</h3>
+                  <small>Paste it into your AI chat app, then copy the whole reply.</small>
+                  <button type="button" className="main" onClick={() => copy()}>Copy prompt</button>
                   {copied.length > 20 ? <textarea readOnly rows={4} value={copied} onFocus={e => e.target.select()} /> : <small> {copied}</small>}
-                  <p>2. Paste the AI reply:</p>
+                  <h3 className="ask-h">2 · Paste the reply</h3>
                   <textarea rows={5} aria-label="AI reply" value={pasted} onChange={e => setPasted(e.target.value)} />
                   <button type="button" className="main" disabled={!pasted} onClick={usePasted}>Add these questions</button>
-                  {textPages.length > 1 && manualMade.length > 0 && <p><small>Pages covered: {textPages.length - uncovered.length} of {textPages.length}</small></p>}
-                  {manualNote && <div role="status">
-                    <p>{manualNote}</p>
+                  {manualNote && <p className="ask-status" role="status">{manualNote}</p>}
+                  {manualMade.length > 0 && <p className="ask-progress">Questions: {Math.min(manualMade.length, items)} of {items}{textPages.length > 1 && ` · Pages covered: ${textPages.length - uncovered.length} of ${textPages.length}`}</p>}
+                  {manualMade.length > 0 && <details className="ask-more">
+                    <summary>More options</summary>
                     {!!(coverage.covered.length + coverage.missing.length) && <p><small>Key terms covered: {coverage.covered.map(t => `${t.term} ✓`).join(', ') || 'none'}{!!coverage.missing.length && ` · Missing: ${coverage.missing.map(t => t.term).join(', ')}`}</small></p>}
                     {!!missingCore.length && <button type="button" onClick={() => copy(true)}>Copy prompt for missing terms</button>}
                     {uncovered.length > 0 && <button type="button" onClick={copyPages}>Copy prompt for the {uncovered.length} page{uncovered.length === 1 ? '' : 's'} not covered yet (page {uncovered.map(p => p.n).join(', ')})</button>}
                     {!uncovered.length && manualMade.length > 0 && manualMade.length < chunkCount && <button type="button" onClick={() => copy(false, chunkCount - manualMade.length)}>Copy prompt for the {chunkCount - manualMade.length} missing questions</button>}
-                  </div>}
+                  </details>}
                   {chunks.length > 1 && <div className="pills">
                     {manualPart > 0 && <button type="button" onClick={() => goPart(manualPart - 1)}>Previous part</button>}
                     {manualPart < chunks.length - 1 && <button type="button" onClick={() => goPart(manualPart + 1)}>Next part</button>}
                   </div>}
-                  <button type="button" className="main" disabled={!manualMade.length} onClick={startManual}>Start with {manualMade.length} saved questions</button>
-                  {manualDropped > 0 && <p><small>{manualDropped} invalid so far.</small></p>}
+                  <div className="ask-foot">
+                    <button type="button" className="main" disabled={!manualMade.length} onClick={startManual}>Start with {Math.min(manualMade.length, items)} questions</button>
+                    {manualDropped > 0 && <small>{manualDropped} invalid so far.</small>}
+                  </div>
                 </>}
               </>
             )}
