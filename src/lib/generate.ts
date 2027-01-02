@@ -2,12 +2,13 @@ import type { Item } from '../../api/generate';
 import type { Doc } from './documents';
 import { addFormulas } from './formulas';
 
-const SIZE = 12_000;
+/** One request for the whole lesson. Only lessons longer than this are trimmed evenly, so nothing is skipped. */
+const SIZE = 40_000;
 /** Hinahati ang BUONG lesson sa magkakasunod na bahagi, para may tanong mula simula hanggang dulo. */
 export function split(doc: Doc, count: number) {
   const pages = doc.pages.filter(p => p.text);
   const total = pages.reduce((n, p) => n + p.text.length, 0);
-  const k = Math.max(1, Math.min(count, 5, pages.length, Math.max(Math.ceil(total / SIZE), Math.ceil(count / 7))));
+  const k = 1;
   const parts: { n: number; text: string }[][] = Array.from({ length: k }, () => []);
   let used = 0;
   for (const p of pages) {
@@ -66,8 +67,7 @@ export async function generate(doc: Doc, count: number, language: string, progre
       if (res.status === 429) limited = true;
       if (!res.ok || !data.items) throw new Error(data.error ?? 'Could not reach the AI server.');
       done.set(key, data.items);
-      progress(feature === 'cards' ? 'Creating flashcards' : `${++finished} of ${calls} parts done`, finished / calls);
-      finished++;
+      progress(`Creating ${feature === 'cards' ? 'flashcards' : 'questions'}`, ++finished / calls);
       // Personal formulas are a bonus: a problem here must never stop the questions.
       try { if (Array.isArray(data.formulas)) addFormulas(data.formulas); } catch { /* skipped */ }
       return take(data.items as Item[]);

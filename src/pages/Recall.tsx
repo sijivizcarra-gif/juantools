@@ -121,7 +121,8 @@ export default function Recall() {
   const [manualMade, setManualMade] = useState<Item[]>([]);
   const [manualNote, setManualNote] = useState('');
   const [manualDropped, setManualDropped] = useState(0);
-  const chunks = useMemo(() => (manual && ask ? chunkPages(ask.doc.pages) : []), [manual, ask?.doc]);
+  const [allLesson, setAllLesson] = useState(true);
+  const chunks = useMemo(() => (manual && ask ? chunkPages(ask.doc.pages, allLesson ? Infinity : 12_000) : []), [manual, ask?.doc, allLesson]);
   const keyTerms = useMemo(() => (manual && ask ? extractKeyTerms(ask.doc) : []), [manual, ask?.doc]);
   useEffect(() => { setManualPart(0); setManualMade([]); setManualNote(''); setManualDropped(0); }, [manual, ask?.doc, slot]);
   const chunk = chunks[manualPart];
@@ -181,7 +182,9 @@ export default function Recall() {
       else {
         const made = await generate(ask.doc, items, 'English', (m, d) => { setBusy(m); setDone(d ?? 0); }, kind, undefined, ask.mode === 'cards' ? 'cards' : 'quiz');
         if (made.length < items) alert(`Only ${made.length} of ${items} questions could be made. The file may be short, or the AI limit was reached.`);
-        start(toCards(made));
+        // Merged, not replaced: older saved cards stay in the deck. Only this run's cards are quizzed.
+        const fresh = new Set(made.map(x => norm(x.q)));
+        start(toCards(made, true).filter(c => fresh.has(norm(c.q))));
       }
     } catch (e) { setError(e instanceof Error ? e.message : 'Something went wrong. Try again.'); }
     setBusy('');
@@ -377,6 +380,10 @@ export default function Recall() {
                 <button type="button" className="main" disabled={!!busy} onClick={go}>{busy ? 'Generating...' : 'Start'}</button>
                 {busy && <LoadingPop message={busy} done={progressDone} />}
                 <button type="button" disabled={!!busy} onClick={() => { setManual(!manual); setError(''); }}>Not working? Copy-paste mode</button>
+                {manual && <div className="pills" role="group" aria-label="Copy-paste size">
+                  <button type="button" aria-pressed={allLesson} className={allLesson ? 'main' : ''} onClick={() => setAllLesson(true)}>All lesson in one prompt</button>
+                  <button type="button" aria-pressed={!allLesson} className={!allLesson ? 'main' : ''} onClick={() => setAllLesson(false)}>By parts (long lessons)</button>
+                </div>}
                 {manual && chunk && <>
                   {chunks.length > 1 && <p><b>Part {manualPart + 1} of {chunks.length}</b> — pages {chunk.pageFrom}-{chunk.pageTo} (~{chunk.chars.toLocaleString()} chars). Long lessons are split so nothing is skipped and each paste stays cheap.</p>}
                   <p>1. Copy the prompt and paste it into your AI chat app.</p>

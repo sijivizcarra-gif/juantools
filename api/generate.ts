@@ -240,7 +240,7 @@ export async function POST(req: Request) {
   const count = body?.count, source = body?.pages;
   if (!Number.isInteger(count) || count < 1 || count > 30 || !Array.isArray(source) || !source.length
     || !source.every(p => Number.isInteger(p?.n) && typeof p.text === 'string')
-    || source.reduce((n, p) => n + p.text.length, 0) > 14_000) return reply(400, { error: 'Invalid request.' });
+    || source.reduce((n, p) => n + p.text.length, 0) > 40_000) return reply(400, { error: 'Invalid request.' });
   const difficulty = ['Easy', 'Normal', 'Hard'].includes(body.difficulty) ? body.difficulty : 'Normal';
   const avoid = Array.isArray(body.avoid) ? body.avoid.slice(0, 30).map((q: unknown) => text(q, 400)) : [];
   const cards = body.feature === 'cards';
