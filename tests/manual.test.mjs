@@ -48,5 +48,7 @@ test('fenced, bare array, prose and cut-off replies', () => {
     assert.ok(JSON.parse(cleanPasted(reply)).items);
   }
   assert.ok(looksTruncated(json.slice(0, -8)));
-  assert.match(parsePastedReply(json.slice(0, -8), 'choice', new Set([1]), 5).error, /cut off/);
+  // A cut-off reply keeps its complete items and reports the rest as dropped.
+  const cut = parsePastedReply(json.slice(0, -8), 'choice', new Set([1]), 5);
+  assert.deepEqual([cut.items.length, cut.error], [1, undefined]);
 });
