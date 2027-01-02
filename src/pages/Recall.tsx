@@ -177,7 +177,7 @@ export default function Recall() {
     if (!ask) return;
     setError(''); setBusy('Creating questions');
     try {
-      const saved = readyFor(ask.doc).filter(c => ask.mode === 'cards' || type !== 'True/False' || c.statement); // may sapat nang naka-save = walang bagong AI request
+      const saved = readyFor(ask.doc).filter(c => (ask.mode === 'cards' || type !== 'True/False' || c.statement) && (c.page === undefined || ask.doc.pages.some(p => p.n === c.page))); // may sapat nang naka-save = walang bagong AI request
       if (saved.length >= items) start(saved);
       else {
         const made = await generate(ask.doc, items, 'English', (m, d) => { setBusy(m); setDone(d ?? 0); }, kind, undefined, ask.mode === 'cards' ? 'cards' : 'quiz');
@@ -190,8 +190,21 @@ export default function Recall() {
     setBusy('');
   };
   // Pages na wala pang tanong: ang prompt ay para sa mga page lang na iyon.
-  const textPages = manual && ask ? ask.doc.pages.filter(p => p.text.trim()) : [];
-  const uncovered = manual && ask ? uncoveredPages(ask.doc.pages, manualMade) : [];
+  // Mga page na may tanong na sa deck (kahit galing sa dating session).
+  const deckItems = (doc: Doc) => {
+    const d = decks[title(doc)];
+    if (!d || d.hash !== doc.hash) return [];
+    return [...d.cards, ...(d.terms ?? []), ...(d.solve ?? []), ...(d.explain ?? [])].map(c => ({ page: c.page ?? 0 }));
+  };
+  const leftFor = (doc: Doc, extra: { page: number }[] = []) => uncoveredPages(doc.pages, [...extra, ...deckItems(doc)]);
+  // Buong lesson (hindi ang sub-set na tinatanong ngayon) ang batayan ng coverage.
+  const fullDoc = ask ? docs.find(d => d.hash === ask.doc.hash) ?? ask.doc : undefined;
+  const textPages = manual && fullDoc ? fullDoc.pages.filter(p => p.text.trim()) : [];
+  const uncovered = manual && fullDoc ? leftFor(fullDoc, manualMade) : [];
+  // Ang lesson ay tapos kapag may tanong na ang bawat page na may text.
+  const finishedDoc = s?.done ? docs.find(d => title(d) === s.lesson) : undefined;
+  const leftPages = finishedDoc ? leftFor(finishedDoc) : [];
+  const continueLesson = () => { if (!finishedDoc) return; setS(null); setAsk({ doc: { ...finishedDoc, pages: leftPages }, mode: 'quiz', step: 'time' }); };
   const copyPages = async () => {
     const part = chunkPages(uncovered, Infinity)[0];
     if (!part) return;
@@ -274,6 +287,13 @@ export default function Recall() {
         <section className="card score">
           <div style={{ textAlign: 'center' }}><Mascot size={120} mood={score(s) / s.questions.length >= 0.8 ? 'excited' : score(s) / s.questions.length >= 0.5 ? 'happy' : 'sad'} /></div>
           <h2>{score(s)}/{s.questions.length} ({Math.round(score(s) / s.questions.length * 100)}%)</h2>
+          {finishedDoc && (leftPages.length ? <div role="alert">
+            <p><b>Your lesson is not done yet.</b> Pages {leftPages.map(p => p.n).join(', ')} have no questions yet. Continue with them, or retry the previous quiz?</p>
+            <div className="pills">
+              <button type="button" className="main" onClick={continueLesson}>Continue the lesson</button>
+              <button type="button" onClick={() => setS({ ...s, done: false, picked: {}, marks: {}, index: 0, late: undefined, end: 0, due: 0 })}>Retry previous quiz</button>
+            </div>
+          </div> : <p><small>Lesson complete: every page has questions.</small></p>)}
           {s.questions.map((x, i) => (
             <p key={x.id}><b>{i + 1}. <M text={x.q} /></b><br />{correct(x, s.picked[x.id], s.marks) ? 'Correct:' : 'Wrong:'} <M text={s.picked[x.id] || 'No answer'} />
               {!correct(x, s.picked[x.id], s.marks) && <><br />Correct answer: <M text={x.a} /></>}<br /><small className="steps"><M text={x.explanation} /> (page {x.page})</small></p>

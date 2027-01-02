@@ -161,7 +161,7 @@ export function parsePastedReply(text: string, slot: Slot, pageSet: Set<number>,
 }
 
 /** Mga page na may text pero walang kahit isang tanong galing sa AI. */
-export function uncoveredPages(pages: Pick<Page, 'n' | 'text'>[], items: { page: number }[]): Pick<Page, 'n' | 'text'>[] {
+export function uncoveredPages<P extends Pick<Page, 'n' | 'text'>>(pages: P[], items: { page: number }[]): P[] {
   const made = new Set(items.map(x => x.page));
   return pages.filter(p => p.text.trim() && !made.has(p.n));
 }
